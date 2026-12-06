@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 1 · Le hasard et l'intervalle de confiance</title>
+<style>
+/* VOICE  un tuteur patient qui tutoie : on voit d'abord, on nomme ensuite, on vérifie à la fin (esprit 3Blue1Brown)
+   IDEA   la fluctuation d'échantillonnage se voit ; l'IC à 95 % en découle par un « retournement » ; le biais est ce que n ne corrige pas
+   PICTURE un tableau noir animé (la ville, les sondages, la cloche, les 100 intervalles, les cibles), une étape à la fois
+   COLOUR charte Thalamus pour la page ; tableau bleu nuit avec saumon (fumeurs), bleu ciel (sondages, IC), jaune (vraie valeur), rouge (raté)
+   TYPE   Plus Jakarta Sans
+   LAYOUT téléphone : tableau en haut, explication dessous, navigation en bas ; ordinateur : tableau à gauche, texte à droite */
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 1 · Le hasard<small>Fluctuation d'échantillonnage, intervalle de confiance, biais</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+const frame=()=>new Promise(r=>requestAnimationFrame(r));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+const marge=(p,n)=>1.96*Math.sqrt(p*(1-p)/n)*100;
+
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function hex(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
+function mix(a,b,t){const A=hex(a),B=hex(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")})`}
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+const small=()=>W<520;
+
+/* animations : tween(objet, cibles, durée, délai) */
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* axe des proportions 0 à 60 % */
+function geo(){const L=small()?26:40,R=W-(small()?16:28),base=H-40,top=small()?34:44;return {L,R,base,top,px:v=>L+(v/60)*(R-L)}}
+function axis(g,label="Proportion de fumeurs dans le sondage"){
+  ctx.strokeStyle=C.mute;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  for(let v=0;v<=60;v+=10){line(g.px(v),g.base,g.px(v),g.base+4);text(v+" %",g.px(v),g.base+17,{size:11,color:C.mute,align:"center"})}
+  if(label)text(label,(g.L+g.R)/2,H-7,{size:11,color:C.mute,align:"center"});
+}
+function truth(g,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=C.yellow;ctx.setLineDash([5,4]);ctx.lineWidth=1.5;line(g.px(30),g.top-6,g.px(30),g.base);ctx.setLineDash([]);text("vraie valeur : 30 %",g.px(30)+6,g.top-10,{size:12,color:C.yellow,weight:600});ctx.restore()}
+function bracket(x1,x2,y,col,lw=2){ctx.strokeStyle=col;ctx.lineWidth=lw;line(x1,y,x2,y);line(x1,y-5,x1,y+5);line(x2,y-5,x2,y+5)}
+
+/* ---------------------------------------------------------------- état partagé */
+const S={samples:[],counts:null,fall:[],ics:null,ans:{},seen:0,pick:{},good:{},mathDone:false};
+const POP=(()=>{const idx=shuffle([...Array(400).keys()]),sm=new Set(idx.slice(0,120));return [...Array(400).keys()].map(i=>({i,s:sm.has(i),m:0,slot:-1}))})();
+const P={reveal:0,show:0,k:null};
+
+/* scène 1 : la ville et l'échantillon */
+function scenePop(){
+  const pad=14,split=W*0.56,top=small()?30:42,avail=H-top-34;
+  const cell=Math.min((split-pad*2)/20,avail/20),gx=pad+(split-pad*2-cell*20)/2,gy=top+(avail-cell*20)/2;
+  const sx=split+(W-split-pad-cell*10)/2,sy=gy+cell*5;
+  text("La ville · 100 000 adultes",gx,top-12,{size:12,color:C.mute,weight:600});
+  text("1 point ≈ 250 personnes",gx,gy+cell*20+18,{size:11,color:C.mute});
+  if(P.show>0){
+    ctx.save();ctx.globalAlpha*=P.show;
+    text(small()?"Ton sondage":"Ton sondage · 100 personnes",sx+cell*5,sy-12,{size:12,color:C.mute,weight:600,align:"center"});
+    ctx.strokeStyle=C.dim;ctx.setLineDash([4,4]);ctx.strokeRect(sx-4,sy-4,cell*10+8,cell*10+8);ctx.setLineDash([]);
+    if(P.k!=null)text(`${P.k} fumeurs → ${P.k} %`,sx+cell*5,sy+cell*10+26,{size:small()?14:17,weight:700,color:C.salmon,align:"center"});
+    ctx.restore();
+  }
+  const r=cell*0.34;
+  for(const d of POP){
+    let x=gx+(d.i%20+.5)*cell,y=gy+(Math.floor(d.i/20)+.5)*cell;
+    if(d.slot>=0&&d.m>0){const tx=sx+(d.slot%10+.5)*cell,ty=sy+(Math.floor(d.slot/10)+.5)*cell;x+=(tx-x)*d.m;y+=(ty-y)*d.m}
+    const col=d.slot>=0&&d.m>.02?(d.s?C.salmon:C.light):(d.s?mix(C.dim,C.salmon,P.reveal):C.dim);
+    dot(x,y,r,col);
+  }
+}
+async function takeSample(){
+  const back=POP.filter(d=>d.slot>=0);
+  await Promise.all(back.map(d=>tween(d,{m:0},450)));back.forEach(d=>d.slot=-1);
+  const k=binom(100,.3);P.k=null;
+  const pick=[...shuffle(POP.filter(d=>d.s)).slice(0,k),...shuffle(POP.filter(d=>!d.s)).slice(0,100-k)];
+  pick.forEach((d,j)=>{d.slot=j;d.m=0});
+  await Promise.all(pick.map((d,j)=>tween(d,{m:1},650,j*7)));
+  P.k=k;return k;
+}
+
+/* scène 2 : histogramme de 1 000 sondages */
+const BAND={w:0};
+function sceneHist(band){
+  const g=geo(),cnt=S.counts||[],unit=(g.base-g.top-18)/115;
+  if(band&&BAND.w>0){ctx.fillStyle="rgba(127,176,255,.13)";const a=g.px(30-9.5*BAND.w),b=g.px(30+9.5*BAND.w);ctx.fillRect(a,g.top,b-a,g.base-g.top)}
+  const bw=g.px(1)-g.px(0);
+  for(let v=0;v<=60;v++){const c=cnt[v]||0;if(!c)continue;const inside=v>=21&&v<=39;ctx.fillStyle=band&&BAND.w>.98&&!inside?C.dim:C.sky;ctx.fillRect(g.px(v-.5)+.5,g.base-c*unit,Math.max(1,bw-1),c*unit)}
+  for(const f of S.fall){const yT=g.base-((cnt[f.v]||0)+.5)*unit,y=g.top+(yT-g.top)*f.y;dot(g.px(f.v),y,Math.max(3,bw*.45),C.salmon)}
+  axis(g);truth(g);
+  const n=cnt.reduce((a,b)=>a+b,0);
+  text(`Sondages de 100 personnes : ${n.toLocaleString("fr-FR")}`,g.L,small()?16:22,{size:12,color:C.mute,weight:600});
+  if(band&&BAND.w>.98){const inn=cnt.slice(21,40).reduce((a,b)=>a+b,0);const y=g.base-95*unit;bracket(g.px(21),g.px(39),y,C.sky);text(`${fr(inn/n*100)} % des sondages`,g.px(30),y-9,{size:13,weight:700,align:"center",color:C.sky})}
+}
+async function runHist(tok){
+  const cnt=Array(101).fill(0);S.counts=cnt;S.fall=[];
+  const first=[...S.samples];
+  for(let i=0;i<1000;){
+    if(tok!==TOK)return false;
+    if(i<16&&!FAST){const v=i<first.length?first[i]:binom(100,.3);const f={v,y:0};S.fall.push(f);tween(f,{y:1},420).then(()=>{cnt[v]++;const j=S.fall.indexOf(f);if(j>=0)S.fall.splice(j,1)});i++;await wait(i<5?300:120)}
+    else{const b=FAST?1000-i:Math.min(1000-i,Math.ceil((i-15)/5)+2);for(let j=0;j<b;j++)cnt[i+j<first.length?first[i+j]:binom(100,.3)]++;i+=b;if(!FAST)await frame()}
+  }
+  await wait(500);S.fall=[];return tok===TOK;
+}
+
+/* scène 3 : les cloches théoriques */
+const CU={sn:10},CB={sn:10};
+function bell(g,center,sn,col,{fill=true,label=true,alpha=1,k=1}={}){
+  const p=center/100,sig=100*Math.sqrt(p*(1-p))/sn,hp=(g.base-g.top-26)*(sn/40)*k,m=1.96*sig;
+  const y=x=>g.base-hp*Math.exp(-((x-center)**2)/(2*sig*sig));
+  ctx.save();ctx.globalAlpha*=alpha;
+  if(fill){ctx.beginPath();ctx.moveTo(g.px(center-m),g.base);for(let x=center-m;x<=center+m;x+=.1)ctx.lineTo(g.px(x),y(x));ctx.lineTo(g.px(center+m),g.base);ctx.closePath();ctx.fillStyle=col==C.sky?"rgba(127,176,255,.22)":"rgba(236,155,161,.22)";ctx.fill()}
+  ctx.beginPath();for(let x=0;x<=60;x+=.2){x?ctx.lineTo(g.px(x),y(x)):ctx.moveTo(g.px(x),y(x))}ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke();
+  if(label){const yy=Math.max(g.top+14,y(center)-14);text(`±${fr(m)} points`,g.px(center),yy,{size:13,weight:700,align:"center",color:col})}
+  ctx.restore();return {m,py:g.base-hp};
+}
+function sceneBell(){const g=geo();bell(g,30,CU.sn,C.sky);axis(g);truth(g);text(`Échantillons de ${Math.round(CU.sn**2).toLocaleString("fr-FR")} personnes`,g.L,small()?16:22,{size:12,color:C.mute,weight:600})}
+
+/* scène 4 : le retournement */
+const T6={truth:0,rows:[]};
+function sceneFlip(){
+  const g=geo();axis(g);truth(g,T6.truth);
+  if(T6.truth<.5)text("vraie valeur : ?",g.L,g.top-10,{size:12,color:C.yellow,weight:600});
+  T6.rows.forEach((r,j)=>{
+    const y=g.top+(small()?50:70)+j*(small()?56:76),inn=30>=r.v-r.h&&30<=r.v+r.h,col=T6.truth>.5&&!inn?C.red:C.sky;
+    if(r.w>0)bracket(g.px(r.v-r.h*r.w),g.px(r.v+r.h*r.w),y,col,2.5);
+    dot(g.px(r.v),y,5.5,C.salmon);
+    text(`sondage : ${r.v} %`,g.px(r.v),y-14,{size:12,align:"center",color:C.salmon,weight:600});
+    if(r.w>.98)text(`IC 95 % : ${fr(r.v-r.h)} – ${fr(r.v+r.h)} %`,g.px(r.v),y+22,{size:12,align:"center",color:col,weight:700});
+  });
+}
+
+/* scène 5 : 100 études, 100 intervalles */
+const IC={shown:0,n:100};
+function newICs(n=100){IC.n=n;S.ics=[...Array(100)].map(()=>{const p=binom(n,.3)/n,h=marge(p,n);return {p:p*100,lo:p*100-h,hi:p*100+h,inn:p*100-h<=30&&30<=p*100+h}})}
+function sceneICs(){
+  const g=geo(),top=g.top+8,rh=(g.base-8-top)/100,n=Math.round(IC.shown);
+  axis(g,`Chaque ligne : une étude de ${IC.n.toLocaleString("fr-FR")} personnes et son IC à 95 %`);
+  for(let i=0;i<n&&S.ics;i++){const c=S.ics[i],y=top+i*rh+rh/2,col=c.inn?C.sky:C.red;ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.2,rh*.55);line(g.px(c.lo),y,g.px(c.hi),y);dot(g.px(c.p),y,Math.max(1.6,rh*.5),c.inn?C.ink:C.red)}
+  truth(g);
+  if(S.ics&&!small()){const k=S.ics.slice(0,n).filter(c=>c.inn).length;text(`Contiennent 30 % : ${k} / ${n}`,g.R,22,{size:13,weight:700,align:"right",color:C.ink})}
+}
+
+/* scène 6 : le biais */
+function sceneBias(){
+  const g=geo();bell(g,30,CB.sn,C.light,{fill:false,label:false,alpha:.45,k:.75});const m=bell(g,45,CB.sn,C.salmon,{label:false,k:.75}).m;axis(g);truth(g);
+  const y=g.top+(small()?32:22);bracket(g.px(45-m),g.px(45+m),y,C.salmon);text(`IC : ${fr(45-m)} – ${fr(45+m)} %`,g.px(45),y-10,{size:12,weight:700,color:C.salmon,align:"center"});
+  if(!small())text(`Devant le tabac · ${Math.round(CB.sn**2).toLocaleString("fr-FR")} personnes`,g.R,20,{size:11,color:C.salmon,weight:600,align:"right"});
+}
+
+/* scène 7 : les trois cibles */
+const TG=(()=>{let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};const gs=()=>{let u=0;for(let i=0;i<6;i++)u+=r();return (u-3)/Math.sqrt(.5)};
+  return [[0,0,.42],[0,0,.11],[.42,-.3,.11]].map(([cx,cy,sd])=>[...Array(16)].map(()=>[cx+gs()*sd,cy+gs()*sd]))})();
+const TA={a:0};
+function sceneTargets(){
+  const labels=[["Petit échantillon","dispersé, centré"],["Grand échantillon","serré, centré"],["Biais","serré… à côté"]],cols=[C.sky,C.sky,C.salmon];
+  const R=Math.min(W/7.2,(H-80)/2.3);
+  labels.forEach(([a,b],i)=>{const cx=W*(i+.5)/3,cy=H/2-6;
+    ctx.strokeStyle=C.dim;ctx.lineWidth=1.5;[1,.66,.33].forEach(k=>{ctx.beginPath();ctx.arc(cx,cy,R*k,0,7);ctx.stroke()});dot(cx,cy,3.5,C.yellow);
+    ctx.save();ctx.globalAlpha*=TA.a;TG[i].forEach(([x,y])=>dot(cx+x*R,cy+y*R,Math.max(2.5,R*.06),cols[i]));ctx.restore();
+    text(a,cx,cy+R+22,{size:small()?12:14,weight:700,align:"center",color:cols[i]});text(b,cx,cy+R+38,{size:small()?11:12,align:"center",color:C.mute});
+  });
+  text("Le centre jaune : la vraie valeur",W/2,small()?18:26,{size:12,color:C.yellow,align:"center",weight:600});
+}
+
+/* scène : le calcul, ligne par ligne */
+const MLINES=[
+ ["Une personne",[["X = ",C.ink],["1",C.salmon],[" si elle fume, ",C.ink],["0",C.light],[" sinon",C.ink]]],
+ ["Sa moyenne",[["p",C.yellow],[" = 0,30",C.ink]]],
+ ["Sa variance",[["p (1 − p)",C.sky],[" = 0,30 × 0,70 = ",C.ink],["0,21",C.sky]]],
+ ["Variance de la proportion sur n personnes",[["p (1 − p) / ",C.sky],["n",C.salmon],[" = 0,21 / 100 = 0,0021",C.ink]]],
+ ["Écart-type",[["σ = √( p (1 − p) / ",C.ink],["n",C.salmon],[" ) ≈ ",C.ink],["4,6 points",C.sky]]],
+ ["Marge à 95 %",[["1,96",C.yellow],[" × σ ≈ ",C.ink],["9 points",C.sky]]],
+ ["Et la taille de la ville ?",[["absente de la formule",C.salmon]]],
+];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const lh=Math.min(small()?46:86,(H-22)/MLINES.length),fs=small()?15:Math.min(28,W/30),x=small()?16:Math.max(44,W*.08),top=Math.max(small()?10:30,(H-lh*MLINES.length)/2);
+  MLINES.forEach(([lab,toks],i)=>{const a=MA[i].a;if(a<=0)return;ctx.save();ctx.globalAlpha*=a;const y=top+i*lh;
+    text(lab,x,y+12,{size:small()?11:14,color:C.mute,weight:600});
+    let cx=x;for(const [t,c] of toks){text(t,cx,y+14+fs,{size:fs,weight:600,color:c});cx+=ctx.measureText(t).width}
+    ctx.restore()});
+}
+
+/* scène : la loi normale */
+const Z={z:1.96};
+function sceneNormal(){
+  const L=small()?18:50,R=W-(small()?18:50),base=H-40,top=small()?44:64,px=s=>L+(s+3.5)/7*(R-L),hp=base-top,y=s=>base-hp*Math.exp(-s*s/2);
+  ctx.beginPath();ctx.moveTo(px(-Z.z),base);for(let s=-Z.z;s<=Z.z;s+=.02)ctx.lineTo(px(s),y(s));ctx.lineTo(px(Z.z),base);ctx.closePath();ctx.fillStyle="rgba(127,176,255,.28)";ctx.fill();
+  ctx.beginPath();for(let s=-3.5;s<=3.5;s+=.02)s===-3.5?ctx.moveTo(px(s),y(s)):ctx.lineTo(px(s),y(s));ctx.strokeStyle=C.sky;ctx.lineWidth=2.5;ctx.stroke();
+  ctx.strokeStyle=C.mute;ctx.lineWidth=1;line(L,base,R,base);
+  for(let k=-3;k<=3;k++){line(px(k),base,px(k),base+4);text(k?`${k<0?"−":"+"}${Math.abs(k)} σ`:"0",px(k),base+17,{size:11,color:C.mute,align:"center"})}
+  ctx.strokeStyle=C.yellow;ctx.setLineDash([4,4]);ctx.lineWidth=1.5;[-1,1].forEach(sg=>line(px(sg*Z.z),top-6,px(sg*Z.z),base));ctx.setLineDash([]);
+  text(`±${fr(Z.z,2)} σ`,px(Z.z)+6,top-10,{size:13,weight:700,color:C.yellow});
+  text(`${fr((2*Phi(Z.z)-1)*100,0)} %`,px(0),base-hp*.35,{size:small()?24:34,weight:700,color:C.ink,align:"center"});
+  text("Loi normale · écart à la moyenne en écarts-types (σ)",L,small()?18:26,{size:12,color:C.mute,weight:600});
+}
+
+/* scène : où se cache le biais */
+const WH={b1:{c:50,sn:10,col:C.salmon,a:0,l:"A"},b2:{c:21,sn:10,col:C.salmon,a:0,l:"B"},b3:{c:30,sn:Math.sqrt(20),col:C.light,a:0,l:"C"},b4:{c:25,sn:10,col:C.salmon,a:0,l:"D"}};
+function sceneWhere(){
+  const g=geo();axis(g);truth(g);
+  for(const k in WH){const w=WH[k];if(w.a<=0)continue;const r=bell(g,w.c,w.sn,w.col,{label:false,alpha:w.a,k:2.4,fill:false});ctx.save();ctx.globalAlpha*=w.a;text(w.l,g.px(w.c)+(w.c===30?14:0),r.py-8,{size:15,weight:700,align:"center",color:w.col});ctx.restore()}
+}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+/* fait défiler le seul panneau de texte (jamais la page) pour montrer ce qui vient d'apparaître */
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const chips=()=>S.samples.length?`<div class="chips">${S.samples.map(v=>`<span>${v} %</span>`).join("")}</div>`:"";
+
+const QRM=[
+ {stem:"Une étude portant sur 200 patients estime la prévalence d'une maladie à 12 % (IC 95 % : 7,5 – 16,5 %). Quelle(s) proposition(s) est (sont) exacte(s) ?",
+  o:[["Une autre étude de même taille dans la même population trouverait probablement une valeur un peu différente",1,"C'est la fluctuation d'échantillonnage."],
+     ["Si l'on répétait 100 fois cette étude, environ 95 des IC à 95 % obtenus contiendraient la vraie prévalence",1,"C'est la lecture attendue d'un IC à 95 %."],
+     ["La vraie prévalence est égale à 12 %",0,"12 % est une estimation ; la vraie valeur est inconnue."],
+     ["Avec 800 patients, l'IC serait environ deux fois plus étroit",1,"4 fois plus de sujets, marge 2 fois plus petite."],
+     ["Avec 800 patients, l'IC serait forcément centré sur 12 %",0,"Une nouvelle étude donnerait une nouvelle estimation : le centre bouge aussi."]]},
+ {stem:"Concernant l'erreur aléatoire (fluctuation d'échantillonnage) et le biais :",
+  o:[["l'erreur aléatoire diminue quand la taille de l'échantillon augmente",1,"La cloche se resserre."],
+     ["le biais diminue quand la taille de l'échantillon augmente",0,"Le sondage devant le tabac reste faux à 1 600 personnes."],
+     ["un biais est une erreur systématique qui opère dans un sens donné",1,"Toujours trop, ou toujours trop peu."],
+     ["l'erreur aléatoire se traduit par un intervalle de confiance large",1,"IC large = estimation imprécise."],
+     ["un grand échantillon protège d'une conclusion erronée liée à un biais",0,"Il donne au contraire une fausse impression de certitude."]]},
+ {stem:"Deux études mesurent la même proportion. Étude A (100 sujets) : 40 % (IC 95 % : 30 – 50 %). Étude B (900 sujets) : 40 % (IC 95 % : 37 – 43 %).",
+  o:[["l'étude B est plus précise que l'étude A",1,"Son IC est plus étroit."],
+     ["l'étude B est moins biaisée que l'étude A",0,"La précision ne dit rien du biais."],
+     ["les résultats des deux études sont compatibles",1,"Leurs IC se recouvrent largement."],
+     ["l'IC de A est environ 3 fois plus large car A compte 9 fois moins de sujets",1,"√9 = 3."],
+     ["la vraie valeur est obligatoirement comprise entre 37 et 43 %",0,"95 %, pas 100 % : l'IC peut rater la vraie valeur."]]},
+ {stem:"Pour estimer la proportion de fumeurs dans une région, une équipe interroge 2 000 patients hospitalisés dans les services de pneumologie de cette région. Quelle(s) proposition(s) est (sont) exacte(s) ?",
+  o:[["l'estimation est exposée à un biais de sélection",1,"Des patients de pneumologie ne représentent pas la population de la région."],
+     ["avec 2 000 patients, ce biais devient négligeable",0,"La taille réduit le hasard, jamais le biais."],
+     ["l'intervalle de confiance sera étroit",1,"2 000 sujets : une estimation précise… mais biaisée."],
+     ["la proportion de fumeurs de la région sera probablement surestimée",1,"Le tabac est la première cause des maladies respiratoires chroniques."],
+     ["calculer un IC à 99 % plutôt qu'à 95 % corrigerait le problème",0,"Un IC plus large ne déplace pas son centre : le biais reste."]]},
+];
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{
+    const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{
+      let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""} · ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`;
+    };
+  });
+}
+
+/* prédictions : on s'engage avant de voir ; une erreur d'intuition corrigée est une question d'EDN gagnée */
+function pred(id,q,opts){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">Ton intuition</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const answer=(c,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const k=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",k===good);x.classList.toggle("ko",k===c&&c!==good)});
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${c===good?"ok":"ko"}"><b>${c===good?"Bonne intuition.":"Intuition piégée."}</b> ${Array.isArray(fbs)?fbs[c]:fbs}</div>`;
+    if(!replay)S.pick[id]=c;
+    if(done)done(c===good);
+  };
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>answer(+b.dataset.c,false));
+  if(id in S.pick)answer(S.pick[id],true);
+}
+const MX=[
+ "<b>Une personne.</b> On la code 1 si elle fume, 0 sinon. Tirée au hasard, elle vaut 1 avec une probabilité p = 0,30.",
+ "<b>Sa moyenne</b> vaut p : la moyenne d'une foule de 0 et de 1 qui contient 30 % de 1, c'est 0,30.",
+ "<b>Sa variance</b> mesure à quel point elle est imprévisible. Pour une variable qui vaut 0 ou 1, elle vaut p(1 − p). Elle est la plus grande quand p = 0,5 : dans une ville coupée en deux, chaque habitant est un pile ou face parfait.",
+ "<b>n personnes.</b> Quand on additionne des tirages indépendants, leurs variances s'additionnent : n × p(1 − p). La proportion, c'est cette somme divisée par n, ce qui divise la variance par n² : il reste p(1 − p) / n.",
+ "<b>L'écart-type</b> σ est la racine carrée de la variance : il remet la dispersion dans l'unité de départ, des points de pourcentage. Le n se retrouve <b>sous la racine</b> : voilà pourquoi il faut 4 fois plus de sujets pour diviser la marge par 2.",
+ "<b>Le 1,96</b> transforme cet écart-type en marge à 95 %. D'où sort-il ? C'est l'étape suivante.",
+];
+
+const STEPS=[
+ {title:"La question",aria:"Une ville de 400 points, dont 30 % en rose : les fumeurs.",scene:scenePop,
+  html:()=>`<h2>Combien de fumeurs dans la ville ?</h2>
+   <p>Une ville de 100 000 adultes. On veut savoir quelle proportion fume. Interroger tout le monde est impossible : on interrogera un <b>échantillon</b>.</p>
+   <p>Pour comprendre ce qui se passe, on va tricher : nous, nous connaissons la vraie réponse. <b>30 %</b> des habitants fument, ce sont les points roses.</p>
+   <p class="aside">Dans une vraie étude, personne ne connaît la vraie valeur. C'est justement tout le problème, et toute la LCA part de là.</p>
+   <p class="aside">Tout au long de la leçon, on te demandera de <b>parier avant de voir</b>. Trompe-toi sans crainte : c'est en se trompant qu'on retient le mieux.</p>`,
+  async enter(tok){POP.forEach(d=>{d.slot=-1;d.m=0});P.k=null;P.show=0;P.reveal=0;await wait(400);if(tok===TOK)tween(P,{reveal:1},1400)}},
+
+ {title:"Un sondage",aria:"Cent points quittent la ville et se rangent dans le cadre du sondage.",scene:scenePop,
+  html:()=>`<h2>Un sondage, puis un autre</h2>
+   ${pred("p1","Avant de tirer : sur 100 personnes prises au hasard, combien de fumeurs vas-tu trouver ?",["Exactement 30","Autour de 30, mais sans doute pas pile 30","Impossible à prévoir : n'importe quel nombre"])}
+   <div class="act"><button class="btn" id="draw" disabled>Interroger 100 personnes</button></div>
+   <div id="chips">${chips()}</div>
+   <div class="later${S.samples.length>=3?" on":""}" id="l1">
+   <p>Le résultat change à chaque tirage, alors que la ville, elle, n'a pas changé : toujours 30 %. Personne ne s'est trompé. C'est le <b>hasard du tirage</b>, et il porte un nom : la <b>fluctuation d'échantillonnage</b>.</p>
+   <div class="key">Deux échantillons tirés de la même population ne donnent jamais exactement le même résultat.</div></div>`,
+  async enter(tok){P.reveal=1;POP.forEach(d=>{d.slot=-1;d.m=0});P.k=null;tween(P,{show:1},500);
+   const b=$("#draw",txt),left=()=>Math.max(0,3-S.samples.length);
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} sondage${l>1?"s":""}`);else{ok();later("l1")}};
+   need("Parie d'abord");
+   wirePred("p1",1,["Il faudrait que l'échantillon soit une copie parfaite de la ville. Tire et regarde.","Le hasard du tirage fait varier le compte autour de 30. Vérifions.","Le compte varie, mais pas n'importe comment : 5 ou 80 fumeurs sur 100, dans une ville qui en compte 30 %, serait extraordinaire. Tire et regarde."],()=>{b.disabled=false;gate()});
+   b.onclick=async()=>{b.disabled=true;const k=await takeSample();if(tok!==TOK)return;S.samples.push(k);$("#chips",txt).innerHTML=chips();b.disabled=false;b.textContent="Encore un sondage";gate()}}},
+
+ {title:"Prédis",aria:"Un axe de 0 à 60 %, la vraie valeur 30 % en jaune, et tes sondages.",scene:()=>{const g=geo();axis(g);truth(g);const seen={};S.samples.forEach(v=>{seen[v]=(seen[v]||0)+1;dot(g.px(v),g.base-8-(seen[v]-1)*12,5,C.salmon)})},
+  html:()=>`<h2>Avant de regarder, parie</h2>
+   <p>Tes sondages sont sur le tableau. Imagine qu'on en fasse beaucoup plus.</p>
+   ${pred("p2","Si l'on refaisait ce sondage de 100 personnes 1 000 fois, où tomberaient les résultats ?",["Tous à 30 %, puisque la ville compte 30 % de fumeurs","La plupart entre 20 et 40 %, très rarement au-delà","N'importe où entre 0 et 100 %, c'est le hasard"])}`,
+  enter(){need("Parie d'abord");wirePred("p2",1,["Tes propres sondages ne tombent déjà pas tous sur 30 %. Le hasard du tirage disperse les résultats.","Allons vérifier.","Le hasard disperse, mais pas n'importe comment. Un sondage à 80 % de fumeurs dans une ville qui en compte 30 % est pratiquement impossible."],()=>ok())}},
+
+ {title:"1 000 sondages",aria:"Un histogramme se construit sondage après sondage et prend la forme d'une cloche centrée sur 30 %.",scene:()=>sceneHist(false),
+  html:()=>`<h2>1 000 sondages</h2>
+   <p>Chaque sondage de 100 personnes tombe dans la colonne de son résultat. Les premiers sont les tiens.</p>
+   <div class="later" id="l3"><p>Une forme apparaît : une <b>cloche</b>. Elle est <b>centrée sur la vraie valeur</b> et symétrique, et plus on s'éloigne de 30 %, plus les sondages se font rares.</p>
+   <p>Le hasard disperse les résultats, mais il les disperse <b>de façon prévisible</b>. C'est ce qui va nous permettre de le mesurer.</p>
+   <div class="act"><button class="btn ghost" id="again">Relancer 1 000 sondages</button></div></div>`,
+  async enter(tok){
+   const run=async t=>{need("Les sondages tombent…");if(await runHist(t)){ok();later("l3")}};
+   $("#again",txt).onclick=()=>run(++TOK);await run(tok)}},
+
+ {title:"La zone des 95 %",aria:"Une bande bleue couvre les sondages entre 21 et 39 % : environ 95 % d'entre eux.",scene:()=>sceneHist(true),
+  html:()=>`<h2>La zone des 95 %</h2>
+   <p>Entre <b>21 % et 39 %</b>, on trouve environ <b>95 %</b> des sondages. Autrement dit : 95 fois sur 100, un sondage de 100 personnes tombe à moins de <b>9 points</b> de la vraie valeur.</p>
+   <p>Ces ±9 points mesurent la fluctuation d'échantillonnage pour 100 personnes. Retiens bien cette phrase, elle va servir pour construire l'intervalle de confiance.</p>
+   <p class="aside">D'où vient ce « ±9 » ? On ouvrira le capot dans deux étapes.</p>`,
+  async enter(tok){if(!S.counts||S.counts.reduce((a,b)=>a+b,0)<1000){S.counts=Array(101).fill(0);for(let i=0;i<1000;i++)S.counts[binom(100,.3)]++}S.fall=[];BAND.w=0;ok();await wait(300);if(tok===TOK)tween(BAND,{w:1},900)}},
+
+ {title:"La taille compte",aria:"Une courbe en cloche qui se resserre quand la taille de l'échantillon augmente.",scene:sceneBell,
+  html:()=>`<h2>Et si on interroge plus de monde ?</h2>
+   ${pred("p4","Avec 100 personnes, la marge est de ±9 points. Combien de personnes faut-il interroger pour la diviser par deux (±4,5 points) ?",["200","400","900"])}
+   <div class="later" id="segw"><p>Chaque courbe résume des milliers de sondages de la même taille. Change la taille et regarde la cloche.</p>
+   <div class="seg" id="seg">${[25,100,400,1600].map(n=>`<button data-n="${n}" class="${n===100?"on":""}">${n.toLocaleString("fr-FR")}</button>`).join("")}</div>
+   <p class="big" id="mg">Marge du hasard : ±9,0 points</p></div>
+   <div class="later" id="l5"><p>Plus l'échantillon est grand, plus la cloche est étroite : les sondages se rapprochent tous de la vraie valeur. Mais il faut <b>4 fois plus</b> de sujets pour une marge <b>2 fois plus petite</b>.</p>
+   <div class="key">Plus l'échantillon est grand, plus la fluctuation d'échantillonnage diminue.</div></div>`,
+  enter(){CU.sn=10;const tried=new Set([100]);need("Parie d'abord");
+   wirePred("p4",1,["Doubler l'échantillon ne réduit la marge que d'environ 30 % (±6,4 points). Essaie les tailles ci-dessous : n agit à travers une racine carrée.","Il faut 4 fois plus de monde. Vérifie ci-dessous, on verra pourquoi juste après.","900, c'est 9 fois plus : la marge serait divisée par 3 (±3 points). Essaie les tailles ci-dessous."],()=>{later("segw");if(tried.size<3)need("Essaie au moins deux autres tailles")});
+   txt.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;tried.add(n);txt.querySelectorAll("#seg button").forEach(x=>x.classList.toggle("on",x===b));tween(CU,{sn:Math.sqrt(n)},800);$("#mg",txt).textContent=`Marge du hasard : ±${fr(marge(.3,n))} points`;if(tried.size>=3){ok();later("l5")}})}},
+
+ {title:"Sous le capot : ±9",aria:"Le calcul de la marge, ligne par ligne, écrit sur le tableau.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : d'où vient ±9 ?</h2>
+   <p class="aside">Section mathématique. Le calcul ne tombe pas à l'EDN, mais c'est lui qui fait <b>comprendre</b> pourquoi tout se comporte ainsi.</p>
+   <p>On reconstruit la marge ligne par ligne, sur le tableau.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m7">${pred("p5","Regarde la formule. La ville compte 100 000 habitants. Si elle en comptait 10 millions, ton sondage de 100 personnes serait…",["Beaucoup moins précis : on interroge une part bien plus petite de la ville","Pratiquement aussi précis","Plus précis"])}</div>
+   <div class="later" id="m8"><p>Pour goûter une soupe, une cuillère suffit, que la marmite fasse 1 litre ou 100 litres. À une condition : avoir bien mélangé. En épidémiologie, <b>bien mélanger, c'est tirer au sort</b>.</p>
+   <div class="key">La précision dépend de la taille de l'échantillon, pas de celle de la population (tant que l'échantillon n'en est qu'une petite partie).</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need("Déroule les 6 lignes");let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){nl.remove();S.mathDone=true;later("m7");need("Parie d'abord");
+       wirePred("p5",1,"La taille de la ville n'apparaît nulle part dans la formule : seul compte le nombre de personnes interrogées, n.",()=>{tween(MA[6],{a:1},600);later("m8");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Sous le capot : 1,96",aria:"La loi normale, avec la zone centrale ombrée selon le niveau de confiance choisi.",scene:sceneNormal,
+  html:()=>{const v=S.samples[0]??27,h=marge(v/100,100);return `<h2>Sous le capot : pourquoi 1,96 ?</h2>
+   <p>Tes 1 000 sondages ont dessiné une cloche, et ce n'est pas un hasard. Quand un résultat est la somme de nombreuses petites contributions indépendantes, comme 100 réponses « fume / ne fume pas », il suit presque toujours la même cloche : la <b>loi normale</b>. C'est le <b>théorème central limite</b>.</p>
+   <p>Dans une loi normale, la part des valeurs situées à moins de z écarts-types du centre ne dépend que de z. À ±1,96 σ, il y en a exactement 95 %.</p>
+   ${pred("p9","Un IC à 99 % est-il plus large ou plus étroit qu'un IC à 95 % ?",["Plus étroit : il est plus fiable","Plus large","Identique, seul le nom change"])}
+   <div class="later" id="segz"><p>Choisis le niveau de confiance :</p><div class="seg" id="sz"><button data-z="1">68 %</button><button data-z="1.96" class="on">95 %</button><button data-z="2.576">99 %</button></div></div>
+   <div class="later" id="lz"><div class="tw"><table><thead><tr><th>Niveau de confiance</th><th>Marge</th><th>Pour 100 personnes</th></tr></thead><tbody>
+   <tr><td>68 %</td><td>± 1 σ</td><td>± 4,6 points</td></tr><tr><td>95 %</td><td>± 1,96 σ</td><td>± 9,0 points</td></tr><tr><td>99 %</td><td>± 2,58 σ</td><td>± 11,8 points</td></tr></tbody></table></div>
+   <p>D'où la formule complète de l'IC à 95 % d'une proportion. On y remplace p, inconnue, par p̂, le résultat du sondage :</p>
+   <p class="formula">p̂ ± 1,96 × √( p̂ (1 − p̂) / n )</p>
+   <p>Pour ton premier sondage (${v} %) : ${v} ± 1,96 × √(${fr(v/100,2)} × ${fr(1-v/100,2)} / 100), soit <b>${fr(v-h)} – ${fr(v+h)} %</b>.</p>
+   <div class="key">Plus on veut être sûr, plus l'intervalle est large. Le 95 % est un compromis entre certitude et précision.</div></div>`},
+  enter(){Z.z=1.96;need("Parie d'abord");
+   wirePred("p9",1,["C'est l'inverse : pour être sûr à 99 % d'attraper la vraie valeur, il faut un filet plus grand. Regarde ci-dessous.","Pour être sûr à 99 % d'attraper la vraie valeur, il faut un filet plus grand. Regarde ci-dessous.","Le niveau de confiance change la largeur : plus on veut être sûr, plus le filet est grand. Regarde ci-dessous."],()=>{later("segz");if(!$("#lz",txt).classList.contains("on"))need("Essaie 99 %")});
+   txt.querySelectorAll("#sz button").forEach(b=>b.onclick=()=>{txt.querySelectorAll("#sz button").forEach(x=>x.classList.toggle("on",x===b));tween(Z,{z:+b.dataset.z},800);if(b.dataset.z==="2.576"){ok();later("lz")}})}},
+
+ {title:"Le retournement",aria:"Un seul sondage avec une fourchette de plus ou moins 9 points autour de lui : l'intervalle de confiance.",scene:sceneFlip,
+  html:()=>{const v=S.samples[0]??27,h=marge(v/100,100);return `<h2>Le retournement</h2>
+   <p>Jusqu'ici, on trichait. Dans une vraie étude, tu ne connais <b>pas</b> la vraie valeur, et tu n'as qu'<b>un seul</b> sondage. Prenons ton premier : <b>${v} %</b>.</p>
+   <p>Mais tu sais une chose : 95 fois sur 100, un sondage tombe à moins de 9 points de la vérité. Donc, 95 fois sur 100, la vérité est à moins de 9 points <b>de ton sondage</b>.</p>
+   <p class="aside">Si tu es à moins de 9 mètres de ton ami, ton ami est à moins de 9 mètres de toi.</p>
+   <p>Cette fourchette autour de ton résultat, c'est l'<b>intervalle de confiance à 95 %</b> : <b>${fr(v-h)} – ${fr(v+h)} %</b>.</p>
+   ${pred("p7","Ton IC contient-il la vraie valeur ?",["Oui, forcément","Très probablement : c'est le cas 95 fois sur 100","Impossible à dire : une chance sur deux"])}
+   <div class="act"><button class="btn" id="rev" disabled>Révéler la vraie valeur</button></div>
+   <div class="later" id="r1"><p>${30>=v-h&&30<=v+h?"La vraie valeur, 30 %, est bien dedans.":"Raté : ton sondage fait partie des rares cas, environ 5 sur 100, où l'IC passe à côté de la vraie valeur."}</p>
+   <div class="act"><button class="btn ghost" id="alt">Et si le hasard m'avait donné 41 % ?</button></div></div>
+   <div class="later" id="r2"><p>IC : 31,4 – 50,6 %. Cette fois, la vraie valeur est <span class="red">dehors</span>. Ça arrive, environ 5 fois sur 100 : c'est le prix des « 95 % ».</p></div>`},
+  async enter(tok){const v=S.samples[0]??27;T6.truth=0;T6.rows=[{v,h:marge(v/100,100),w:0}];need("Parie d'abord");
+   const rev=$("#rev",txt);
+   wirePred("p7",1,["Pas forcément : environ 5 fois sur 100, l'IC passe à côté. Révèle et regarde.","C'est exactement le sens du « 95 % ». Révèle pour vérifier.","Bien mieux que ça : l'IC est construit pour contenir la vraie valeur 95 fois sur 100. Révèle et regarde."],()=>{rev.disabled=false;need("Révèle la vraie valeur")});
+   rev.onclick=()=>{rev.disabled=true;tween(T6,{truth:1},600);later("r1");ok()};
+   $("#alt",txt).onclick=e=>{e.target.disabled=true;const r={v:41,h:marge(.41,100),w:0};T6.rows.push(r);tween(r,{w:1},900);later("r2")};
+   await wait(500);if(tok===TOK)tween(T6.rows[0],{w:1},900)}},
+
+ {title:"100 études",aria:"Cent intervalles de confiance empilés ; environ 5 ratent la ligne jaune de la vraie valeur et sont en rouge.",scene:sceneICs,
+  html:()=>`<h2>100 études, 100 intervalles</h2>
+   <p>Imagine 100 équipes. Chacune fait son sondage et calcule son IC à 95 %. Sur le tableau, chaque ligne sera une étude : le point est son résultat, le trait son IC. <span class="red">En rouge</span>, les IC qui ratent la vraie valeur.</p>
+   ${pred("p6","Sur 100 études bien faites, combien d'IC à 95 % vont rater la vraie valeur ?",["Aucun : une étude bien faite ne se trompe pas","Environ 5","Environ la moitié"])}
+   <p class="big" id="cnt">&nbsp;</p>
+   <div class="later" id="i2">${pred("p6b","Et si chaque étude interrogeait 1 600 personnes au lieu de 100 ?",["Moins d'IC rateraient la vraie valeur","Toujours environ 5 ratés, mais des IC beaucoup plus étroits","Plus d'IC rateraient la vraie valeur"])}</div>
+   <div class="later" id="i2b"><div class="act"><button class="btn" id="go1600">Lancer 100 études de 1 600 personnes</button></div></div>
+   <div class="later" id="i3"><p>Voilà ce que veut dire « à 95 % » : si l'on faisait 100 études identiques, environ 95 de leurs IC contiendraient la vraie valeur. On peut aussi dire qu'il y a 95 % de chances que la vraie valeur soit dans l'IC à 95 %.</p>
+   <p>Le nombre de sujets ne change pas cette proportion : il change la <b>largeur</b> des IC, c'est-à-dire la <b>précision</b>.</p>
+   <div class="act"><button class="btn ghost" id="go100">Revoir avec 100 personnes</button></div>
+   <div class="key">La vraie valeur ne bouge pas. C'est l'intervalle qui bouge, d'une étude à l'autre.</div></div>`,
+  enter(tok){IC.shown=0;S.ics=null;IC.n=100;need("Parie d'abord");
+   let busy=false;const run=async n=>{if(busy)return false;busy=true;$("#cnt",txt).innerHTML="&nbsp;";newICs(n);IC.shown=0;await tween(IC,{shown:100},FAST?0:2600);busy=false;if(tok!==TOK)return false;$("#cnt",txt).textContent=`${S.ics.filter(c=>c.inn).length} IC sur 100 contiennent 30 %`;return true};
+   wirePred("p6",1,["Même parfaitement menée, une étude subit le hasard du tirage : environ 5 IC sur 100 ratent la vraie valeur. Regarde.","C'est exactement ce que veut dire « 95 % ». Regarde.","Bien moins : l'IC est construit pour contenir la vraie valeur 95 fois sur 100. Regarde."],async()=>{
+     need("Les études arrivent…");if(await run(100)){later("i2");need("Parie encore");
+       wirePred("p6b",1,["Tentant, mais non : la part de ratés est fixée par le niveau de confiance (95 %), pas par n. Ce qui change avec n, c'est la largeur.","Le « 95 % » ne bouge pas. Ce que n change, c'est la largeur des IC : ici, 4 fois plus étroits.","Non : la part de ratés reste fixée par le niveau de confiance. Ce qui change avec n, c'est la largeur."],()=>{later("i2b");need("Lance les 100 études")})}});
+   $("#go1600",txt).onclick=async()=>{need("Les études arrivent…");if(await run(1600)){ok();later("i3")}};
+   $("#go100",txt).onclick=()=>run(100)}},
+
+ {title:"Le biais",aria:"Deux cloches : celle du sondage au hasard autour de 30 %, celle du sondage biaisé autour de 45 %, avec un intervalle qui ne contient pas 30 %.",scene:sceneBias,
+  html:()=>`<h2>Le hasard n'est pas le seul ennemi</h2>
+   <p>Une autre équipe fait ses sondages… à la sortie d'un bureau de tabac. Ses clients fument bien plus que la moyenne des habitants : ses résultats tournent autour de <b>45 %</b>, pas de 30 %.</p>
+   <p>Sur le tableau : en gris, les sondages faits au hasard dans toute la ville ; en <span style="color:var(--salmon);font-weight:700">rose</span>, ceux faits devant le tabac.</p>
+   ${pred("p8","Si l'équipe du tabac interroge 1 600 personnes au lieu de 100, son résultat…",["Se rapproche de 30 % : plus de monde, plus de vérité","Reste autour de 45 %, avec une marge plus petite","Devient imprévisible"])}
+   <div class="later" id="segbw"><p>Augmente la taille de ses échantillons :</p>
+   <div class="seg" id="segb">${[100,400,1600].map(n=>`<button data-n="${n}" class="${n===100?"on":""}">${n.toLocaleString("fr-FR")}</button>`).join("")}</div></div>
+   <div class="later" id="l8"><p>La cloche se resserre… autour de la <b>mauvaise</b> valeur. Avec 1 600 personnes, l'IC (42,6 – 47,4 %) est très étroit et ne contient même plus 30 %. Une étude peut être très <b>précise</b> et très <b>fausse</b>.</p>
+   <div class="tw"><table><thead><tr><th></th><th>Hasard<br>(erreur aléatoire)</th><th>Biais<br>(erreur systématique)</th></tr></thead><tbody>
+   <tr><td>Sens</td><td>dans tous les sens</td><td>toujours le même</td></tr>
+   <tr><td>Plus de sujets</td><td>la réduit</td><td>ne change rien</td></tr>
+   <tr><td>Se voit</td><td>IC large</td><td>pas dans l'IC</td></tr>
+   <tr><td>Remède</td><td>augmenter n</td><td>une meilleure méthode</td></tr></tbody></table></div>
+   <div class="key">Augmenter n réduit le hasard, jamais le biais.</div></div>`,
+  enter(){CB.sn=10;need("Parie d'abord");
+   wirePred("p8",1,["C'est l'intuition la plus répandue, et elle est fausse : plus de monde devant le même tabac, c'est la même erreur, en plus précis. Essaie.","Plus de monde devant le même tabac, c'est la même erreur, en plus précis. Vérifie.","Au contraire : le résultat devient très stable… autour de la mauvaise valeur. Vérifie."],()=>{later("segbw");if(!$("#l8",txt).classList.contains("on"))need("Essaie 1 600 personnes")});
+   txt.querySelectorAll("#segb button").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;txt.querySelectorAll("#segb button").forEach(x=>x.classList.toggle("on",x===b));tween(CB,{sn:Math.sqrt(n)},800);if(n===1600){ok();later("l8")}})}},
+
+ {title:"Où se cache le biais ?",aria:"Sur l'axe, chaque façon d'enquêter apparaît comme une cloche : décalée vers le haut, vers le bas, ou centrée mais large.",scene:sceneWhere,
+  html:()=>{const O=["Surestime","Sous-estime","Pas de biais : seulement du hasard"];return `<h2>Où se cache le biais ?</h2>
+   <p>Un biais pousse toujours dans le même sens. Pour chaque façon de mener l'enquête, dis si elle <b>surestime</b> ou <b>sous-estime</b> la proportion de fumeurs, ou si elle n'est soumise qu'au <b>hasard</b>. Chaque réponse apparaît sur le tableau.</p>
+   ${pred("b1","<b>A.</b> Pour aller vite, l'équipe interroge 100 patients d'un service de pneumologie.",O)}
+   ${pred("b2","<b>B.</b> On tire au sort 100 habitants, puis un médecin leur demande en face-à-face : « Fumez-vous ? »",O)}
+   ${pred("b3","<b>C.</b> On tire au sort 20 habitants dans la liste complète de la ville.",O)}
+   ${pred("b4","<b>D.</b> On envoie un questionnaire à 1 000 habitants tirés au sort. Un sur trois répond, et les fumeurs répondent moins volontiers.",O)}
+   <div class="later" id="lw"><p>On distingue trois grandes familles de biais :</p>
+   <div class="tw"><table><thead><tr><th>Famille</th><th>Le problème porte sur…</th><th>Ici</th></tr></thead><tbody>
+   <tr><td><b>Sélection</b></td><td>qui entre dans l'échantillon, ou qui y reste</td><td>A, D</td></tr>
+   <tr><td><b>Classement</b><br>(mesure, information)</td><td>la façon de mesurer</td><td>B</td></tr>
+   <tr><td><b>Confusion</b></td><td>la comparaison entre deux groupes</td><td>leçon 2</td></tr></tbody></table></div>
+   <p>Le tirage au sort protège de la sélection à l'entrée (C), mais pas d'une mauvaise mesure (B), ni de ceux qui refusent de répondre (D). Le biais de confusion n'apparaît que lorsqu'on compare des groupes, par exemple traités et non traités : ce sera le cœur de la leçon 2.</p>
+   <div class="key">Pour débusquer un biais, demande-toi : qui a été inclus, et comment a-t-on mesuré ?</div></div>`},
+  enter(){for(const k in WH)WH[k].a=0;need("Classe les 4 enquêtes");
+   const FBW={b1:[0,"Les patients de pneumologie fument bien plus que l'ensemble des habitants. L'échantillon n'est pas représentatif de la ville : <b>biais de sélection</b>."],
+     b2:[1,"Face à un médecin, certains fumeurs minimisent ou se disent non-fumeurs. On mesure mal le tabagisme : <b>biais de classement</b> (ou de mesure). Le tirage au sort de l'échantillon n'y change rien."],
+     b3:[2,"Tirage au sort dans toute la ville : pas de biais. Mais avec 20 personnes, la marge est énorme (±20 points) : le résultat est <b>imprécis</b>, pas biaisé."],
+     b4:[1,"Le tirage au sort était parfait, mais ceux qui répondent ne ressemblent pas à ceux qui ne répondent pas. L'échantillon analysé n'est plus représentatif : <b>biais de sélection</b> (par non-réponse). Envoyer 10 000 questionnaires ne corrigerait rien."]};
+   const done=()=>{const n=Object.keys(FBW).filter(k=>k in S.pick).length;if(n===4){ok();later("lw")}else need(`Encore ${4-n} enquête${4-n>1?"s":""}`)};
+   for(const k in FBW)wirePred(k,FBW[k][0],FBW[k][1],()=>{tween(WH[k],{a:1},700);done()})}},
+
+ {title:"Vérifie",aria:"Les 100 intervalles de confiance, en rappel.",scene:sceneICs,
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){if(!S.ics)newICs(100);IC.shown=100;S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Trois cibles : petit échantillon dispersé autour du centre, grand échantillon serré au centre, biais serré à côté du centre.",scene:sceneTargets,
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;return `<h2>À retenir</h2>
+   <p class="big">Intuitions : ${good} / ${ids.length} · QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p class="aside">Les intuitions que tu as ratées sont celles que tu retiendras le mieux : chacune est un piège d'EDN que tu as déjà vu se refermer.</p>
+   <ol class="keys"><li>Deux échantillons de la même population ne donnent jamais le même résultat : c'est la <b>fluctuation d'échantillonnage</b>.</li>
+   <li>Elle diminue quand n augmente, à travers une racine : <b>4 fois plus</b> de sujets, marge <b>2 fois plus petite</b>. La taille de la population, elle, ne compte pas.</li>
+   <li>L'<b>IC à 95 %</b> traduit cette fluctuation : sur 100 études identiques, environ 95 IC contiennent la vraie valeur. Plus il est étroit, plus l'estimation est <b>précise</b>. Un IC à 99 % est plus large.</li>
+   <li><b>Augmenter n réduit le hasard, jamais le biais.</b> Précis ne veut pas dire juste. Pour trouver un biais : qui a été inclus, comment a-t-on mesuré ?</li></ol>
+   <div class="next"><b><a href="cours-2-comparer.html">Leçon 2 · Comparer deux groupes</a></b><br>Risque relatif, IC qui contient 1, valeur de p, biais de confusion.</div>`},
+  async enter(tok){TA.a=0;ok();await wait(300);if(tok===TOK)tween(TA,{a:1},900)}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} · ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){Object.assign(S,{samples:[],counts:null,ics:null,ans:{},seen:0,pick:{},good:{},mathDone:false});go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

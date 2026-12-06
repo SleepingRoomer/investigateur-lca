@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 2 · Comparer deux groupes</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+/* VOICE  le même tuteur que la leçon 1 : on parie, on voit, on nomme, on vérifie
+   IDEA   comparer deux groupes : le RR mesure l'écart, p et l'IC disent si le hasard seul l'explique, la confusion peut le fabriquer
+   NEW    mise de confiance après chaque pari, prédiction dessinée sur le tableau, « trouve l'erreur », rappel de la leçon 1 en ouverture */
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 2 · Comparer<span class="lg"> deux groupes</span><small>Risque relatif, valeur de p, IC, confusion</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function rng(seed){let s=seed;return ()=>{s=(s*16807)%2147483647;return s/2147483647}}
+const shuffleR=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+/* RR et son IC à 95 % (méthode du logarithme) */
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function hex(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
+function mix(a,b,t){const A=hex(a),B=hex(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")})`}
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function bracket(x1,x2,y,col,lw=2){ctx.strokeStyle=col;ctx.lineWidth=lw;line(x1,y,x2,y);line(x1,y-5,x1,y+5);line(x2,y-5,x2,y+5)}
+function arrow(x1,y1,x2,y2,col,lw=2){ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;line(x1,y1,x2,y2);const a=Math.atan2(y2-y1,x2-x1),s=9;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-s*Math.cos(a-.4),y2-s*Math.sin(a-.4));ctx.lineTo(x2-s*Math.cos(a+.4),y2-s*Math.sin(a+.4));ctx.closePath();ctx.fill()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* axe logarithmique des RR */
+function geoR(lo,hi){const L=small()?22:40,R=W-(small()?18:28),base=H-40,top=small()?34:44,a=Math.log(lo),b=Math.log(hi);return {L,R,base,top,px:v=>L+(Math.log(v)-a)/(b-a)*(R-L),vx:x=>Math.exp(a+(x-L)/(R-L)*(b-a))}}
+function axisR(g,ticks,label="Risque relatif (échelle logarithmique)"){
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  ticks.forEach(t=>{const x=g.px(t);line(x,g.base,x,g.base+5);text(String(t).replace(".",","),x,g.base+18,{size:11,color:C.mute,align:"center"})});
+  text(label,(g.L+g.R)/2,g.base+34,{size:11,color:C.mute,align:"center"})}
+function one(g){ctx.save();ctx.strokeStyle=C.yellow;ctx.setLineDash([5,4]);ctx.lineWidth=1.5;line(g.px(1),g.top-4,g.px(1),g.base);ctx.setLineDash([]);text("RR = 1",g.px(1),g.top-10,{size:12,color:C.yellow,weight:600,align:"center"});ctx.restore()}
+
+/* ---------------------------------------------------------------- état partagé */
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{},band:null,draws:[],caf:0,tried:null};
+
+/* scène : la leçon 1 en une image (rappel) */
+const RC={a:0};
+function sceneRecall(){
+  const sm=small(),L=sm?20:44,R=W-(sm?20:44),base=H-40,top=sm?44:60,px=v=>L+v/60*(R-L),hh=base-top-24;
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,base,R,base);
+  [0,15,30,45,60].forEach(t=>{line(px(t),base,px(t),base+4);text(t+" %",px(t),base+18,{size:11,color:C.mute,align:"center"})});
+  text("La leçon 1 en une image",L,sm?20:28,{size:12,color:C.mute,weight:600});
+  ctx.save();ctx.strokeStyle=C.yellow;ctx.setLineDash([5,4]);ctx.lineWidth=1.5;line(px(30),top-6,px(30),base);ctx.setLineDash([]);ctx.restore();
+  ctx.save();ctx.globalAlpha*=RC.a;
+  [[30,9,C.light,.33,"imprécis",19],[30,3,C.sky,1,"précis",30],[45,3,C.salmon,1,"biaisé",45]].forEach(([m,s,col,k,lab,lx])=>{
+    ctx.beginPath();for(let v=0;v<=60;v+=.25){const y=base-hh*k*Math.exp(-((v-m)**2)/(2*s*s));v?ctx.lineTo(px(v),y):ctx.moveTo(px(v),y)}
+    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.lineTo(px(60),base);ctx.lineTo(px(0),base);ctx.closePath();ctx.fillStyle=col;ctx.globalAlpha*=.12;ctx.fill();ctx.globalAlpha/=.12;
+    const ly=base-hh*k*Math.exp(-((lx-m)**2)/(2*s*s))-8;text(lab,px(lx),ly,{size:12,weight:700,color:col,align:lab==="imprécis"?"right":"center"})});
+  ctx.restore()}
+
+/* scène : deux groupes de 100 points (1 point = 5 patients) */
+const EV={pl:new Set(shuffleR([...Array(100).keys()],rng(3)).slice(0,20)),tr:new Set(shuffleR([...Array(100).keys()],rng(5)).slice(0,14))};
+const G={a:0};
+function sceneGroups(){
+  const sm=small(),gap=sm?20:44,head=sm?38:52,foot=sm?44:56,size=Math.min((W-gap*3)/2,H-head-foot),x1=(W-2*size-gap)/2,y=head,c=size/10;
+  [[x1,"Placebo",EV.pl,20],[x1+size+gap,"Traitement",EV.tr,14]].forEach(([x,lab,set,r])=>{
+    text(lab,x,y-12,{size:13,weight:700});
+    for(let i=0;i<100;i++){const cx=x+(i%10+.5)*c,cy=y+(Math.floor(i/10)+.5)*c;dot(cx,cy,c*.32,set.has(i)?mix(C.dim,C.salmon,G.a):C.dim)}
+    if(G.a>0){ctx.save();ctx.globalAlpha*=G.a;text(`${r} % hospitalisés`,x+size/2,y+size+(sm?22:30),{size:sm?13:16,weight:700,color:C.salmon,align:"center"});ctx.restore()}});
+  text("1 point = 5 patients",W-10,H-8,{size:11,color:C.mute,align:"right"})}
+
+/* scène : l'axe du RR */
+const RA={m:0},RB={b:0};/* objets séparés : un tween sur un objet annule le précédent */
+function sceneRR(){
+  const g=geoR(.25,4),sm=small();axisR(g,[.25,.5,1,2,4]);one(g);
+  text("← protège",g.px(1)-8,g.top+16,{align:"right",size:12,color:C.sky,weight:600});
+  text("nuit →",g.px(1)+8,g.top+16,{size:12,color:C.salmon,weight:600});
+  const v=Math.exp(Math.log(.7)*RA.m),x=g.px(v),y=g.base-30;
+  ctx.fillStyle=C.sky;ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x+8,y);ctx.lineTo(x,y+8);ctx.lineTo(x-8,y);ctx.closePath();ctx.fill();
+  if(RA.m>.05)text(`RR = ${fr(v,2)}`,x,y-16,{align:"center",weight:700,color:C.sky,size:13});
+  if(RB.b>0){ctx.save();ctx.globalAlpha*=RB.b;const y2=g.top+Math.max(56,(g.base-g.top)*.45);
+    bracket(g.px(.5),g.px(1),y2,C.light);bracket(g.px(1),g.px(2),y2,C.light);
+    text("risque ÷ 2",(g.px(.5)+g.px(1))/2,y2-10,{align:"center",size:12,color:C.light,weight:600});
+    text("risque × 2",(g.px(1)+g.px(2))/2,y2-10,{align:"center",size:12,color:C.light,weight:600});ctx.restore()}}
+
+/* scène : 1 000 essais d'un traitement inefficace (2 × 500 patients, 17 % d'événements : le risque moyen de nos deux groupes) */
+const NULL=(()=>{const a=[];for(let i=0;i<1000;i++){const x=binom(500,.17),y=binom(500,.17);a.push(x/Math.max(1,y))}return a})();
+const LNO=Math.log(1/.7);
+const isTail=v=>Math.abs(Math.log(v))>=LNO-1e-9;
+const EXT=NULL.filter(isTail).length;
+const SORT=[...NULL].sort((a,b)=>a-b),Q025=SORT[24],Q975=SORT[975];
+const NB=40,NLO=Math.log(.5),NHI=Math.log(2);
+const binOf=v=>Math.max(0,Math.min(NB-1,Math.floor((Math.log(v)-NLO)/(NHI-NLO)*NB)));
+const NMAX=(()=>{const c=Array(NB).fill(0);NULL.forEach(v=>c[binOf(v)]++);return Math.max(...c)})();
+const HS={shown:0},PT={a:0},D={lo:.9,hi:1.1,on:false,drag:null,res:0};
+function sceneNull(mode){
+  const g=geoR(.5,2),sm=small();axisR(g,[.5,.7,1,1.4,2]);
+  const c=Array(NB).fill(0),ct=Array(NB).fill(0),k=Math.floor(HS.shown);
+  for(let i=0;i<k;i++){const b=binOf(NULL[i]);c[b]++;if(mode==="p"&&isTail(NULL[i]))ct[b]++}
+  const bw=(g.R-g.L)/NB,hmax=g.base-g.top-30;
+  for(let b=0;b<NB;b++){if(!c[b])continue;const x=g.L+b*bw,h=c[b]/NMAX*hmax,ht=ct[b]/NMAX*hmax;
+    ctx.fillStyle=C.sky;ctx.fillRect(x+1,g.base-h,bw-2,h-ht);
+    if(ht){ctx.fillStyle=mix(C.sky,C.salmon,PT.a);ctx.fillRect(x+1,g.base-ht,bw-2,ht)}}
+  one(g);
+  if(mode==="band"&&(D.on||D.res)){
+    const a=g.px(D.lo),b=g.px(D.hi),y=g.top+8;
+    ctx.save();ctx.fillStyle=C.yellow;ctx.globalAlpha*=.12;ctx.fillRect(a,y,b-a,g.base-y);ctx.restore();
+    ctx.strokeStyle=C.yellow;ctx.lineWidth=2;line(a,y,a,g.base);line(b,y,b,g.base);
+    dot(a,y,D.on?9:5,C.yellow);dot(b,y,D.on?9:5,C.yellow);
+    text(fr(D.lo,2),a-6,y+24,{align:"right",size:12,weight:700,color:C.yellow});text(fr(D.hi,2),b+6,y+24,{size:12,weight:700,color:C.yellow});
+    if(D.on&&!sm)text("Fais glisser les poignées",(g.L+g.R)/2,g.base-8,{align:"center",size:12,color:C.yellow,weight:600});
+    if(D.res){ctx.save();ctx.globalAlpha*=D.res;const yb=g.top+46;bracket(g.px(Q025),g.px(Q975),yb,C.ink);
+      text("vraie zone des 95 %",(g.px(Q025)+g.px(Q975))/2,yb-10,{align:"center",size:12,weight:700});ctx.restore()}}
+  if(mode==="p"&&PT.a>0){ctx.save();ctx.globalAlpha*=PT.a;ctx.strokeStyle=C.salmon;ctx.lineWidth=2;
+    const x=g.px(.7),xm=g.px(1/.7);line(x,g.top+14,x,g.base);ctx.setLineDash([4,4]);line(xm,g.top+14,xm,g.base);ctx.setLineDash([]);
+    text("notre RR : 0,70",x-6,g.top+26,{align:"right",size:12,weight:700,color:C.salmon});
+    text(`${EXT} / 1 000`,xm+6,g.top+26,{size:12,weight:700,color:C.salmon});ctx.restore()}}
+
+/* prédiction dessinée : on fait glisser les bornes sur le tableau */
+function setD(k,v){v=Math.min(2,Math.max(.5,v));if(k==="lo")D.lo=Math.min(v,D.hi/1.03);else D.hi=Math.max(v,D.lo*1.03);
+  const lo=$("#rlo",txt),hi=$("#rhi",txt);if(lo){lo.value=Math.round(Math.log(D.lo)*100);hi.value=Math.round(Math.log(D.hi)*100);$("#vlo",txt).textContent=fr(D.lo,2);$("#vhi",txt).textContent=fr(D.hi,2)}}
+cv.addEventListener("pointerdown",e=>{if(!D.on)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,g=geoR(.5,2);
+  D.drag=Math.abs(x-g.px(D.lo))<=Math.abs(x-g.px(D.hi))?"lo":"hi";setD(D.drag,g.vx(x));cv.setPointerCapture(e.pointerId);e.preventDefault()});
+cv.addEventListener("pointermove",e=>{if(!D.on||!D.drag)return;const r=cv.getBoundingClientRect();setD(D.drag,geoR(.5,2).vx(e.clientX-r.left))});
+const stopDrag=()=>{D.drag=null};cv.addEventListener("pointerup",stopDrag);cv.addEventListener("pointercancel",stopDrag);
+
+/* scène : forêt d'IC (un RR et son IC par ligne) */
+const R5={100:icRR(14,100,20,100),500:icRR(70,500,100,500),2000:icRR(280,2000,400,2000)};
+const CIR=[100,500,2000].map(n=>({n,lab:`${n.toLocaleString("fr-FR")} par groupe · ${fp(R5[n].p)}`,...R5[n],a:0,w:0}));
+function sceneForest(rows,lo,hi,ticks){
+  const g=geoR(lo,hi),sm=small();axisR(g,ticks);one(g);
+  const top=g.top+14,gy=Math.min(sm?48:64,(g.base-top-8)/rows.length);
+  rows.forEach((r,i)=>{if(r.a<=0)return;const y=top+i*gy+gy*.62;ctx.save();ctx.globalAlpha*=r.a;
+    const sig=r.hi<1||r.lo>1,col=r.col||(sig?C.sky:C.light),w=r.w??1;
+    const lx=g.px(r.rr*Math.pow(r.lo/r.rr,w)),hx=g.px(r.rr*Math.pow(r.hi/r.rr,w));
+    ctx.strokeStyle=col;ctx.lineWidth=3;line(lx,y,hx,y);ctx.lineWidth=2;line(lx,y-5,lx,y+5);line(hx,y-5,hx,y+5);
+    ctx.fillStyle=col;ctx.fillRect(g.px(r.rr)-5,y-5,10,10);
+    text(r.lab,g.L,y-11,{size:sm?11:12,color:col,weight:600});ctx.restore()})}
+
+/* scène : le calcul, ligne par ligne */
+const MLINES=["ln 2 = + 0,69     ln 0,5 = − 0,69","ln RR = ln( 0,14 / 0,20 ) = − 0,357","σ = √( 1/70 − 1/500 + 1/100 − 1/500 ) = 0,142","IC = exp( − 0,357 ± 1,96 × 0,142 ) = 0,53 – 0,93","z = 0,357 / 0,142 = 2,5 > 1,96   →   p = 0,01","événement rare (10 et 7) : IC = 0,27 – 1,82"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const sm=small(),n=MLINES.length,lh=Math.min(sm?40:64,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(24,W/30);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===3?C.sky:C.ink});ctx.restore()})}
+
+/* scène : barres (un essai par paire) */
+const BB={h:0,a2:0};
+const BARS=[{t:"Antalgiques · 2 × 60",v:[52,45],l:["A","B"],p:"p = 0,44",ns:true},{t:"Essai géant · 2 × 50 000",v:[20,19.4],l:["Placebo","Traité"],p:"p = 0,02"}];
+function sceneBars(k){
+  const sm=small(),top=sm?56:72,base=H-(sm?52:60),x0=sm?8:30,colW=(W-2*x0)/k;
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(x0,base,W-x0,base);
+  for(let j=0;j<k;j++){const B=BARS[j],a=j===1?BB.a2:(k===2?.45:1);if(a<=0)continue;ctx.save();ctx.globalAlpha*=a;
+    const cx=x0+colW*j+colW/2,bw=Math.min(56,colW/4.5),gap=bw*.5;
+    text(B.t,cx,top-30,{size:sm?11:13,weight:700,align:"center"});
+    B.v.forEach((v,i)=>{const x=i?cx+gap/2:cx-gap/2-bw,h=(base-top)*v/60*BB.h;ctx.fillStyle=i?C.sky:C.light;ctx.fillRect(x,base-h,bw,h);
+      if(BB.h>.5)text(fr(v,v%1?1:0)+" %",x+bw/2,base-h-6,{size:12,weight:700,align:"center"});text(B.l[i],x+bw/2,base+16,{size:11,color:C.mute,align:"center"})});
+    text(B.p,cx,base+36,{size:13,weight:700,align:"center",color:B.ns?C.light:C.yellow});ctx.restore()}}
+
+/* scène : la cohorte café (1 point = 10 personnes) */
+const CF={t:0},CS={s:0};
+const CAF=(()=>{const mk=(nS,eS,eN,seed)=>{const slots=shuffleR([...Array(100).keys()],rng(seed));return [...Array(100).keys()].map(i=>{const s=i<nS;return {s,e:s?i<eS:i-nS<eN,s0:slots[i],s1:i}})};return [mk(60,9,2,11),mk(20,3,4,17)]})();
+function sceneCafe(){
+  const sm=small(),gap=sm?20:44,head=sm?38:52,foot=sm?50:58,size=Math.min((W-gap*3)/2,H-head-foot),x1=(W-2*size-gap)/2,y=head,c=size/10;
+  ["Buveurs de café","Non-buveurs"].forEach((lab,j)=>{const x=x1+j*(size+gap);text(lab,x,y-12,{size:sm?12:13,weight:700});
+    CAF[j].forEach(p=>{const ax=x+(p.s0%10+.5)*c,ay=y+(Math.floor(p.s0/10)+.5)*c,bx=x+(p.s1%10+.5)*c,by=y+(Math.floor(p.s1/10)+.5)*c,px=ax+(bx-ax)*CS.s,py=ay+(by-ay)*CS.s;
+      dot(px,py,c*.3,p.e?C.salmon:C.dim);
+      if(p.s&&CF.t>0){ctx.save();ctx.globalAlpha*=CF.t;ctx.strokeStyle=C.yellow;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,c*.43,0,7);ctx.stroke();ctx.restore()}});
+    const nS=j?20:60,ly=y+size+(sm?18:24);
+    if(CS.s>.5){ctx.save();ctx.globalAlpha*=(CS.s-.5)*2;ctx.strokeStyle=C.yellow;ctx.setLineDash([4,4]);ctx.lineWidth=1;const yy=y+nS/10*c;line(x-4,yy,x+size+4,yy);ctx.setLineDash([]);
+      text("fumeurs : 15 %",x+size/2,ly,{align:"center",size:12,weight:700,color:C.yellow});text("non-fumeurs : 5 %",x+size/2,ly+16,{align:"center",size:12,weight:700,color:C.ink});ctx.restore()}
+    else text(`${j?7:11} % d'infarctus`,x+size/2,ly,{align:"center",size:sm?13:15,weight:700,color:C.salmon})});
+  text("1 point = 10 personnes",W-10,H-6,{size:11,color:C.mute,align:"right"})}
+
+/* scène : facteur de confusion ou pas (graphe causal) */
+const DG={k:"tabac",a:1};
+const DGI={tabac:["Tabac","conf"],c3:["Âge","conf"],c4:["Yeux bleus","none"],c5:["Stress","dis"],c6:["Tension","mid"]};
+const CAP={conf:"lié au café ET à l'infarctus : confusion",none:"lié à rien : sans effet sur la comparaison",dis:"lié à l'infarctus seulement : pas de confusion",mid:"sur le chemin du café à l'infarctus : intermédiaire"};
+function node(x,y,s,col){const sm=small(),fs=sm?13:15;ctx.font=`700 ${fs}px ${FONT}`;const w=ctx.measureText(s).width+(sm?18:26),h=sm?30:38;
+  ctx.fillStyle="#17244a";ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,10);ctx.fill();ctx.stroke();text(s,x,y+fs*.36,{size:fs,weight:700,align:"center"});return {x,y,w,h}}
+function sceneDAG(){
+  const sm=small(),yB=H*.68,yT=H*.26,xL=W*(sm?.16:.2),xR=W*(sm?.84:.8),xM=W/2,[lab,type]=DGI[DG.k];
+  const a=node(xL,yB,"Café",C.light),b=node(xR,yB,"Infarctus",C.salmon);
+  const f=node(xM,type==="mid"?yB:yT,lab,C.yellow);
+  if(type!=="mid"){ctx.save();ctx.setLineDash([6,5]);arrow(a.x+a.w/2+6,yB,b.x-b.w/2-8,yB,C.dim);ctx.restore();text("?",xM,yB-10,{align:"center",size:16,weight:700,color:C.mute})}
+  ctx.save();ctx.globalAlpha*=DG.a;
+  if(type==="conf"){arrow(f.x-f.w/4,f.y+f.h/2+4,a.x+6,a.y-a.h/2-6,C.yellow);arrow(f.x+f.w/4,f.y+f.h/2+4,b.x-6,b.y-b.h/2-6,C.yellow)}
+  if(type==="dis")arrow(f.x+f.w/4,f.y+f.h/2+4,b.x-6,b.y-b.h/2-6,C.yellow);
+  if(type==="mid"){arrow(a.x+a.w/2+4,yB,f.x-f.w/2-6,yB,C.yellow);arrow(f.x+f.w/2+4,yB,b.x-b.w/2-6,yB,C.yellow)}
+  let size=sm?12:14;ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(CAP[type]).width;if(w>W-20)size*=(W-20)/w;
+  text(CAP[type],W/2,H-18,{align:"center",size,weight:600,color:C.yellow});ctx.restore()}
+
+/* scène : le tirage au sort de 200 patients, dont 80 fumeurs et 60 porteurs d'un gène inconnu */
+const RD={t:0,g:0,cnt:[0,0],gc:[0,0]};
+const PAT=(()=>{const r=rng(23),sm=new Set(shuffleR([...Array(200).keys()],r).slice(0,80)),ge=new Set(shuffleR([...Array(200).keys()],r).slice(0,60));return [...Array(200).keys()].map(i=>({s:sm.has(i),g:ge.has(i),grp:-1,k:i}))})();
+function assign(){const idx=shuffle([...Array(200).keys()]);const pos=[0,0];RD.cnt=[0,0];RD.gc=[0,0];
+  idx.forEach((p,j)=>{const gr=j<100?0:1,P=PAT[p];P.grp=gr;P.k=pos[gr]++;if(P.s)RD.cnt[gr]++;if(P.g)RD.gc[gr]++})}
+function sceneRand(){
+  const sm=small(),head=sm?40:54,foot=sm?44:56,c0=Math.min((W-24)/20,(H-head-foot)/10),x0=(W-20*c0)/2,gap=sm?20:44,size=Math.min((W-gap*3)/2,H-head-foot),x1=(W-2*size-gap)/2,c1=size/10;
+  PAT.forEach((P,i)=>{const ax=x0+(i%20+.5)*c0,ay=head+(Math.floor(i/20)+.5)*c0;let x=ax,y=ay;
+    if(P.grp>=0){const gx=x1+P.grp*(size+gap),bx=gx+(P.k%10+.5)*c1,by=head+(Math.floor(P.k/10)+.5)*c1;x=ax+(bx-ax)*RD.t;y=ay+(by-ay)*RD.t}
+    const cs=c0+(c1-c0)*(P.grp>=0?RD.t:0);dot(x,y,cs*.28,C.dim);
+    if(P.s){ctx.strokeStyle=C.yellow;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,cs*.42,0,7);ctx.stroke()}
+    if(P.g&&RD.g>0){ctx.save();ctx.globalAlpha*=RD.g;dot(x,y,cs*.16,C.sky);ctx.restore()}});
+  if(RD.t>.6){ctx.save();ctx.globalAlpha*=(RD.t-.6)/.4;["Groupe traité","Groupe placebo"].forEach((lab,j)=>{const gx=x1+j*(size+gap);text(lab,gx,head-12,{size:12,weight:700});
+    text(`${RD.cnt[j]} fumeurs`,gx+size/2,head+size+18,{align:"center",size:12,weight:700,color:C.yellow});
+    if(RD.g>0)text(`${RD.gc[j]} porteurs du gène`,gx+size/2,head+size+34,{align:"center",size:12,weight:700,color:C.sky})});ctx.restore()}
+  else text("200 patients · cerclés de jaune : les 80 fumeurs",x0,head-12,{size:12,color:C.mute,weight:600})}
+
+const CAFR=[{lab:"Brut",rr:1.57,lo:1.18,hi:2.09,a:1},{lab:"Ajusté sur âge, sexe, tabac",rr:1.30,lo:1.10,hi:1.54,a:1}];
+const ENDR=[{lab:"2 × 500 : significatif",...R5[500],a:1},{lab:"2 × 100 : non significatif, on ne peut pas conclure",...R5[100],a:1},{lab:"2 × 50 000 : significatif, mais minuscule",rr:.97,lo:.95,hi:.99,a:1}];
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+const QRM=[
+ {stem:"Un essai randomisé (2 × 400 patients) compare un traitement à un placebo. Critère de jugement principal : décès à 1 an. RR = 0,75 (IC 95 % : 0,58 – 0,97), p = 0,03.",
+  o:[["le traitement diminue le risque relatif de décès de 25 %",1,"1 − 0,75 = 0,25."],
+     ["la différence est statistiquement significative",1,"L'IC ne contient pas 1, et p < 0,05."],
+     ["le traitement diminue le risque de décès de 0,75 point",0,"0,75 est un rapport, pas une différence de points."],
+     ["le risque α de l'étude est de 3 %",0,"α est fixé avant l'étude, en général à 5 %. p se calcule après, sur les données."],
+     ["l'IC est compatible avec un effet très modeste du traitement",1,"La borne 0,97 correspond à une baisse relative de 3 % seulement."]]},
+ {stem:"Un autre essai trouve RR = 0,80 (IC 95 % : 0,55 – 1,16), p = 0,24. Quelle(s) proposition(s) est (sont) exacte(s) ?",
+  o:[["la différence n'est pas statistiquement significative",1,"L'IC contient 1."],
+     ["les deux traitements ont une efficacité équivalente",0,"Non significatif ne veut pas dire équivalent : on ne peut rien conclure."],
+     ["l'IC est compatible avec une baisse du risque de 45 %",1,"La borne 0,55 correspond à une baisse relative de 45 %."],
+     ["un manque de puissance peut expliquer ce résultat",1,"Trop peu de patients, ou d'événements, pour détecter l'effet."],
+     ["le traitement augmente probablement le risque",0,"Le RR observé est même inférieur à 1 ; on ne peut simplement pas conclure."]]},
+ {stem:"Concernant le biais de confusion :",
+  o:[["un facteur de confusion est lié à la fois à l'exposition étudiée et à la maladie",1,"C'est la définition, comme le tabac pour le café et l'infarctus."],
+     ["dans un essai randomisé, le tirage au sort équilibre les facteurs de confusion connus et inconnus",1,"Comme le gène inconnu sur le tableau."],
+     ["augmenter le nombre de sujets supprime le biais de confusion",0,"Un biais ne diminue pas avec n : une cohorte de 100 000 buveurs de café garderait le même excès de fumeurs."],
+     ["l'ajustement statistique peut le corriger, mais parfois imparfaitement",1,"On parle alors de confusion résiduelle."],
+     ["un facteur intermédiaire, situé entre l'exposition et la maladie, doit être pris en compte comme un facteur de confusion",0,"Ajuster dessus effacerait l'effet qu'on cherche à mesurer."]]},
+ {stem:"Un essai portant sur 2 × 50 000 patients trouve un risque d'événement de 20,0 % sous placebo et de 19,4 % sous traitement. RR = 0,97 (IC 95 % : 0,95 – 0,99), p = 0,02.",
+  o:[["la différence est statistiquement significative",1,"L'IC exclut 1, p < 0,05."],
+     ["le traitement a forcément un intérêt clinique important",0,"Significatif ne veut pas dire important : l'effet est minuscule."],
+     ["la réduction absolue du risque est de 0,6 point",1,"20,0 − 19,4 = 0,6 point."],
+     ["avec les mêmes risques mais 2 × 500 patients, la différence ne serait probablement pas significative",1,"Avec si peu d'événements, l'IC serait bien trop large pour exclure 1."],
+     ["p = 0,02 signifie que 98 % des patients traités bénéficient du traitement",0,"p ne dit rien de la proportion de patients qui en profitent."]]},
+];
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""} · ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+const MX=[
+ "<b>Pourquoi une échelle logarithmique ?</b> Un RR de 2 (risque doublé) et un RR de 0,5 (risque divisé par deux) sont des effets de même force, en sens contraires. Sur une règle ordinaire, 0,5 est à 0,5 de 1 et 2 est à 1 de 1 : c'est trompeur. Le logarithme les remet à égale distance de 0, et transforme le rapport en différence : ln RR = ln p₁ − ln p₀.",
+ "<b>On passe au logarithme.</b> 70 hospitalisations sur 500 (14 %) contre 100 sur 500 (20 %) : ln RR = −&nbsp;0,357. C'est sur ce nombre que le hasard dessine sa cloche, comme la proportion de la leçon 1.",
+ "<b>Son écart-type.</b> Pour chaque groupe, la variance de ln p vaut 1 / (nombre d'événements) − 1 / (nombre de patients), et on additionne les deux groupes. Regarde bien : ce sont surtout les <b>événements</b> qui comptent, 70 et 100, plus que les 1 000 patients.",
+ "<b>L'IC</b> se construit comme à la leçon 1, à ± 1,96 écart-type, puis on revient à l'échelle du RR avec l'exponentielle. Il n'est donc pas symétrique autour de 0,70 : 0,53 est à 0,17 en dessous, 0,93 à 0,23 au-dessus.",
+ "<b>Le lien avec p.</b> On compte combien d'écarts-types séparent ln RR de 0, c'est-à-dire le RR de 1. Au-delà de 1,96, un traitement inefficace produirait un écart aussi grand moins de 5 fois sur 100 : p < 0,05, et l'IC à 95 % exclut 1. C'est la même règle, vue de deux côtés.",
+];
+
+const STEPS=[
+ {title:"Rappel",aria:"Trois cloches : large et centrée (imprécis), étroite et centrée (précis), étroite et décalée (biaisé).",scene:sceneRecall,
+  html:()=>`<h2>D'abord, trois questions sur la leçon 1</h2>
+   <p>Aller rechercher une notion dans sa mémoire est la meilleure façon de la fixer. Réponds sans regarder.</p>
+   <p class="aside">Nouveau : après chaque réponse, dis combien tu mises dessus. Se tromper en étant sûr de soi est désagréable, et c'est justement ce qui marque le plus la mémoire.</p>
+   ${pred("r1","Une étude de 400 sujets estime une proportion à 30 % ± 4,5 points. Avec 1 600 sujets, la marge serait d'environ…",["± 1,1 point : 4 fois plus petite","± 2,2 points : 2 fois plus petite","± 4,5 points : la marge ne dépend pas de n"])}
+   ${pred("r2","Pour estimer la proportion de fumeurs d'une région, on interroge 1 600 patients de services de pneumologie. Le résultat sera…",["Précis et juste : 1 600, c'est beaucoup","Précis, mais biaisé","Imprécis, mais sans biais"])}
+   ${pred("r3","On répète 100 fois une même étude bien menée. Combien de ses IC à 95 % contiendront la vraie valeur ?",["Les 100","Environ 95","Environ 50"])}
+   <div class="later" id="lr"><p>Le tableau résume la leçon 1 : le hasard <b>disperse</b> (cloche large si l'échantillon est petit), le biais <b>déplace</b> (cloche décalée, aussi étroite soit-elle).</p>
+   <p>Aujourd'hui, on ne mesure plus une proportion : on <b>compare deux groupes</b>. Les mêmes ennemis vont réapparaître, plus un nouveau.</p></div>`,
+  async enter(tok){RC.a=0;await wait(300);if(tok===TOK)tween(RC,{a:1},900);
+   const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",1,["n agit à travers une racine carrée : 4 fois plus de sujets, marge 2 fois plus petite.","√4 = 2 : marge divisée par deux.","Plus de sujets, moins de fluctuation : la marge diminue, à travers une racine carrée."],gate);
+   wirePred("r2",1,["1 600 sujets donnent un résultat précis… autour de la mauvaise valeur : les patients de pneumologie fument plus que la population.","Augmenter n réduit le hasard, jamais le biais.","Avec 1 600 sujets, c'est précis. Le problème est ailleurs : les patients de pneumologie fument plus que la population (biais de sélection)."],gate);
+   wirePred("r3",1,["Même bien menée, une étude subit le hasard : environ 5 IC sur 100 ratent la vraie valeur.","C'est le sens du «&nbsp;95&nbsp;%&nbsp;».","Bien plus : c'est le sens du « 95 % »."],gate)}},
+
+ {title:"Deux groupes",aria:"Deux grilles de 100 points : placebo avec 20 points roses, traitement avec 14 points roses.",scene:sceneGroups,
+  html:()=>`<h2>Un traitement marche-t-il ?</h2>
+   <p>Un essai teste un nouveau traitement de l'insuffisance cardiaque. 1 000 patients sont <b>tirés au sort</b> : 500 reçoivent le traitement, 500 un placebo. On compte ceux qui sont hospitalisés dans l'année.</p>
+   <p>Résultat : <b>20 %</b> d'hospitalisations sous placebo, <b>14 %</b> sous traitement.</p>
+   ${pred("p1","Le traitement marche-t-il ?",["Oui, clairement : 14 %, c'est moins que 20 %","Peut-être : il faut savoir si le hasard seul pourrait produire un tel écart","Impossible à savoir avec un seul essai"])}
+   <div class="later" id="l1"><p>Pour répondre, il faut deux choses : <b>mesurer l'écart</b> (le risque relatif, juste après), puis savoir si le <b>hasard seul</b> aurait pu le produire (la valeur de p et l'IC).</p></div>`,
+  async enter(tok){G.a=0;need("Parie d'abord");wait(400).then(()=>{if(tok===TOK)tween(G,{a:1},900)});
+   wirePred("p1",1,["Souviens-toi de la leçon 1 : deux échantillons ne donnent jamais le même résultat. Même avec un traitement sans aucun effet, les deux groupes auraient différé un peu. Toute la question est de savoir si cet écart dépasse ce que le hasard fabrique.","C'est exactement la bonne question. Toute la leçon y répond.","On ne sera jamais certain, mais on peut mesurer à quel point le hasard seul rendrait cet écart surprenant. C'est l'objet de la leçon."],()=>{ok();later("l1")})}},
+
+ {title:"Le risque relatif",aria:"Un axe logarithmique des risques relatifs, avec la ligne RR = 1 et notre essai à 0,70.",scene:sceneRR,
+  html:()=>`<h2>Mesurer l'écart : le risque relatif</h2>
+   <p>Le <b>risque</b> d'un groupe, c'est la proportion de patients qui font l'événement : 20 % sous placebo, 14 % sous traitement. Le <b>risque relatif</b> (RR) les compare en les divisant :</p>
+   <p class="formula">RR = 14 % / 20 % = 0,70</p>
+   ${pred("p2","Que veut dire RR = 0,70 ?",["Le risque d'hospitalisation est réduit de 30 % par rapport au placebo","30 % des patients traités évitent une hospitalisation","Le risque baisse de 0,70 point"])}
+   <div class="later" id="l2"><p><b>RR = 1</b> : même risque dans les deux groupes, aucun effet. <b>RR &lt; 1</b> : le traitement diminue le risque, ici de 1 − 0,70 = 30 %. <b>RR &gt; 1</b> : il l'augmente ; un RR de 1,8 est une augmentation relative de 80 %.</p>
+   <p>Ces 30 % sont une baisse <b>relative</b>. En <b>absolu</b>, le risque passe de 20 à 14 % : 6 points de moins. Autrement dit, il faut traiter environ 17 patients (100 / 6) pour éviter une hospitalisation. Les deux chiffres décrivent le même essai ; le relatif impressionne toujours plus.</p>
+   <p class="aside">Sur le tableau, l'échelle est logarithmique : un risque divisé par deux (0,5) et un risque doublé (2) sont à la même distance de 1. On verra pourquoi sous le capot.</p>
+   <div class="key">RR = risque du groupe exposé (ou traité) / risque du groupe de référence. En dessous de 1, il protège ; au-dessus, il nuit ; à 1, il ne fait rien.</div></div>`,
+  async enter(tok){RA.m=0;RB.b=0;need("Parie d'abord");wait(300).then(()=>{if(tok===TOK)tween(RA,{m:1},1100)});
+   wirePred("p2",0,["1 − 0,70 = 0,30 : une baisse relative de 30 %.","Non : seuls 6 patients traités sur 100 (20 − 14) échappent à une hospitalisation qu'ils auraient eue. Les 30 % sont une baisse relative du risque, pas une part des patients.","0,70 est un rapport, pas une différence : le risque est multiplié par 0,70, donc réduit de 30 %."],()=>{ok();later("l2");tween(RB,{b:1},700)})}},
+
+ {title:"Un traitement qui ne fait rien",aria:"Un histogramme de 1 000 risques relatifs obtenus avec un traitement inefficace, centré sur 1, et l'encadrement que tu as dessiné.",scene:()=>sceneNull("band"),
+  html:()=>`<h2>Et si le traitement ne faisait rien ?</h2>
+   <p>Imagine que le traitement ne fasse rien : les deux groupes auraient le même risque, 17 % (la moyenne de nos deux groupes). Son vrai RR vaut 1. Refaisons l'essai de 2 × 500 patients <b>1 000 fois</b>, et notons chaque RR observé.</p>
+   <div class="pred" id="d1"><p class="pq"><span class="tag alt">Dessine ton intuition</span>Sur le tableau, fais glisser les deux poignées jaunes pour encadrer la zone où tomberont 95 % des RR. Tu peux aussi utiliser les curseurs.</p>
+   <div class="rng"><label for="rlo">Borne basse <span id="vlo">${fr(D.lo,2)}</span></label><input type="range" id="rlo" min="-69" max="69" value="${Math.round(Math.log(D.lo)*100)}">
+   <label for="rhi">Borne haute <span id="vhi">${fr(D.hi,2)}</span></label><input type="range" id="rhi" min="-69" max="69" value="${Math.round(Math.log(D.hi)*100)}"></div>
+   <div class="act"><button class="btn" id="run">Lancer 1 000 essais</button></div><div class="fbs"></div></div>
+   <div class="later" id="l3"><p>Même sans aucun effet, le hasard du tirage produit couramment des RR de 0,80 ou de 1,25. C'est la fluctuation d'échantillonnage de la leçon 1, appliquée à une comparaison.</p>
+   <div class="key">Un traitement inefficace ne donne presque jamais RR = 1 pile : le hasard fabrique toujours un écart.</div></div>`,
+  async enter(tok){
+   const box=$("#d1",txt),run=$("#run",txt),lo=$("#rlo",txt),hi=$("#rhi",txt);S.good.d1=1;
+   const verdict=()=>{const [a,b]=S.band,cov=NULL.filter(v=>v>=a&&v<=b).length/10,wide=Math.log(b/a)>1.8*Math.log(Q975/Q025),good=cov>=85&&!wide;
+     const zone=`La vraie zone des 95 % va de <b>${fr(Q025,2)} à ${fr(Q975,2)}</b>.`;
+     const msg=good?`Ton encadrement (${fr(a,2)} – ${fr(b,2)}) contient ${fr(cov,1)} % des essais. ${zone}`:wide?`Ton encadrement (${fr(a,2)} – ${fr(b,2)}) contient ${fr(cov,1)} % des essais, mais il est bien trop large : le hasard a des limites. ${zone}`:`Ton encadrement (${fr(a,2)} – ${fr(b,2)}) ne contient que ${fr(cov,1)} % des essais : le hasard écarte le RR de 1 bien plus qu'on ne l'imagine. ${zone}`;
+     box.querySelector(".fbs").innerHTML=`<div class="fb ${good?"ok":"ko"}"><b>${good?"Bonne intuition.":"Intuition piégée."}</b> ${msg}</div>`;return good};
+   if(S.band){D.lo=S.band[0];D.hi=S.band[1];D.on=false;D.res=1;HS.shown=1000;run.remove();lo.disabled=hi.disabled=true;setD("lo",D.lo);verdict();later("l3");return ok()}
+   D.res=0;HS.shown=0;D.on=true;cv.style.touchAction="none";need("Place ton encadrement, puis lance les essais");
+   lo.oninput=()=>setD("lo",Math.exp(lo.value/100));hi.oninput=()=>setD("hi",Math.exp(hi.value/100));
+   run.onclick=async()=>{D.on=false;cv.style.touchAction="";run.remove();lo.disabled=hi.disabled=true;S.band=[D.lo,D.hi];need("Les essais tombent…");
+     await tween(HS,{shown:1000},FAST?0:2600);if(tok!==TOK)return;tween(D,{res:1},600);S.pick.d1=verdict()?1:0;ok();later("l3")}}},
+
+ {title:"La valeur de p",aria:"Les 1 000 essais du traitement inefficace ; ceux qui s'écartent de 1 au moins autant que 0,70 sont en rose.",scene:()=>sceneNull("p"),
+  html:()=>`<h2>Notre essai face au hasard</h2>
+   <p>Retour à notre vrai essai : RR = 0,70. Est-ce le genre d'écart que le hasard fabrique tout seul ? Comparons-le aux 1 000 essais du traitement inefficace.</p>
+   ${pred("p3","Parmi ces 1 000 essais d'un traitement qui ne fait rien, combien donnent un RR au moins aussi éloigné de 1 que 0,70, dans un sens ou dans l'autre ?",["Environ 300","Environ 10","Aucun"])}
+   <div class="later" id="l4a"><p class="big">${EXT} essais sur 1 000, soit ${fr(EXT/10,1)} %</p>
+   <p>Cette proportion a un nom : c'est la <b>valeur de p</b>. C'est la probabilité que le hasard seul produise un écart au moins aussi grand que celui observé, si le traitement n'avait aucun effet. Pour notre essai, le calcul exact donne <b>p = 0,01</b>.</p>
+   <p>Avant l'étude, on fixe un seuil : le <b>risque α</b>, en général 5 %. C'est le risque qu'on accepte de conclure à une différence qui n'existe pas. Si p &lt; 0,05, la différence est dite <b>statistiquement significative</b>.</p>
+   ${pred("p4","Notre essai donne p = 0,01. Que veut dire ce chiffre ?",["Le traitement est efficace chez 99 % des patients","Si le traitement était inefficace, un écart au moins aussi grand n'arriverait par hasard qu'environ 1 fois sur 100","Le traitement a un effet important"])}</div>
+   <div class="later" id="l4b"><p class="aside">α est fixé <b>avant</b> l'étude, p est calculé <b>après</b>. Un p de 0,01 ne transforme pas le risque α en 1 % : il reste de 5 %.</p>
+   <div class="key">p petit : le hasard seul explique mal l'écart observé. p &lt; 0,05 : différence statistiquement significative.</div></div>`,
+  async enter(tok){HS.shown=1000;PT.a=0;need("Parie d'abord");
+   wirePred("p3",1,["Bien moins : un écart aussi grand est rare quand le traitement ne fait rien. Regarde les barres roses.","Regarde les barres roses : ce sont eux.","Le hasard peut le faire, mais rarement. Regarde les barres roses."],()=>{tween(PT,{a:1},800);later("l4a");need("Parie encore");
+     wirePred("p4",1,["p ne dit rien de la part des patients qui en profitent : seuls 6 sur 100 évitent une hospitalisation grâce au traitement.","C'est la définition.","p dit à quel point le hasard seul expliquerait mal l'écart, pas si cet écart est grand. Un effet minuscule peut avoir un p minuscule : on le verra bientôt."],()=>{ok();later("l4b")})})}},
+
+ {title:"L'IC et le 1",aria:"Une forêt d'intervalles de confiance du RR pour des essais de tailles différentes, avec la ligne RR = 1.",scene:()=>sceneForest(CIR,.25,2,[.25,.5,1,2]),
+  html:()=>`<h2>L'intervalle de confiance du RR</h2>
+   <p>Comme une proportion à la leçon 1, un RR s'accompagne toujours de son <b>IC à 95 %</b>. Pour notre essai : RR = 0,70 ; IC 95 % : 0,53 – 0,93.</p>
+   <p>L'IC dit deux choses. Sa <b>largeur</b> donne la précision. Sa <b>position par rapport à 1</b> donne la significativité : s'il ne contient pas 1, la différence est significative. C'est exactement la même information que p &lt; 0,05, vue autrement.</p>
+   ${pred("p5","Un essai plus petit, de 100 patients par groupe, trouve exactement le même RR : 0,70. Son IC à 95 % ?",["Le même : même RR, même IC","Plus large, au point de pouvoir contenir 1","Plus étroit"])}
+   <div class="later" id="sw"><p>Choisis la taille de l'essai :</p><div class="seg" id="sn">${[100,500,2000].map(n=>`<button data-n="${n}" class="${n===500?"on":""}">${n.toLocaleString("fr-FR")} par groupe</button>`).join("")}</div>
+   <p class="big" id="ci">RR 0,70 · IC 0,53 – 0,93 · p = 0,01</p></div>
+   <div class="later" id="l5"><p>Avec 100 patients par groupe, l'IC va de 0,37 à 1,31 : il contient 1, p = 0,26, la différence n'est <b>pas significative</b>.</p>
+   <p>Le traitement ne marche donc pas ? On n'en sait rien. Cet IC est compatible avec une baisse du risque de 63 %… comme avec une hausse de 31 %. L'essai était trop petit pour trancher : il manquait de <b>puissance</b> (ce sera la leçon 3).</p>
+   <div class="key">IC du RR qui contient 1 = non significatif. Et non significatif ne veut pas dire « pas d'effet » : on ne peut simplement pas conclure.</div></div>`,
+  enter(){const tried=S.tried||(S.tried=new Set([500]));CIR.forEach(r=>{r.a=tried.has(r.n)?1:0;r.w=r.a});
+   need("Parie d'abord");
+   const show=n=>{txt.querySelectorAll("#sn button").forEach(x=>x.classList.toggle("on",+x.dataset.n===n));const r=R5[n],row=CIR[[100,500,2000].indexOf(n)];tried.add(n);
+     if(row.a<1){row.a=1;row.w=0;tween(row,{w:1},900)}$("#ci",txt).textContent=`RR 0,70 · IC ${fr(r.lo,2)} – ${fr(r.hi,2)} · ${fp(r.p)}`;
+     if(tried.has(100)&&tried.has(2000)){ok();later("l5")}else need(`Essaie ${tried.has(100)?"2 000":"100"} par groupe`)};
+   wirePred("p5",1,["Même RR, mais 5 fois moins de patients et d'événements : l'IC est bien plus large. Essaie.","Moins de patients, moins d'événements : moins de précision. Vérifie.","C'est l'inverse : moins de patients, IC plus large. Vérifie."],()=>{later("sw");if(!isOn("l5"))need("Essaie 100 et 2 000 par groupe")});
+   txt.querySelectorAll("#sn button").forEach(b=>b.onclick=()=>show(+b.dataset.n))}},
+
+ {title:"Sous le capot",aria:"Le calcul de l'IC du risque relatif, ligne par ligne, sur le tableau.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : l'IC d'un RR</h2>
+   <p class="aside">Section mathématique. Le calcul ne tombe pas à l'EDN, mais il explique pourquoi on lit les RR sur une échelle logarithmique, et ce qui fait la précision d'un essai.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Deux essais de 2 × 500 patients trouvent le même RR, 0,70. Dans le premier, l'événement touche 20 % des patients sous placebo ; dans le second, 2 %. Lequel a l'IC le plus étroit ?",["Le même : ils ont le même nombre de patients","Celui où l'événement est fréquent","Celui où l'événement est rare"])}</div>
+   <div class="later" id="m7"><p>Avec un événement rare, il n'y a que 10 et 7 événements : l'IC va de 0,27 à 1,82 et contient largement 1. Le même RR, le même nombre de patients, et pourtant aucune conclusion possible.</p>
+   <div class="key">La précision d'un RR dépend surtout du nombre d'événements, pas seulement du nombre de patients.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",1,["Ce sont surtout les événements qui comptent : 100 et 70 dans le premier essai, 10 et 7 dans le second.","100 et 70 événements d'un côté, 10 et 7 de l'autre : l'écart-type est 3 fois plus petit.","C'est l'inverse : avec seulement 10 et 7 événements, l'IC explose."],()=>{tween(MA[5],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Trouve l'erreur",aria:"Deux barres : 52 % et 45 %, p = 0,44.",scene:()=>sceneBars(1),
+  html:()=>`<h2>À toi de corriger un interne</h2>
+   <p>Un essai compare deux antalgiques chez 120 patients, 60 par groupe. Douleur disparue à 2 heures : <b>52 %</b> avec A, <b>45 %</b> avec B ; <b>p = 0,44</b>.</p>
+   ${fte("e1","Voici la conclusion d'un interne. Deux phrases sont fausses : touche-les.",PH1)}
+   <div class="later" id="l7"><div class="key">« Pas de différence significative » ne veut pas dire « pas de différence ». L'absence de preuve n'est pas la preuve de l'absence.</div></div>`,
+  async enter(tok){BB.h=0;BB.a2=0;wait(200).then(()=>{if(tok===TOK)tween(BB,{h:1},900)});wireFte("e1",PH1,()=>{ok();later("l7")})}},
+
+ {title:"Significatif ≠ important",aria:"Deux essais côte à côte : un grand écart non significatif, et un écart minuscule significatif.",scene:()=>sceneBars(2),
+  html:()=>`<h2>Significatif ne veut pas dire important</h2>
+   <p>Le cas inverse : un essai géant de <b>2 × 50 000</b> patients. Hospitalisations : 20,0 % sous placebo, 19,4 % sous traitement. RR = 0,97 (IC 95 % : 0,95 – 0,99) ; <b>p = 0,02</b>.</p>
+   ${pred("p6","Ce traitement…",["Est très efficace : p est petit","A probablement un effet réel, mais minuscule","N'a aucun effet : 0,6 point, ce n'est rien"])}
+   <div class="later" id="l8"><p>Compare les deux essais sur le tableau. À gauche, un écart de 7 points, non significatif : trop peu de patients. À droite, un écart de 0,6 point, invisible à l'œil, mais significatif : 100 000 patients détectent les plus petits effets.</p>
+   <p>Ici, il faudrait traiter environ 170 patients pour éviter une hospitalisation. Est-ce que cela vaut le coût et les effets indésirables du traitement ? C'est une question clinique, pas statistique.</p>
+   <div class="key">Significatif ne veut pas dire important : regarde toujours la taille de l'effet et son IC, pas seulement p.</div></div>`,
+  async enter(tok){BB.h=1;BB.a2=0;need("Parie d'abord");wait(200).then(()=>{if(tok===TOK)tween(BB,{a2:1},800)});
+   wirePred("p6",1,["p dit seulement que le hasard seul expliquerait mal l'écart. Avec 100 000 patients, même un écart minuscule devient significatif.","L'IC exclut 1 : un effet existe probablement. Mais 0,6 point en absolu, c'est très peu.","L'IC exclut 1 : un effet existe probablement. La vraie question est de savoir s'il vaut la peine."],()=>{ok();later("l8")})}},
+
+ {title:"Le café",aria:"Deux grilles de 100 points : buveurs de café et non-buveurs ; infarctus en rose, fumeurs cerclés de jaune.",scene:sceneCafe,
+  html:()=>`<h2>Le café donne-t-il des infarctus ?</h2>
+   <p>Changeons d'étude. Pas d'essai cette fois, mais une <b>cohorte</b> : on suit pendant 10 ans 1 000 buveurs de café et 1 000 non-buveurs, et on compte les infarctus. Ici, on ne tire rien au sort : chacun boit ce qu'il veut, on observe.</p>
+   <p>Résultat : <b>11 %</b> d'infarctus chez les buveurs de café, <b>7 %</b> chez les autres. RR = 1,57 (IC 95 % : 1,18 – 2,09), p &lt; 0,01.</p>
+   ${pred("c1","L'association est forte et significative. Faut-il conseiller d'arrêter le café ?",["Oui : l'association est forte et significative","Pas encore : un autre facteur pourrait expliquer l'association","Non : un RR de 1,57, c'est trop faible pour compter"])}
+   <div class="later" id="c1b"><div class="act"><button class="btn" id="smoke">Révéler qui fume</button></div></div>
+   <div class="later" id="c2w"><p><b>60 %</b> des buveurs de café fument, contre <b>20 %</b> des non-buveurs. Et le tabac provoque des infarctus.</p>
+   ${pred("c2","Comparons buveurs et non-buveurs de café chez les fumeurs uniquement. Le RR du café sera…",["Toujours autour de 1,57","Autour de 1 : aucune différence","Plus grand que 1,57"])}</div>
+   <div class="later" id="c3w"><p>Chez les fumeurs : 15 % d'infarctus, qu'ils boivent du café ou non. Chez les non-fumeurs : 5 % des deux côtés. <b>Dans chaque groupe, le RR du café vaut 1.</b> Les buveurs de café faisaient plus d'infarctus parce qu'ils fumaient plus.</p>
+   <p>Le tabac est un <b>facteur de confusion</b> : lié à l'exposition étudiée (le café) et à la maladie (l'infarctus), il crée une association trompeuse. Ce qu'on vient de faire, analyser à part fumeurs et non-fumeurs, s'appelle <b>stratifier</b>.</p>
+   <p class="aside">Ici, la confusion fabriquait une association de toutes pièces. Elle peut aussi en exagérer une, en atténuer une, ou en masquer une qui existe vraiment.</p>
+   <div class="key">Un facteur de confusion est lié à la fois à l'exposition et à la maladie. C'est le biais des études qui comparent des groupes qu'on n'a pas tirés au sort.</div></div>`,
+  enter(){CF.t=S.caf>=1?1:0;CS.s=S.caf>=2?1:0;need("Parie d'abord");
+   const strat=(right,replay)=>{if(!replay){S.caf=2;tween(CS,{s:1},1400)}else CS.s=1;ok();later("c3w")};
+   const shown=()=>{later("c2w");need("Parie encore");wirePred("c2",1,["Chez les fumeurs, buveurs et non-buveurs de café ont exactement le même risque : 15 %. Regarde.","15 % des deux côtés chez les fumeurs, 5 % des deux côtés chez les non-fumeurs. Regarde.","Au contraire, l'écart disparaît. Regarde."],strat)};
+   wirePred("c1",1,["L'association est réelle, mais une association n'est pas une cause : les buveurs de café diffèrent des autres sur bien des points. Regarde.","C'est le bon réflexe face à une étude observationnelle. Regarde qui fume.","Un RR de 1,57, c'est 57 % de risque en plus : ce n'est pas faible. Le problème est ailleurs."],()=>{if(S.caf>=1)return shown();later("c1b");need("Révèle qui fume");
+     $("#smoke",txt).onclick=e=>{e.target.disabled=true;S.caf=1;tween(CF,{t:1},800);shown()}})}},
+
+ {title:"Confusion ou pas ?",aria:"Un graphe : café, infarctus, et une troisième variable reliée par des flèches selon son rôle.",scene:sceneDAG,
+  html:()=>{const O=["Facteur de confusion","Pas un facteur de confusion"];return `<h2>Facteur de confusion, ou pas ?</h2>
+   <p>Pour être un facteur de confusion, une variable doit être liée <b>à l'exposition</b> et <b>à la maladie</b>, sans être une étape entre les deux. Le tableau montre le tabac. Pour la même étude café–infarctus, classe chacune des variables suivantes.</p>
+   ${pred("c3","<b>L'âge</b> : les personnes âgées boivent plus de café, et le risque d'infarctus augmente avec l'âge.",O,"Classe")}
+   ${pred("c4","<b>Avoir les yeux bleus</b> : sans rapport avec le café, ni avec l'infarctus.",O,"Classe")}
+   ${pred("c5","<b>Le stress</b> : il augmente le risque d'infarctus, mais les stressés ne boivent ni plus ni moins de café.",O,"Classe")}
+   ${pred("c6","<b>La tension artérielle</b> : supposons que le café fasse monter la tension, et que l'hypertension provoque l'infarctus.",O,"Classe")}
+   <div class="later" id="lc"><p>Pourquoi écarter le facteur intermédiaire ? Si le café agissait vraiment en faisant monter la tension, ajuster sur la tension effacerait l'effet réel du café : on retirerait du calcul le mécanisme même qu'on cherche à mesurer.</p>
+   <div class="key">Facteur de confusion : lié à l'exposition ET à la maladie, et pas situé sur le chemin entre les deux.</div></div>`},
+  enter(){DG.k="tabac";DG.a=1;need("Classe les 4 variables");
+   const FB={c3:[0,"Lié au café et à l'infarctus : c'est un facteur de confusion, comme le tabac."],
+     c4:[1,"Lié à rien : il ne peut pas fausser la comparaison."],
+     c5:[1,"Lié à l'infarctus, mais pas au café : il est réparti pareil chez les buveurs et les non-buveurs, il ne crée donc aucune fausse association."],
+     c6:[1,"La tension est sur le chemin entre le café et l'infarctus : c'est un <b>facteur intermédiaire</b>, pas un facteur de confusion."]};
+   const done=()=>{const n=Object.keys(FB).filter(k=>k in S.pick).length;if(n===4){ok();later("lc")}else need(`Encore ${4-n} variable${4-n>1?"s":""}`)};
+   for(const k in FB)wirePred(k,FB[k][0],FB[k][1],(r,replay)=>{if(!replay){DG.k=k;DG.a=0;tween(DG,{a:1},700)}done()},false)}},
+
+ {title:"Tirer au sort",aria:"200 patients répartis par tirage au sort en deux groupes, avec le nombre de fumeurs et de porteurs d'un gène inconnu dans chacun.",scene:sceneRand,
+  html:()=>`<h2>La parade : tirer au sort</h2>
+   <p>Dans un essai randomisé, ce n'est ni le patient ni le médecin qui choisit le groupe : c'est le hasard. Sur le tableau, 200 patients, dont 80 fumeurs.</p>
+   ${pred("p7","On tire au sort qui reçoit le traitement. Les 80 fumeurs vont se répartir…",["Très inégalement : le hasard fait des groupes déséquilibrés","À peu près moitié-moitié","Exactement 40 et 40"])}
+   <div class="later" id="rw"><div class="act"><button class="btn" id="draw">Tirer au sort</button></div><div class="chips" id="dr"></div></div>
+   <div class="later" id="rg"><p>À peu près moitié-moitié à chaque fois, jamais exactement. Avec plus de patients, l'écart relatif fond encore.</p>
+   <div class="act"><button class="btn ghost" id="gene">Et ce qu'on ne mesure pas ?</button></div></div>
+   <div class="later" id="rl"><p>Les points bleus portent un gène qui favorise l'infarctus, que personne ne connaît encore. Personne ne l'a mesuré, et pourtant il se répartit lui aussi à peu près moitié-moitié. Le tirage au sort équilibre les facteurs de confusion <b>connus et inconnus</b> : c'est pourquoi le biais de confusion concerne les études observationnelles, pas les essais randomisés.</p>
+   <p>Quand on ne peut pas tirer au sort (on ne peut pas imposer le café ou le tabac), on a trois parades :</p>
+   <div class="tw"><table><thead><tr><th>Parade</th><th>Quand</th><th>Principe</th></tr></thead><tbody>
+   <tr><td><b>Ajustement</b></td><td>à l'analyse</td><td>un modèle multivarié corrige le RR pour les facteurs mesurés</td></tr>
+   <tr><td><b>Appariement</b></td><td>au recrutement</td><td>à chaque cas, un témoin de même âge, même sexe… (études cas-témoins)</td></tr>
+   <tr><td><b>Stratification</b> ou restriction</td><td>à l'analyse ou au recrutement</td><td>comparer à l'intérieur de chaque strate, comme fumeurs et non-fumeurs</td></tr></tbody></table></div>
+   <p>Leur limite commune : on ne corrige que ce qu'on a mesuré. Ce qui reste s'appelle la <b>confusion résiduelle</b>.</p>
+   <div class="key">Le tirage au sort répartit aussi ce qu'on ne mesure pas.</div></div>`,
+  enter(tok){RD.g=0;if(!S.draws.length){PAT.forEach(P=>P.grp=-1);RD.t=0}else RD.t=1;need("Parie d'abord");
+   const chips=()=>{$("#dr",txt).innerHTML=S.draws.map(d=>`<span>${d[0]} / ${d[1]}</span>`).join("")};
+   const gate=()=>{const l=3-S.draws.length;if(l>0)need(`Encore ${l} tirage${l>1?"s":""}`);else{later("rg");if(!isOn("rl"))need("Et ce qu'on ne mesure pas ?")}};
+   wirePred("p7",1,["Le hasard fait de petits écarts, pas de gros déséquilibres, et ces écarts fondent quand le nombre de patients augmente. Tire et regarde.","Tire au sort et vérifie.","Le hasard équilibre à peu près, pas exactement. Tire et regarde."],()=>{later("rw");chips();gate()});
+   let busy=false;$("#draw",txt).onclick=async()=>{if(busy)return;busy=true;if(RD.t>0)await tween(RD,{t:0},400);if(tok!==TOK)return;assign();S.draws.push([...RD.cnt]);chips();await tween(RD,{t:1},1100);busy=false;if(tok===TOK)gate()};
+   $("#gene",txt).onclick=e=>{e.target.disabled=true;if(!S.draws.length)return;tween(RD,{g:1},700);later("rl");ok()}}},
+
+ {title:"Trouve l'erreur",aria:"Deux RR : brut 1,57 et ajusté 1,30, tous deux au-dessus de 1.",scene:()=>sceneForest(CAFR,.5,4,[.5,1,2,4]),
+  html:()=>`<h2>Une dernière conclusion à corriger</h2>
+   <p>Une autre cohorte suit 20 000 adultes pendant 10 ans. Les gros buveurs de café ont un RR brut d'infarctus de 1,57. Après ajustement sur l'âge, le sexe et le tabac : <b>RR ajusté = 1,30 (IC 95 % : 1,10 – 1,54)</b>.</p>
+   ${fte("e2","La conclusion des auteurs contient deux erreurs. Touche-les.",PH2)}
+   <div class="later" id="l12"><div class="key">Dans une étude observationnelle, même ajustée, on conclut à une association, pas à une cause : il reste toujours un risque de confusion résiduelle.</div></div>`,
+  enter(){wireFte("e2",PH2,()=>{ok();later("l12")})}},
+
+ {title:"Vérifie",aria:"Trois intervalles de confiance de RR, en rappel.",scene:()=>sceneForest(ENDR,.25,2,[.25,.5,1,2]),
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Trois intervalles de confiance de RR : significatif, non significatif, significatif mais minuscule.",scene:()=>sceneForest(ENDR,.25,2,[.25,.5,1,2]),
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Intuitions : ${good} / ${ids.length} · QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li><b>RR</b> = risque des exposés (ou traités) / risque des autres. 1 − RR est une baisse relative ; regarde aussi la différence absolue.</li>
+   <li><b>p</b> = la probabilité que le hasard seul produise un écart au moins aussi grand. p &lt; 0,05 ⇔ l'IC à 95 % du RR ne contient pas 1 ⇔ différence significative.</li>
+   <li><b>Non significatif ≠ pas d'effet</b> (on ne peut pas conclure) ; <b>significatif ≠ important</b> (regarde la taille de l'effet).</li>
+   <li>Un <b>facteur de confusion</b> est lié à l'exposition et à la maladie, sans être intermédiaire. Il menace les études observationnelles.</li>
+   <li>Le <b>tirage au sort</b> équilibre les facteurs connus et inconnus. Sinon : ajustement, appariement, stratification, avec un risque de confusion résiduelle.</li></ol>
+   <div class="next"><b>Leçon 3 · La puissance</b><br>Risque α, risque β, nombre de sujets nécessaire : pourquoi un essai « négatif » peut passer à côté d'un vrai effet. Bientôt.</div>`},
+  enter(){ok()}},
+];
+const PH1=[
+ ["« L'antalgique A a soulagé 7 patients sur 100 de plus que B dans cet essai.",0,"52 − 45 = 7 points : c'est bien ce qui a été observé."],
+ ["Cette différence n'est pas statistiquement significative.",0,"p = 0,44, bien au-dessus de 0,05."],
+ ["Il y a 44 % de chances que A soit meilleur que B.",1,"p n'est pas la probabilité qu'un traitement soit meilleur. C'est la probabilité que le hasard seul produise un écart au moins aussi grand, si les deux antalgiques se valaient."],
+ ["Les deux antalgiques ont donc la même efficacité.",1,"Le piège le plus classique : une différence non significative ne prouve pas l'équivalence. Avec 60 patients par groupe, l'essai pouvait passer à côté d'une vraie différence."],
+ ["Un essai plus grand serait nécessaire pour conclure. »",0,"Exact : plus de patients, un IC plus étroit, une conclusion possible."]];
+const PH2=[
+ ["« L'association entre café et infarctus est statistiquement significative, car l'IC ne contient pas 1.",0,"1,10 – 1,54 : l'IC exclut 1."],
+ ["Le risque d'infarctus est augmenté de 30 % chez les gros buveurs de café.",0,"RR = 1,30 : augmentation relative de 30 %."],
+ ["Grâce à l'ajustement, tout biais de confusion est exclu.",1,"On n'ajuste que sur ce qu'on a mesuré. Un facteur oublié ou mal mesuré laisse une confusion résiduelle."],
+ ["Le café est donc une cause d'infarctus.",1,"Une étude observationnelle montre une association. Conclure à une cause demande bien plus : ici, la confusion résiduelle n'est pas exclue."],
+ ["Seul un essai randomisé équilibrerait aussi les facteurs inconnus. »",0,"Exact : c'est la force du tirage au sort."]];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  D.on=false;D.drag=null;cv.style.touchAction="";
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} · ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{},band:null,draws:[],caf:0,tried:null,mathDone:false});D.lo=.9;D.hi=1.1;D.res=0;PAT.forEach(P=>P.grp=-1);RD.t=0;go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur},EXT,Q025,Q975};
+}
+</script>
+</body>
+</html>
