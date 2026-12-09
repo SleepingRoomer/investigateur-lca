@@ -11,115 +11,81 @@
 @font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
 :root{color-scheme:light dark;
   --bg:light-dark(#f6f8fc,#0f1627);--paper:light-dark(#ffffff,#141d33);
-  --soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);--line2:light-dark(#c6d0e1,#39486d);
+  --soft:light-dark(#eef2f8,#18223a);--line:light-dark(#dce2ec,#2a3654);
   --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);
   --navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
   --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);
   --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);
-  --mid:light-dark(#8a4b00,#f2b35e);--mid-soft:light-dark(#fbebd3,#3a2a12);
   --night:#0e1730;
   --shadow:light-dark(0 1px 2px rgba(22,33,58,.05),0 1px 3px rgba(0,0,0,.3));
-  --shadow-lg:light-dark(0 12px 30px rgba(22,33,58,.09),0 14px 34px rgba(0,0,0,.42));
   --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 :root[data-theme="light"]{color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 var(--font);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
 
-/* bandeau supérieur */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--night);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
-.brand{font-weight:700;font-size:16px;margin-right:auto;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+/* bandeau supérieur sobre */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--night);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand{font-weight:700;font-size:16px;margin-right:auto;display:flex;align-items:center;gap:8px}
 .brand span{font-size:11px;font-weight:700;background:var(--salmon);color:#16213a;border-radius:999px;padding:2px 9px}
-.navlinks{display:flex;gap:6px}
-.navlinks a{text-decoration:none;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.82);padding:7px 12px;border-radius:999px;min-height:38px;display:inline-flex;align-items:center;transition:background .15s,color .15s}
-.navlinks a:hover{background:rgba(255,255,255,.12);color:#fff}
-.theme-btn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;padding:0;transition:background .15s}
+.theme-btn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;padding:0}
 .theme-btn:hover{background:rgba(255,255,255,.16)}
 .theme-btn svg{width:18px;height:18px;display:block}
 
-/* conteneur principal */
-.page{max-width:1080px;margin:0 auto;padding:26px 22px 72px}
+/* colonne unique centrée, lecture calme */
+.page{max-width:780px;margin:0 auto;padding:28px 20px 64px}
+.intro{margin:0 0 28px}
+.intro h1{font-size:clamp(26px,3.6vw,34px);line-height:1.12;letter-spacing:-.025em;margin:0 0 8px}
+.intro p{color:var(--ink2);font-size:15.5px;margin:0;max-width:60ch}
 
-/* hero */
-.hero{position:relative;border-radius:16px;overflow:hidden;background:var(--night);color:#fff;min-height:240px;display:flex;align-items:flex-end;box-shadow:var(--shadow-lg);margin:0 0 32px}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;opacity:.8}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.22) 0%,rgba(14,23,48,.78) 58%,rgba(14,23,48,.95) 100%)}
-.hero-in{position:relative;z-index:1;padding:28px 30px 26px;width:100%}
-.kick{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--salmon);margin:0 0 6px}
-.hero h1{font-size:clamp(26px,3.6vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0 0 10px}
-.hero p{color:rgba(232,237,247,.9);font-size:15.5px;max-width:62ch;margin:0 0 18px}
-.hero-act{display:flex;gap:10px;flex-wrap:wrap}
+/* titres de section */
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:30px 0 12px}
+.sec-h h2{font-size:19px;line-height:1.2;letter-spacing:-.01em;margin:0}
+.sec-h span{font-size:13px;color:var(--ink2);font-weight:600}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:11px 22px;font-weight:700;font-size:14.5px;min-height:44px;transition:opacity .15s}
-.btn:hover{opacity:.92}
-.btn.sal{background:var(--salmon);color:#16213a}
-.btn.ghost-dark{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.26)}
-.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+/* 2 choix clairs pour Investigateur */
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.play-card{display:flex;flex-direction:column;text-decoration:none;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.play-card:hover{border-color:var(--navy);transform:translateY(-1px)}
+.play-vis{position:relative;height:112px;background:var(--night);overflow:hidden}
+.play-vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82}
+.play-vis::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.12),rgba(14,23,48,.78))}
+.play-step{position:absolute;left:12px;bottom:10px;z-index:1;font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#fff;background:rgba(14,23,48,.72);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 10px}
+.play-card.hard .play-step{background:var(--salmon);color:#16213a;border-color:var(--salmon)}
+.play-body{padding:15px 16px 16px;display:flex;flex-direction:column;flex:1}
+.play-body h3{font-size:17px;line-height:1.25;margin:0 0 6px}
+.play-body p{font-size:14px;color:var(--ink2);margin:0 0 14px;line-height:1.48;flex:1}
+.play-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700;color:var(--navy)}
+.score-pill{font-size:12px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:2px 9px}
 
-/* sections */
-.sec-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:34px 0 16px}
-.sec-hd h2{font-size:clamp(21px,2.5vw,26px);line-height:1.18;letter-spacing:-.015em;margin:0}
-.sec-hd p{color:var(--ink2);font-size:14.5px;margin:4px 0 0;max-width:64ch}
-.sec-k{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--navy);margin:0 0 4px}
+.soon{font-size:13px;color:var(--ink2);margin:10px 0 0;padding:10px 14px;background:var(--soft);border-radius:10px}
+.soon b{color:var(--ink)}
 
-/* sélecteur d'ambiance / mode */
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 22px}
-.mode-card{display:flex;flex-direction:column;gap:6px;text-decoration:none;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
-.mode-card:hover{border-color:var(--navy);transform:translateY(-1px)}
-.mode-card.feat{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 5%,var(--paper))}
-.mode-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mode-card b{font-size:15px;color:var(--ink)}
-.mode-tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--soft);color:var(--ink2);white-space:nowrap}
-.mode-card.feat .mode-tag{background:var(--salmon);color:#16213a}
-.mode-card small{font-size:13.5px;color:var(--ink2);line-height:1.45}
-.mode-go{font-size:13px;font-weight:700;color:var(--navy);margin-top:auto;padding-top:4px}
+/* liste verticale épurée des 12 leçons */
+.grp-lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:18px 0 8px}
+.list{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.row{display:flex;align-items:center;gap:14px;text-decoration:none;padding:13px 16px;min-height:54px;border-bottom:1px solid var(--line);transition:background .12s}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--soft)}
+.num{flex:none;width:30px;height:30px;border-radius:9px;background:var(--soft);color:var(--navy);display:grid;place-items:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.row:hover .num{background:var(--navy);color:var(--on-navy)}
+.rmain{flex:1}
+.rmain b{display:block;font-size:15px;line-height:1.25;color:var(--ink)}
+.rmain small{display:block;font-size:13px;color:var(--ink2);margin-top:2px;line-height:1.38}
+.rarrow{flex:none;font-size:15px;font-weight:700;color:var(--ink2)}
+.row:hover .rarrow{color:var(--navy)}
 
-/* grille des 6 épisodes */
-.eps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.ep{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
-.ep.open{border-color:var(--navy);box-shadow:var(--shadow-lg)}
-.ep.lock{opacity:.8}
-.ep-vis{position:relative;height:116px;background:var(--night);overflow:hidden;display:flex;align-items:flex-end;padding:10px 14px}
-.ep-vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72}
-.ep-vis::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.12),rgba(14,23,48,.82))}
-.ep.lock .ep-vis{background:linear-gradient(135deg,#131f3d,#1e2f59)}
-.ep-num{position:relative;z-index:1;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--salmon)}
-.ep-badge{position:absolute;top:10px;right:10px;z-index:1;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:rgba(255,255,255,.14);color:#fff}
-.ep.open .ep-badge{background:var(--salmon);color:#16213a}
-.ep-body{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1}
-.ep-body h3{font-size:16.5px;line-height:1.25;margin:0 0 4px}
-.ep-type{font-size:12.5px;font-weight:700;color:var(--navy);margin:0 0 8px}
-.ep-body p{font-size:13.5px;color:var(--ink2);margin:0 0 12px;line-height:1.45;flex:1}
-.ep-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
-.ep-score{font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:2px 9px}
-.ep-cta{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:8px 14px;min-height:40px;font-size:13px;font-weight:700}
+.foot{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.foot a{color:var(--navy);text-decoration:none;font-weight:600}
+.foot a:hover{text-decoration:underline}
 
-/* grille des 12 leçons */
-.track-title{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
-.les{display:flex;flex-direction:column;gap:5px;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:14px 16px;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
-.les:hover{border-color:var(--navy);transform:translateY(-1px)}
-.les-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.les-nb{font-size:11.5px;font-weight:700;color:var(--navy);background:var(--soft);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
-.les-new{font-size:11px;font-weight:700;color:#16213a;background:var(--salmon);border-radius:999px;padding:2px 8px}
-.les b{font-size:15.5px;line-height:1.25;color:var(--ink);margin-top:2px}
-.les small{font-size:13px;color:var(--ink2);line-height:1.45;flex:1}
-.les-go{font-size:12.5px;font-weight:700;color:var(--navy);margin-top:6px}
-
-.foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-
-@media (max-width:899px){
-  .modes,.eps,.lessons{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media (max-width:600px){
-  .top{padding:8px 12px;gap:8px}
-  .navlinks{display:none}
-  .page{padding:16px 14px 56px}
-  .hero{min-height:200px}
-  .hero-in{padding:20px 18px 18px}
-  .modes,.eps,.lessons{grid-template-columns:minmax(0,1fr)}
+@media (max-width:640px){
+  .top{padding:8px 12px}
+  .page{padding:20px 14px 48px}
+  .duo{grid-template-columns:minmax(0,1fr)}
+  .row{padding:12px 13px;gap:11px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -127,76 +93,58 @@ a{color:inherit}
 <body>
 <header class="top">
   <div class="brand">Thalamus <span>Mode LCA</span></div>
-  <nav class="navlinks" aria-label="Sections">
-    <a href="#saison">Saison 1 (Investigateur)</a>
-    <a href="#lecons">12 Leçons interactives</a>
-  </nav>
   <button class="theme-btn" id="themeBtn" type="button" title="Basculer thème clair / sombre" aria-label="Basculer thème clair ou sombre"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg></button>
 </header>
 
 <main class="page">
-  <section class="hero">
-    <img src="illustrations/accueil.jpg" alt="" onerror="this.remove()">
-    <div class="hero-in">
-      <p class="kick">Lecture critique d'articles / Préparation EDN</p>
-      <h1>Voir avant d'apprendre, concevoir avant de critiquer.</h1>
-      <p>Douze leçons interactives pour manipuler chaque notion statistique, et une série clinique en six épisodes où tu conçois tes propres études avant d'affronter le comité de lecture.</p>
-      <div class="hero-act">
-        <a class="btn sal" href="investigateur-difficile.html">Jouer l'épisode 3 sans filet</a>
-        <a class="btn ghost-dark" href="#lecons">Explorer les 12 leçons</a>
-      </div>
-    </div>
+  <section class="intro">
+    <h1>Lecture critique d'articles</h1>
+    <p>Révisez les notions clés sur les 12 leçons interactives, puis concevez et défendez votre propre étude dans le jeu Investigateur.</p>
   </section>
 
-  <section id="saison">
-    <div class="sec-hd">
-      <div>
-        <p class="sec-k">Jeu-série clinique</p>
-        <h2>Investigateur — Saison 1 : une année au CHU</h2>
-        <p>Six épisodes, six grands types d'articles des EDN, une même équipe (Pr Marchal, Inès, Relecteur 2). Comparez librement les trois formats ci-dessous.</p>
-      </div>
-    </div>
+  <section aria-labelledby="h-jeu">
+    <div class="sec-h"><h2 id="h-jeu">1. Jouer : Investigateur</h2><span>2 niveaux</span></div>
+    <div class="duo">
+      <a class="play-card" href="investigateur-v2-scenes.html">
+        <div class="play-vis">
+          <img src="illustrations/accueil.jpg" alt="" onerror="this.remove()">
+          <span class="play-step">Niveau 1 — Accompagné</span>
+        </div>
+        <div class="play-body">
+          <h3>Le Pneumaxol</h3>
+          <p>Inès vous guide étape par étape, votre manuscrit s'écrit en direct et vos fiches réflexes se rangent au fur et à mesure. Idéal pour débuter.</p>
+          <div class="play-foot"><span>Commencer →</span></div>
+        </div>
+      </a>
 
-    <div class="modes">
-      <a class="mode-card feat" href="investigateur-difficile.html">
-        <div class="mode-top"><b>Mode Sans filet</b><span class="mode-tag">Recommandé</span></div>
-        <small>Inès est en congrès : aucune aide pendant le protocole, journal de bord chiffré, rapport sévère et Machine à corriger les biais.</small>
-        <span class="mode-go">Ouvrir TX-417 (très difficile) →</span>
-      </a>
-      <a class="mode-card" href="investigateur.html">
-        <div class="mode-top"><b>Mode Accompagné — Messagerie</b><span class="mode-tag">Piste narrative</span></div>
-        <small>Fil de messages avec le Pr Marchal et Inès, manuscrit qui se rédige en direct, fiches réflexes et QRM de relecture.</small>
-        <span class="mode-go">Tester la version messagerie →</span>
-      </a>
-      <a class="mode-card" href="investigateur-v2-scenes.html">
-        <div class="mode-top"><b>Mode Accompagné — Scènes</b><span class="mode-tag">Roman graphique</span></div>
-        <small>Décors illustrés (bureau, labo, CPP, service, nuit) et manuscrit vivant côte à côte, avec route de carrière jusqu'à Stockholm.</small>
-        <span class="mode-go">Tester la version illustrée →</span>
+      <a class="play-card hard" href="investigateur-difficile.html">
+        <div class="play-vis">
+          <img src="illustrations/rapport.jpg" alt="" onerror="this.remove()">
+          <span class="play-step">Niveau 2 — Sans filet</span>
+        </div>
+        <div class="play-body">
+          <h3>TX-417 et délirium</h3>
+          <p>Aucune aide pendant le protocole, l'étude tourne trois ans, puis le méthodologiste rend son rapport avec la Machine à corriger les biais.</p>
+          <div class="play-foot"><span id="ep3Score"></span><span>Lancer →</span></div>
+        </div>
       </a>
     </div>
-
-    <div class="eps" id="eps"></div>
+    <p class="soon"><b>Bientôt dans la saison :</b> Facteur de risque, Test diagnostique, Pronostic, Dépistage et Méta-analyse.</p>
   </section>
 
-  <section id="lecons">
-    <div class="sec-hd">
-      <div>
-        <p class="sec-k">E-learning interactif</p>
-        <h2>Les 12 leçons du mode LCA</h2>
-        <p>Chaque leçon suit le même rythme : observer un phénomène sur le tableau, nommer la règle, puis vérifier sur des QRM au format EDN.</p>
-      </div>
-    </div>
+  <section aria-labelledby="h-lecons">
+    <div class="sec-h"><h2 id="h-lecons">2. Réviser : les 12 leçons</h2><span>Dans l'ordre ou à la carte</span></div>
 
-    <div class="track-title">Parcours 1 — Socle biostatistique et méthode (Leçons 0 à 5)</div>
-    <div class="lessons" id="track1"></div>
+    <div class="grp-lbl">Socle biostatistique et méthode (0 à 5)</div>
+    <div class="list" id="t1"></div>
 
-    <div class="track-title">Parcours 2 — Les grands types d'articles et synthèse (Leçons 6 à 11)</div>
-    <div class="lessons" id="track2"></div>
+    <div class="grp-lbl">Types d'articles et synthèse (6 à 11)</div>
+    <div class="list" id="t2"></div>
   </section>
 
   <footer class="foot">
-    <span>Thalamus / Mode LCA — Référence : polycopié de LCA de la faculté.</span>
-    <span>Aucune dépendance externe / Fonctionne en thème clair et sombre.</span>
+    <span>Référence : polycopié de LCA de la faculté.</span>
+    <a href="investigateur.html">Version messagerie (archive)</a>
   </footer>
 </main>
 
@@ -215,58 +163,40 @@ function syncTheme(){
 themeBtn.onclick=()=>{document.documentElement.dataset.theme=isDark()?"light":"dark";syncTheme()};
 syncTheme();
 
-let prog={};
-try{prog=JSON.parse(localStorage.getItem("thalamus_lca_s1")||"{}")}catch(_){}
+try{
+  const p=JSON.parse(localStorage.getItem("thalamus_lca_s1")||"{}");
+  if(p.ep3){
+    const el=document.getElementById("ep3Score");
+    el.className="score-pill";
+    el.textContent=p.ep3.n?`Niveau ${p.ep3.n}${p.ep3.grade?` (${p.ep3.grade})`:""}`:"Niveau 0";
+  }
+}catch(_){}
 
-const EPISODES=[
-  {id:"ep1",num:"Épisode 1",titre:"Le solvant des ateliers",type:"Facteur de risque / Cohorte ou cas-témoins",desc:"Un excès de complications inquiète le service. Vraie exposition causale ou biais de confusion ?",dur:"15 min",open:false},
-  {id:"ep2",num:"Épisode 2",titre:"Le test rapide aux urgences",type:"Test diagnostique / Se, Sp, ROC, VPP",desc:"Un laboratoire propose un test en 15 minutes. Faut-il équiper les urgences selon la prévalence réelle ?",dur:"15 min",open:false},
-  {id:"ep3",num:"Épisode 3",titre:"TX-417 et délirium postopératoire",type:"Évaluation d'un traitement / Essai randomisé",desc:"Le Pr Marchal te confie 1,4 million et trois ans. Inès est absente : conçois seul le protocole et défends tes résultats.",dur:"20 min",open:true,img:"illustrations/journal.jpg",href:"investigateur-difficile.html"},
-  {id:"ep4",num:"Épisode 4",titre:"Le score de sortie",type:"Pronostic / Survie et censure",desc:"Peut-on prédire quels patients rechuteront à 6 mois après hospitalisation ?",dur:"15 min",open:false},
-  {id:"ep5",num:"Épisode 5",titre:"Le frottis à domicile",type:"Dépistage / Avance au diagnostic",desc:"Une campagne de dépistage améliore la survie apparente : bénéfice réel ou surdiagnostic ?",dur:"15 min",open:false},
-  {id:"ep6",num:"Épisode 6 (Final)",titre:"La recommandation HAS",type:"Méta-analyse / Synthèse des preuves",desc:"Le comité réunit les études de la saison pour rédiger la recommandation nationale.",dur:"20 min",open:false}
+const T1=[
+  ["00","Bases mathématiques","Risques, proportions, logarithmes et lecture de tableaux.","cours-0-bases-maths.html"],
+  ["01","Hasard et biais","Augmenter n réduit le hasard, jamais le biais.","cours-1-hasard.html"],
+  ["02","Comparer deux groupes","PICO, critère principal, RR et intervalle de confiance à 95 %.","cours-2-comparer.html"],
+  ["03","Puissance et effectif","Risques α et β, nombre de sujets nécessaires, sous-groupes.","cours-3-puissance.html"],
+  ["04","Non-infériorité","Marge prédéfinie, borne de l'IC, ITT et per protocole.","cours-4-non-inferiorite.html"],
+  ["05","Biais de l'essai clinique","Randomisation, clause d'ignorance, double aveugle et ITT.","cours-5-biais-essai.html"]
 ];
-
-document.getElementById("eps").innerHTML=EPISODES.map(e=>{
-  const st=prog[e.id];
-  const scoreBadge=st?`<span class="ep-score">${st.n?`Niveau ${st.n}${st.grade?` (${st.grade})`:""}`:"Niveau 0"}</span>`:`<span>${e.dur}</span>`;
-  return `<article class="ep ${e.open?"open":"lock"}">
-    <div class="ep-vis">${e.img?`<img src="${e.img}" alt="" onerror="this.remove()">`:""}<span class="ep-num">${e.num}</span><span class="ep-badge">${e.open?"Jouable":"Bientôt"}</span></div>
-    <div class="ep-body">
-      <h3>${e.titre}</h3>
-      <p class="ep-type">${e.type}</p>
-      <p>${e.desc}</p>
-      <div class="ep-foot">${scoreBadge}${e.open?`<a class="ep-cta" href="${e.href}">Jouer →</a>`:`<span>En préparation</span>`}</div>
-    </div>
-  </article>`;
-}).join("");
-
-const TRACK1=[
-  {n:"Leçon 0",t:"Bases mathématiques",d:"Risques, proportions, logarithmes et lecture rapide des tableaux.",h:"cours-0-bases-maths.html"},
-  {n:"Leçon 1",t:"Hasard et biais",d:"Augmenter n réduit la dispersion du hasard, jamais le biais.",h:"cours-1-hasard.html"},
-  {n:"Leçon 2",t:"Comparer deux groupes",d:"PICO, critère principal, RR, différence de risques et IC à 95 %.",h:"cours-2-comparer.html"},
-  {n:"Leçon 3",t:"Puissance et effectif",d:"Risques α et β, nombre de sujets nécessaires, sous-groupes.",h:"cours-3-puissance.html"},
-  {n:"Leçon 4",t:"Non-infériorité",d:"Marge prédéfinie, lecture de la borne de l'IC, ITT et per protocole.",h:"cours-4-non-inferiorite.html"},
-  {n:"Leçon 5",t:"Biais de l'essai clinique",d:"Randomisation, clause d'ignorance, double aveugle et intention de traiter.",h:"cours-5-biais-essai.html"}
+const T2=[
+  ["06","Étude diagnostique","Sensibilité, spécificité, VPP, VPN et courbe ROC.","cours-6-diagnostic.html"],
+  ["07","Étude étiologique","Cohorte, cas-témoins, biais de confusion, OR contre RR.","cours-7-etiologie.html"],
+  ["08","Étude pronostique","Kaplan-Meier, censure, log-rank et hazard ratio.","cours-8-pronostic.html"],
+  ["09","Dépistage","Avance au diagnostic, biais de durée et surdiagnostic.","cours-9-depistage.html"],
+  ["10","Méta-analyse","Forest plot, hétérogénéité (I²) et biais de publication.","cours-10-meta-analyse.html"],
+  ["11","Synthèse : les pièces manquantes","Validité externe, tests, tendance, interaction, cross-over, éthique, kappa.","cours-11-synthese.html"]
 ];
-const TRACK2=[
-  {n:"Leçon 6",t:"Étude diagnostique",d:"Sensibilité, spécificité, VPP, VPN selon la prévalence, courbe ROC.",h:"cours-6-diagnostic.html"},
-  {n:"Leçon 7",t:"Étude étiologique",d:"Cohorte, cas-témoins, biais de confusion, OR contre RR, Bradford Hill.",h:"cours-7-etiologie.html"},
-  {n:"Leçon 8",t:"Étude pronostique",d:"Courbes de Kaplan-Meier, censure, test du log-rank et hazard ratio.",h:"cours-8-pronostic.html"},
-  {n:"Leçon 9",t:"Dépistage",d:"Biais d'avance au diagnostic, biais de durée et surdiagnostic.",h:"cours-9-depistage.html"},
-  {n:"Leçon 10",t:"Méta-analyse",d:"Forest plot, losange global, hétérogénéité (I²) et biais de publication.",h:"cours-10-meta-analyse.html"},
-  {n:"Leçon 11",t:"Synthèse : les pièces manquantes",d:"Validité externe, tests, tendance, interaction, cross-over, éthique, kappa.",h:"cours-11-synthese.html",v2:true}
-];
-const renderTrack=(id,list)=>{
-  document.getElementById(id).innerHTML=list.map(l=>`<a class="les" href="${l.h}">
-    <div class="les-top"><span class="les-nb">${l.n}</span>${l.v2?`<span class="les-new">Mise en page v2</span>`:""}</div>
-    <b>${l.t}</b>
-    <small>${l.d}</small>
-    <span class="les-go">Ouvrir la leçon →</span>
+const draw=(id,list)=>{
+  document.getElementById(id).innerHTML=list.map(([n,t,d,h])=>`<a class="row" href="${h}">
+    <span class="num">${n}</span>
+    <span class="rmain"><b>${t}</b><small>${d}</small></span>
+    <span class="rarrow" aria-hidden="true">→</span>
   </a>`).join("");
 };
-renderTrack("track1",TRACK1);
-renderTrack("track2",TRACK2);
+draw("t1",T1);
+draw("t2",T2);
 })();
 </script>
 </body>
