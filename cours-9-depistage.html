@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 9 : le dépistage</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 9 : le dépistage<small>Critères, avance au diagnostic, formes lentes, surdiagnostic, mortalité et VPP</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 à 8 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   le dépistage : critères, trois biais (avance au diagnostic, formes lentes, surdiagnostic) qui gonflent la survie depuis le diagnostic, d'où la mortalité en essai randomisé ; VPP à faible prévalence ; nombre de sujets à dépister */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w:o.align==="center"?x-w/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,align:"left",color:col});ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent : animer des propriétés indépendantes sur des objets séparés */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+
+/* ---------------------------------------------------------------- frises du temps */
+const pc=x=>{const v=x*100;return (v<10||v>99?fr(v,1):fr(v,0))+" %"};
+function geoT(x0,x1){const sm=small(),L=sm?16:40,R=W-(sm?16:36),base=H-(sm?40:46);return {sm,L,R,base,px:v=>L+(v-x0)/(x1-x0)*(R-L)}}
+function axisT(g,ticks,lab){ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  ticks.forEach(t=>{const x=g.px(t);line(x,g.base,x,g.base+4);text(String(t),x,g.base+16,{size:11,color:C.mute,align:"center"})});
+  text(lab,(g.L+g.R)/2,g.base+31,{size:11,color:C.mute,align:"center"})}
+function bracket(x1,x2,y,lab,col,sz=12){ctx.strokeStyle=col;ctx.lineWidth=1.5;line(x1,y,x2,y);line(x1,y-4,x1,y+4);line(x2,y-4,x2,y+4);text(lab,(x1+x2)/2,y-7,{size:sz,weight:700,color:col,align:"center"})}
+function tri(x,y,col){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y-10);ctx.lineTo(x+6,y-10);ctx.closePath();ctx.fillStyle=col;ctx.fill()}
+
+/* scène : histoire naturelle, puis avance au diagnostic (deux vies identiques, la même falaise) */
+const PH=[[0,2,C.dim,"silencieux"],[2,7,C.sky,"préclinique détectable"],[7,10,C.salmon,"clinique"]];
+const WK={w:0},FL={f:0};
+function sceneNH(st={}){const g=geoT(0,12),sm=g.sm;axisT(g,[0,2,4,6,8,10,12],"Années depuis le début biologique du cancer");
+  const rows=st.lead?[[H*(sm?.36:.36),"Sans dépistage",7],[H*(sm?.66:.64),"Avec dépistage",4]]:[[H*.5,"Histoire naturelle d'un cancer",7]];
+  rows.forEach(([y,lab,dx])=>{
+    text(lab,g.L,y-(sm?36:42),{size:sm?12:13,weight:700,color:C.ink});
+    PH.forEach(([a0,a1,col,pl])=>{ctx.save();ctx.globalAlpha*=col===C.dim?1:.8;ctx.fillStyle=col;ctx.fillRect(g.px(a0),y-6,g.px(a1)-g.px(a0)-2,12);ctx.restore();
+      if(!st.lead)text(pl,(g.px(a0)+g.px(a1))/2,y+24,{size:sm?10:12,color:col===C.dim?C.mute:col,weight:600,align:"center"})});
+    const xd=g.px(10);ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xd,y-6);ctx.lineTo(xd,y+6);ctx.lineTo(xd+5,y+14);ctx.lineTo(xd+1,y+23);ctx.lineTo(xd+7,y+36);ctx.stroke();
+    text("décès",xd+6,y-12,{size:11,color:C.ink,weight:700});
+    if(st.lead){tri(g.px(dx),y-8,C.yellow);text(dx===7?"diagnostic sur symptômes":"diagnostic par dépistage",g.px(dx),y-21,{size:sm?10:11,color:C.yellow,weight:700,align:dx===7?"right":"center"});
+      bracket(g.px(dx),g.px(10)-2,y+(sm?24:28),`${sm?"survie":"survie après le diagnostic"} : ${10-dx} ans`,C.sky,sm?11:12);
+      if(dx===4)bracket(g.px(4),g.px(7),y+(sm?48:56),sm?"avance : 3 ans":"avance au diagnostic : 3 ans",C.yellow,sm?11:12);
+      if(WK.w>0){const x=g.px(10*WK.w);dot(x,y-14+54*FL.f*FL.f,7,C.ink)}}
+    else{[[0,"début"],[2,"détectable"],[7,"symptômes"]].forEach(([v,l])=>{tri(g.px(v),y-8,C.yellow);text(l,g.px(v),y-21,{size:11,color:C.yellow,weight:700,align:v===0?"left":"center"})});
+      bracket(g.px(2),g.px(7)-2,y+(sm?52:60),"la fenêtre du dépistage",C.yellow)}});
+  if(st.lead&&FL.f>.9)text(sm?"Même date de décès":"Même date de décès : voir la falaise plus tôt n'empêche pas d'y tomber",g.L,sm?18:24,{size:sm?11:13,weight:700,color:C.salmon})}
+
+/* scène : biais de durée. Un dépistage ponctuel ne voit que les cancers en phase détectable ce jour-là */
+const LS={tum:[],scr:false},LT={fast:{pre:1,cli:1.5},slow:{pre:6,cli:4}},TSCR=12;
+function genLen(){const a=[];for(let i=0;i<48;i++)a.push({on:Math.random()*18,slow:i%2===0});a.sort((x,y)=>x.on-y.on);LS.tum=a;LS.scr=false}
+const detLen=t=>t.on<=TSCR&&TSCR<t.on+(t.slow?LT.slow:LT.fast).pre;
+function lenStats(){const d=LS.tum.filter(detLen),s=d.filter(t=>t.slow).length;return {n:d.length,s}}
+function sceneLen(){if(!LS.tum.length)genLen();const g=geoT(0,20),sm=g.sm,top=sm?66:80,n=LS.tum.length,gy=(g.base-10-top)/n,h=Math.max(2,Math.min(6,gy*.62));
+  axisT(g,[0,4,8,12,16,20],"Années");
+  LS.tum.forEach((t,i)=>{const p=t.slow?LT.slow:LT.fast,col=t.slow?C.sky:C.salmon,y=top+i*gy+gy/2,det=detLen(t),a=!LS.scr||det?1:.2;
+    const x0=g.px(t.on),x1=g.px(Math.min(20,t.on+p.pre)),x2=g.px(Math.min(20,t.on+p.pre+p.cli));
+    ctx.save();ctx.fillStyle=col;ctx.globalAlpha=V.alpha*a*.4;ctx.fillRect(x0,y-h/2,x1-x0,h);ctx.globalAlpha=V.alpha*a;ctx.fillRect(x1,y-h/2,Math.max(0,x2-x1),h);ctx.restore();
+    if(LS.scr&&det)dot(g.px(TSCR),y,Math.max(3,h*.75),C.yellow)});
+  texts([["■ ",C.salmon],["formes rapides   ",C.ink],["■ ",C.sky],["formes lentes   ",C.ink],["partie claire : phase détectable",C.mute]],g.L,sm?16:22,{size:sm?10:12,weight:600});
+  text("Nouveaux cas : 50 % de formes lentes",g.L,sm?34:44,{size:sm?11:13,weight:700,color:C.ink});
+  if(LS.scr){const st=lenStats();dashed(g.px(TSCR),top-6,g.px(TSCR),g.base,C.yellow,2);text("dépistage",g.px(TSCR),top-10,{size:11,weight:700,color:C.yellow,align:"center"});
+    text(`Dépistés : ${st.s} lentes sur ${st.n} (${st.n?fr(st.s/st.n*100,0):0} %)`,g.R,sm?34:44,{size:sm?11:13,weight:700,color:C.yellow,align:"right"})}}
+
+/* scène : surdiagnostic. [âge où les symptômes seraient apparus sans dépistage (null : jamais), âge du décès d'une autre cause] */
+const OVP=[[78,88],[75,84],[92,81],[73,79],[null,86],[81,90],[89,77],[74,93],[96,85],[76,82]];
+const OV={a:0};
+const isOver=([s,d])=>s==null||d<s;
+function sceneOver(){const g=geoT(65,100),sm=g.sm,top=sm?66:80,n=OVP.length,gy=(g.base-14-top)/n;axisT(g,[65,70,75,80,85,90,95,100],"Âge (ans)");
+  dashed(g.px(70),top-4,g.px(70),g.base,C.yellow,1.5);text("dépistage à 70 ans",g.px(70),top-9,{size:11,weight:700,color:C.yellow,align:"left"});
+  OVP.forEach(([s,d],i)=>{const y=top+i*gy+gy/2,ov=isOver([s,d]);
+    ctx.save();ctx.globalAlpha*=1-OV.a;dashed(g.px(70),y,g.px(100),y,C.light,1.5);ctx.restore();
+    if(OV.a>0){ctx.save();ctx.globalAlpha*=OV.a;ctx.strokeStyle=ov?C.yellow:C.sky;ctx.lineWidth=3;line(g.px(70),y,g.px(d),y);
+      if(s!=null){ctx.save();if(s>d)ctx.globalAlpha*=.3;dot(g.px(s),y,5,C.salmon);ctx.restore()}
+      ctx.strokeStyle=C.ink;ctx.lineWidth=2;const xd=g.px(d),r=5;line(xd-r,y-r,xd+r,y+r);line(xd-r,y+r,xd+r,y-r);
+      if(ov&&!sm)text("surdiagnostic",g.px(d)+10,y+4,{size:11,weight:700,color:C.yellow});ctx.restore()}
+    dot(g.px(70),y,4,C.yellow)});
+  const k=OVP.filter(isOver).length;
+  if(OV.a>.5){text(`${k} cancers sur 10 ne se seraient jamais manifestés`,g.L,sm?18:24,{size:sm?12:14,weight:700,color:C.yellow});
+    texts([["● ",C.salmon],["symptômes, sans dépistage   ",C.mute],["✕ ",C.ink],["décès d'une autre cause",C.mute]],g.L,sm?38:46,{size:11,weight:600})}
+  else text("10 cancers trouvés au dépistage, tous confirmés par biopsie",g.L,sm?18:24,{size:sm?12:14,weight:700,color:C.ink})}
+
+/* scène : le critère de jugement d'un essai de dépistage randomisé (chiffres fictifs) */
+const CRV={surv:{t:"Survie à 5 ans après le diagnostic (%)",a:82,b:64,max:100,d:0,v:"18 points d'écart… fabriqués par les biais",col:C.salmon},
+  spec:{t:"Décès par ce cancer en 10 ans, pour 1 000",a:6.1,b:6.2,max:8,d:1,v:"Aucune différence",col:C.sky},
+  glob:{t:"Décès toutes causes en 10 ans, pour 1 000",a:101,b:100,max:130,d:0,v:"Aucune différence",col:C.sky}};
+const CRI={k:null};
+function sceneCrit(k=CRI.k){const sm=small();if(!k){text("Choisis un critère de jugement",W/2,H/2,{size:sm?14:17,weight:700,color:C.mute,align:"center"});return}
+  const c=CRV[k],base=H-(sm?46:60),top=sm?90:120,bw=Math.min(sm?70:110,W/5),xs=[W/2-bw*.8,W/2+bw*.8];
+  text(c.t,W/2,sm?24:34,{size:sm?13:16,weight:700,color:C.ink,align:"center"});text(c.v,W/2,sm?48:64,{size:sm?13:15,weight:700,color:c.col,align:"center"});
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(W/2-bw*2,base,W/2+bw*2,base);
+  [[c.a,"Invités",C.yellow],[c.b,"Non invités",C.light]].forEach(([v,lab,col],i)=>{const h=(base-top)*v/c.max;ctx.fillStyle=col;ctx.fillRect(xs[i]-bw/2,base-h,bw,h);
+    text(fr(v,c.d),xs[i],base-h-8,{size:sm?14:18,weight:700,color:col,align:"center"});text(lab,xs[i],base+(sm?18:22),{size:sm?11:13,weight:600,color:C.mute,align:"center"})})}
+
+/* scène : sous le capot, la prévalence des formes détectables */
+const MLINES=["formes rapides : 10 cas par an × 1 an de phase détectable = 10","formes lentes : 10 cas par an × 6 ans de phase détectable = 60","parmi les nouveaux cas : 10 / 20 = 50 % de formes lentes","parmi les dépistés : 60 / 70 = 86 % de formes lentes","les dépistés paraissent de meilleur pronostic, sans aucun bénéfice","phase détectable des rapides à 6 mois : 60 / 65 = 92 %"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const sm=small(),n=MLINES.length,lh=Math.min(sm?40:64,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(24,W/30);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===3?C.sky:C.ink});ctx.restore()})}
+
+/* scène : l'arbre des fréquences naturelles (leçon 6), appliqué à une population */
+const TR={p:.1,se:.9,sp:.8,N:1000};
+function treeVals(){const M=Math.round(TR.N*TR.p),VP=Math.round(M*TR.se),NM=TR.N-M,FP=Math.round(NM*(1-TR.sp));return {M,VP,FN:M-VP,NM,FP,VN:NM-FP,vpp:VP/((VP+FP)||1),vpn:(NM-FP)/(((NM-FP)+(M-VP))||1)}}
+function tbox(x,y,w,h,l1,l2,col,hl){ctx.save();ctx.fillStyle=hl?"rgba(255,255,255,.09)":"rgba(255,255,255,.03)";ctx.strokeStyle=col;ctx.lineWidth=hl?2.5:1.2;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,8);ctx.fill();ctx.stroke();ctx.restore();
+  const sm=small();text(l1,x,y-(sm?2:3),{size:sm?13:16,weight:700,color:col,align:"center"});text(l2,x,y+(sm?12:15),{size:sm?9:11,color:C.mute,align:"center"})}
+function sceneTree(){const v=treeVals(),sm=small(),bw=Math.min(sm?84:130,W/4-(sm?6:14)),bh=sm?38:48,y0=sm?30:46,y1=H*(sm?.36:.36),y2=H*(sm?.62:.62);
+  const X=[.14,.38,.62,.86].map(f=>W*f),xm=[W*.26,W*.74];ctx.strokeStyle=C.dim;ctx.lineWidth=1.5;
+  line(W/2,y0+bh/2,xm[0],y1-bh/2);line(W/2,y0+bh/2,xm[1],y1-bh/2);line(xm[0],y1+bh/2,X[0],y2-bh/2);line(xm[0],y1+bh/2,X[1],y2-bh/2);line(xm[1],y1+bh/2,X[2],y2-bh/2);line(xm[1],y1+bh/2,X[3],y2-bh/2);
+  const el=(s,x,y,col)=>text(s,x,y,{size:sm?10:12,weight:700,color:col,align:"center"});
+  el(`prévalence ${pc(TR.p)}`,(W/2+xm[0])/2-(sm?14:30),(y0+y1)/2,C.salmon);el(`Se ${pc(TR.se)}`,(xm[0]+X[0])/2-(sm?8:18),(y1+y2)/2,C.salmon);el(`Sp ${pc(TR.sp)}`,(xm[1]+X[3])/2+(sm?8:18),(y1+y2)/2,C.sky);
+  tbox(W/2,y0,bw,bh,nf(TR.N),"personnes",C.ink);tbox(xm[0],y1,bw,bh,nf(v.M),"malades",C.salmon);tbox(xm[1],y1,bw,bh,nf(v.NM),"non malades",C.sky);
+  tbox(X[0],y2,bw,bh,nf(v.VP),"vrais positifs",C.salmon,true);tbox(X[1],y2,bw,bh,nf(v.FN),"faux négatifs",C.light);tbox(X[2],y2,bw,bh,nf(v.FP),"faux positifs",C.sky,true);tbox(X[3],y2,bw,bh,nf(v.VN),"vrais négatifs",C.light);
+  const yb=y2+bh/2+(sm?28:42);let s=`VPP = ${nf(v.VP)} / (${nf(v.VP)} + ${nf(v.FP)}) = ${pc(v.vpp)}`,size=sm?15:Math.min(22,W/28);ctx.font=`700 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+  text(s,W/2,yb,{size,weight:700,color:C.yellow,align:"center"});text(`VPN = ${pc(v.vpn)}`,W/2,yb+(sm?20:28),{size:sm?12:14,weight:600,color:C.mute,align:"center"})}
+
+/* scène : nombre de sujets à dépister. 2 000 personnes par groupe, 10 ans (chiffres fictifs) */
+function lcg(seed){let s=seed;return ()=>(s=(s*1103515245+12345)%2147483648)/2147483648}
+function pickN(n,k,seed){const r=lcg(seed),set=new Set();while(set.size<k)set.add(Math.floor(r()*n));return [...set]}
+const DC=pickN(2000,12,7),DS=pickN(2000,12,11),NN={a:0};
+function sceneNNS(){const sm=small(),gap=sm?14:34,cols=50,rows=40,top=sm?62:84,bot=sm?34:46;
+  const pitch=Math.min((W-(sm?20:60)-gap)/2/cols,(H-top-bot)/rows),gw=cols*pitch,x0=(W-2*gw-gap)/2;
+  [[DC,12,0,"Non invités"],[DS,9,3,"Invités"]].forEach(([ds,dead,sav,lab],k)=>{const gx=x0+k*(gw+gap),death=new Set(ds.slice(0,dead)),saved=ds.slice(dead,dead+sav);
+    text(`${lab} : 2 000`,gx,top-(sm?28:36),{size:sm?12:14,weight:700,color:C.ink});text(`${dead} décès par ce cancer`,gx,top-(sm?12:14),{size:sm?11:13,weight:700,color:C.salmon});
+    ctx.fillStyle=C.dim;for(let i=0;i<2000;i++){if(death.has(i))continue;ctx.fillRect(gx+(i%cols)*pitch+pitch*.2,top+Math.floor(i/cols)*pitch+pitch*.2,pitch*.6,pitch*.6)}
+    death.forEach(i=>dot(gx+(i%cols)*pitch+pitch/2,top+Math.floor(i/cols)*pitch+pitch/2,Math.max(2.5,pitch*.75),C.salmon));
+    if(NN.a>0)saved.forEach(i=>{ctx.save();ctx.globalAlpha*=NN.a;const cx=gx+(i%cols)*pitch+pitch/2,cy=top+Math.floor(i/cols)*pitch+pitch/2;dot(cx,cy,Math.max(2.5,pitch*.75),C.sky);
+      ctx.strokeStyle=C.sky;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,Math.max(7,pitch*1.8),0,7);ctx.stroke();ctx.restore()})});
+  if(NN.a>0){ctx.save();ctx.globalAlpha*=NN.a;text("3 décès évités pour 2 000 invités : 1 pour 667",W/2,H-(sm?10:16),{size:sm?12:15,weight:700,color:C.sky,align:"center"});ctx.restore()}}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+
+const QRM=[
+ {stem:"Concernant les biais propres à l'évaluation d'un dépistage :",
+  o:[["le biais d'avance au diagnostic allonge la survie mesurée depuis le diagnostic sans retarder le décès",1,"On se sait malade plus longtemps, on ne vit pas plus longtemps."],
+     ["le biais de durée fait que le dépistage détecte surtout les formes à évolution lente",1,"Leur phase préclinique, plus longue, a plus de chances de croiser la date du test."],
+     ["le surdiagnostic correspond aux faux positifs du test de dépistage",0,"Non : le surdiagnostic est un vrai cancer, qui ne se serait jamais manifesté du vivant de la personne."],
+     ["la survie à 5 ans après le diagnostic est le critère de jugement à privilégier",0,"C'est le critère que les trois biais gonflent."],
+     ["le surdiagnostic expose à des traitements inutiles",1,"C'est le surtraitement, avec ses complications."]]},
+ {stem:"Pour évaluer l'efficacité d'un programme de dépistage organisé :",
+  o:[["l'essai contrôlé randomisé est le schéma de référence",1,"Il limite les biais et apporte le plus haut niveau de preuve."],
+     ["le critère de jugement à privilégier est la mortalité spécifique, voire la mortalité globale",1,"Comptée dans tous les randomisés, elle échappe aux biais de dépistage."],
+     ["l'analyse se fait en intention de dépister",1,"Chacun dans son groupe de randomisation, qu'il ait fait le test ou non."],
+     ["on exclut de l'analyse les sujets invités qui n'ont pas réalisé le test",0,"Ce serait une analyse per protocole : elle rompt la comparabilité des groupes."],
+     ["comparer la survie des cancers dépistés à celle des cancers symptomatiques suffit",0,"C'est exactement la comparaison que les biais faussent."]]},
+ {stem:"Un essai randomisé de dépistage trouve, à 10 ans, une mortalité par cancer de 0,8 % chez les non-invités et de 0,6 % chez les invités.",
+  o:[["la réduction absolue du risque est de 0,2 point",1,"0,8 − 0,6 = 0,2 point, soit 0,002."],
+     ["la réduction relative du risque est de 25 %",1,"0,2 / 0,8 = 25 %."],
+     ["il faut inviter 500 personnes pendant 10 ans pour éviter un décès par ce cancer",1,"1 / 0,002 = 500."],
+     ["il faut inviter 4 personnes pour éviter un décès",0,"1 / 0,25 : on a pris la réduction relative au lieu de la réduction absolue."],
+     ["un nombre de sujets à dépister plus élevé que le nombre de sujets à traiter d'un essai thérapeutique signe un dépistage inutile",0,"C'est attendu : les sujets dépistés ne sont pas malades, la plupart n'auraient jamais eu la maladie."]]},
+ {stem:"Concernant la mise en place d'un dépistage organisé :",
+  o:[["la maladie doit avoir une phase de latence asymptomatique détectable",1,"C'est la fenêtre du dépistage."],
+     ["le traitement à un stade précoce doit avoir démontré un bénéfice sur le pronostic",1,"Sinon, avancer le diagnostic n'apporte que des années de maladie en plus."],
+     ["dans une population à faible prévalence, la VPP du test peut être basse même si le test est très spécifique",1,"Prévalence 0,5 %, Se 90 %, Sp 95 % : VPP de 8 %."],
+     ["un test de dépistage positif suffit à poser le diagnostic",0,"Il impose un examen de confirmation diagnostique."],
+     ["les risques physiques et psychologiques du dépistage doivent être inférieurs aux bénéfices attendus",1,"Faux positifs, examens invasifs, surdiagnostic : le bilan doit rester favorable."]]},
+];
+
+const CRIT=[
+ {lab:"La maladie est fréquente ou grave : un vrai problème de santé publique",ok:true,fb:"Oui : on ne convoque pas toute une population pour une maladie anecdotique."},
+ {lab:"Elle passe par une phase asymptomatique détectable par un test",ok:true,fb:"Oui : c'est la fenêtre du dépistage. Sans elle, rien à trouver."},
+ {lab:"Les cancers trouvés par dépistage ont une meilleure survie que les autres",ok:false,fb:"Ce n'est pas une preuve : tu vas voir que les biais propres au dépistage fabriquent cette meilleure survie, même quand le dépistage ne sert à rien."},
+ {lab:"Traiter la maladie tôt améliore son pronostic",ok:true,fb:"Oui : sinon, avancer le diagnostic n'apporte que des années de maladie en plus."},
+ {lab:"Le test est sensible, spécifique, simple et bien accepté",ok:true,fb:"Oui : il sera proposé à des milliers de personnes en bonne santé."},
+ {lab:"L'histoire naturelle de la maladie peut rester mal connue, tant qu'un bon test existe",ok:false,fb:"Non : sans histoire naturelle connue, impossible de savoir à quel âge et à quel rythme dépister, ni quelles lésions vont évoluer."}];
+
+const MX=[
+ "<b>Les formes rapides.</b> Supposons 10 nouveaux cas par an de chaque forme. Un jour donné, combien de formes rapides sont dans leur phase détectable ? Celles apparues dans l'année écoulée : 10.",
+ "<b>Les formes lentes.</b> Celles apparues au cours des 6 dernières années : 60. C'est la relation classique de l'épidémiologie : prévalence = incidence × durée.",
+ "<b>Dans la population.</b> Parmi les nouveaux cas, autant de formes lentes que de rapides : 50 %.",
+ "<b>Dans le filet du dépistage.</b> Un test ponctuel attrape ce qui est détectable ce jour-là : 60 formes lentes sur 70 cancers, 86 %. La durée de la phase détectable joue le rôle d'un poids.",
+ "<b>La conséquence.</b> Les cancers dépistés ont l'air de meilleur pronostic. Pas parce qu'on les a trouvés tôt : parce qu'on a surtout trouvé les moins graves.",
+];
+
+const PH1=[
+ ["« Tous les participants ont été analysés dans leur groupe de randomisation, qu'ils aient réalisé le test ou non.",0,"C'est l'analyse en intention de dépister, la bonne."],
+ ["La survie à 5 ans nettement meilleure des cancers du groupe invité démontre l'efficacité du programme.",1,"Non : la survie depuis le diagnostic est gonflée par l'avance au diagnostic, les formes lentes et le surdiagnostic. Le critère pertinent, la mortalité spécifique, ne diffère pas."],
+ ["La mortalité par cancer colorectal ne diffère pas significativement entre les deux groupes.",0,"Exact, et c'est le résultat qui compte."],
+ ["Les cancers du groupe invité étaient plus petits et moins agressifs, ce qui confirme que le dépistage les a pris à temps.",1,"Non : le dépistage sélectionne les formes lentes, moins agressives par nature. Des tumeurs plus petites ne prouvent pas qu'un décès a été évité."],
+ ["Il faudrait aussi rapporter la mortalité globale, les complications des coloscopies et le nombre de surdiagnostics. »",0,"Exact : un dépistage se juge sur son bilan, bénéfices et risques."]];
+
+const PRV=[.001,.002,.005,.01,.02,.05,.1,.2],SPV=[.9,.95,.98,.99,.995];
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+function resetVis(){WK.w=0;FL.f=0;LS.tum=[];LS.scr=false;OV.a=0;CRI.k=null;NN.a=0;MA.forEach(m=>m.a=0);Object.assign(TR,{p:.1,se:.9,sp:.8,N:1000})}
+
+const STEPS=[
+ {title:"Rappel",aria:"Un arbre de fréquences naturelles : 1 000 personnes, 100 malades et 900 non malades, puis le résultat du test chez chacun.",scene:sceneTree,
+  html:()=>`<h2>D'abord, trois questions sur la leçon 6</h2>
+   <p>Réponds sans regarder, et mise sur ta réponse.</p>
+   ${pred("r1","Pour un test de dépistage, on veut avant tout ne rater aucun malade. On privilégie donc un test très…",["sensible","spécifique","prédictif"])}
+   ${pred("r2","Quand la prévalence de la maladie augmente, la VPN du test…",["augmente","ne change pas","diminue"])}
+   ${pred("r3","Prévalence 10 %, sensibilité 90 %, spécificité 80 %. Parmi les tests positifs, la proportion de malades est d'environ…",["90 %","80 %","33 %"])}
+   <div class="later" id="lr"><p>Le tableau refait le calcul de la leçon 6 sur 1 000 personnes : 90 vrais positifs, 180 faux positifs, une VPP de 33 %. Avec une prévalence de 10 %, déjà, deux positifs sur trois ne sont pas malades.</p>
+   <p>Aujourd'hui, on applique un test non plus à des patients qui consultent, mais à toute une population en bonne santé : c'est le <b>dépistage</b>. La prévalence y est bien plus basse, et ce n'est pas le seul piège.</p></div>`,
+  enter(){Object.assign(TR,{p:.1,se:.9,sp:.8,N:1000});const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",0,["Oui : un test sensible a peu de faux négatifs. Il lui faudra quand même une bonne spécificité, on va voir pourquoi.","La spécificité limite les faux positifs : c'est la qualité attendue d'un test de confirmation.","Les valeurs prédictives dépendent de la prévalence : ce ne sont pas des propriétés du test seul."],gate);
+   wirePred("r2",2,["C'est l'inverse : plus de malades, donc plus de faux négatifs parmi les négatifs.","La VPN dépend de la prévalence, contrairement à Se et Sp.","Oui : plus de malades parmi les négatifs, la VPN baisse. La VPP, elle, monte."],gate);
+   wirePred("r3",2,["90 %, c'est la sensibilité : elle se lit chez les malades.","80 %, c'est la spécificité.","Sur 1 000 : 90 vrais positifs, 180 faux positifs, 90 / 270 = 33 %."],gate)}},
+
+ {title:"Chercher sans symptôme",aria:"L'histoire naturelle d'un cancer sur une frise : une phase silencieuse, une phase préclinique détectable par un test, puis la phase clinique jusqu'au décès.",scene:()=>sceneNH(),
+  html:()=>`<h2>Trouver la maladie avant qu'elle se voie</h2>
+   <p>Un cancer ne commence pas le jour des premiers symptômes. Il traverse d'abord une phase où rien ne le révèle, puis une phase <b>préclinique</b> : toujours silencieux, mais déjà détectable par un test. Le dépistage vise cette fenêtre.</p>
+   ${pred("p1","Un programme de dépistage s'adresse à…",["des patients qui consultent pour des symptômes évocateurs","des personnes a priori en bonne santé","des malades déjà traités, pour repérer une rechute"])}
+   <div class="later" id="l1"><p>Dépister, c'est repérer chez des sujets en apparente bonne santé une maladie encore inapparente, pour leur proposer un examen de confirmation, un suivi plus rapproché ou un traitement précoce. Deux façons de faire :</p>
+   <ul><li><b>dépistage individuel</b> (ou opportuniste) : proposé par un médecin à son patient, au fil des consultations ;</li><li><b>dépistage organisé</b> (ou de masse) : un programme décidé par l'État, qui invite toute une population cible, avec une prise en charge complète.</li></ul>
+   <table><thead><tr><th>Ce qu'on espère</th><th>Ce que ça coûte</th></tr></thead><tbody>
+   <tr><td>moins de décès et de complications</td><td>des faux positifs : examens inutiles, inquiétude</td></tr>
+   <tr><td>des traitements plus légers et plus efficaces</td><td>des faux négatifs : une fausse réassurance</td></tr>
+   <tr><td>la réassurance des sujets négatifs</td><td>les complications des examens et des traitements qui suivent</td></tr>
+   <tr><td></td><td>des années de plus à se savoir malade</td></tr></tbody></table>
+   <div class="key">Trouver la maladie plus tôt ne suffit pas : un dépistage n'est utile que si ce diagnostic précoce permet de mieux soigner.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p1",1,["Chez un patient qui a des symptômes, on parle de démarche diagnostique, c'est la leçon 6.","Exact : des sujets sans symptômes, chez qui on cherche une maladie encore inapparente.","C'est une surveillance, pas un dépistage."],()=>{ok();later("l1")})}},
+
+ {title:"Les critères",aria:"La fenêtre du dépistage sur la frise d'histoire naturelle : entre le moment où le cancer devient détectable et les premiers symptômes.",scene:()=>sceneNH(),
+  html:()=>{const O=["Condition exigée","Pas une condition"];return `<h2>Faut-il dépister ?</h2>
+   <p>Un dépistage organisé convoque des millions de personnes en bonne santé. Avant de le lancer, une série de conditions doivent être réunies. Pour chaque proposition : condition exigée ou non ?</p>
+   ${CRIT.map((c,i)=>pred("cr"+i,c.lab,O,"Classe")).join("")}
+   <div class="later" id="l2"><details open><summary>Les conditions, regroupées</summary><ul>
+   <li><b>La maladie</b> : un problème de santé publique (fréquence, gravité, coût) ; une histoire naturelle bien connue ; une phase de latence asymptomatique détectable ; pas de facteur de risque sur lequel une prévention primaire suffirait.</li>
+   <li><b>Le test</b> : sensible et spécifique ; simple et accepté par les patients comme par les soignants ; un rythme de répétition connu.</li>
+   <li><b>Le traitement</b> : un traitement précoce qui améliore le pronostic ; des moyens de diagnostic et de traitement disponibles.</li>
+   <li><b>Le programme</b> : une efficacité démontrée par des essais randomisés ; un coût proportionné ; les moyens de le tenir dans la durée ; des bénéfices supérieurs aux risques physiques et psychologiques.</li></ul></details>
+   <div class="key">La condition qui résume les autres : avoir prouvé, dans des essais randomisés, que le programme fait plus de bien que de mal.</div></div>`},
+  enter(){need("Classe les 6 propositions");
+   const done=()=>{const n=CRIT.filter((c,i)=>("cr"+i) in S.pick).length;if(n===CRIT.length){ok();later("l2")}else need(`Encore ${CRIT.length-n} proposition${CRIT.length-n>1?"s":""}`)};
+   CRIT.forEach((c,i)=>wirePred("cr"+i,c.ok?0:1,c.fb,done,false))}},
+
+ {title:"L'avance au diagnostic",aria:"Deux frises identiques : sans dépistage, diagnostic à 7 ans ; avec dépistage, diagnostic à 4 ans ; décès à 10 ans dans les deux cas.",scene:()=>sceneNH({lead:true}),
+  html:()=>`<h2>Voir la falaise plus tôt</h2>
+   <p>Deux vies identiques, le même cancer, la même évolution. Sans dépistage, il est diagnostiqué sur symptômes la 7e année. Avec dépistage, dès la 4e année. Dans les deux cas, le décès survient la 10e année : ici, le traitement ne change pas l'évolution.</p>
+   ${pred("p3","Avec le dépistage, la survie mesurée depuis le diagnostic passe de 3 à 6 ans. Le dépistage a-t-il allongé la vie ?",["Oui, il l'a doublée","Non : il a seulement avancé la date du diagnostic","Impossible à dire sans test statistique"])}
+   <div class="later" id="l3"><p>Le dépistage a ajouté 3 ans… de vie avec un diagnostic. <b>Voir plus tôt la falaise n'empêche pas d'y tomber.</b> C'est le <b>biais d'avance au diagnostic</b> (<i>lead time bias</i>) : la survie comptée depuis le diagnostic s'allonge d'autant que le diagnostic est avancé, même si la date du décès ne bouge pas.</p>
+   <p>Plus fort encore : la survie à 5 ans de ce patient passe de 0 % (mort 3 ans après son diagnostic) à 100 % (vivant 5 ans après). Un indicateur spectaculaire, sans un jour de vie gagné.</p>
+   <div class="act"><button class="btn ghost" id="rj">Rejouer</button></div>
+   <div class="key">Un dépistage efficace doit retarder le décès, pas seulement avancer le diagnostic. La survie depuis le diagnostic est biaisée par construction.</div></div>`,
+  enter(tok){need("Parie d'abord");if(S.lt){WK.w=1;FL.f=1}else{WK.w=0;FL.f=0}
+   const run=async()=>{WK.w=0;FL.f=0;await tween(WK,{w:1},2200);if(tok===TOK)tween(FL,{f:1},500)};
+   wirePred("p3",1,["Regarde la date du décès : elle n'a pas bougé.","Exact. Regarde les deux vies avancer.","Pas besoin de test : sur ces deux frises, la date du décès est la même."],(r,replay)=>{later("l3");ok();$("#rj",txt).onclick=run;if(replay)return;S.lt=true;run()})}},
+
+ {title:"Les formes lentes",aria:"48 cancers sur une frise de 20 ans, formes rapides en rose et lentes en bleu, avec leur phase détectable en clair ; un dépistage à l'année 12 marque ceux qu'il trouve.",scene:sceneLen,
+  html:()=>`<h2>Le dépistage pêche les formes lentes</h2>
+   <p>Le tableau montre 48 cancers apparus au fil de 18 ans dans une population. La moitié sont des formes <b>rapides</b> (rose) : une phase détectable courte, 1 an, puis une évolution brutale. L'autre moitié sont des formes <b>lentes</b> (bleu) : 6 ans de phase détectable. La partie claire de chaque barre est la phase préclinique, celle que le test peut voir.</p>
+   ${pred("p4","Un dépistage a lieu l'année 12. Parmi les cancers qu'il trouve, les formes lentes représentent…",["environ la moitié, comme dans la population","nettement plus de la moitié","nettement moins de la moitié"])}
+   <div class="later" id="lw"><div class="act"><button class="btn" id="bs">Dépister l'année 12</button><button class="btn ghost" id="bn">Nouvelle population</button></div><p class="big" id="lv"></p></div>
+   <div class="later" id="l4"><p>Un test ponctuel ne voit que les cancers qui sont, ce jour-là, dans leur phase détectable. Plus cette phase est longue, plus un cancer a de chances d'être attrapé. Le dépistage sur-représente donc les formes lentes, qui sont aussi les moins graves : c'est le <b>biais de durée</b> (<i>length time bias</i>), ou biais de sélection des formes lentes.</p>
+   <p>Les formes rapides, elles, surgissent souvent entre deux dépistages, sur des symptômes : ce sont les <b>cancers de l'intervalle</b>, de mauvais pronostic.</p>
+   <div class="key">Les cancers dépistés sont en moyenne moins agressifs que les autres. Comparer leur survie à celle des cancers symptomatiques avantage le dépistage, même s'il ne sert à rien.</div></div>`,
+  enter(){need("Parie d'abord");if(!LS.tum.length)genLen();
+   const show=()=>{const st=lenStats();$("#lv",txt).textContent=LS.scr?`Trouvés : ${st.s} formes lentes sur ${st.n} cancers (${st.n?fr(st.s/st.n*100,0):0} %)`:""};
+   wirePred("p4",1,["Lance le dépistage et compte.","Exact. Lance le dépistage pour le voir.","C'est l'inverse : lance le dépistage."],()=>{later("lw");show();
+     $("#bs",txt).onclick=()=>{LS.scr=true;S.scr=true;show();later("l4");ok()};
+     $("#bn",txt).onclick=()=>{genLen();show()};
+     if(S.scr){later("l4");ok()}else need("Lance le dépistage")})}},
+
+ {title:"Sous le capot",aria:"Le calcul de la part des formes lentes parmi les cancers dépistés, ligne par ligne.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : la durée sert de poids</h2>
+   <p class="aside">Section mathématique. Le calcul ne tombe pas à l'EDN, mais il explique pourquoi le biais de durée est inévitable.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Les formes rapides deviennent encore plus agressives : leur phase détectable ne dure plus que 6 mois. Parmi les dépistés, la part des formes lentes…",["baisse","monte, vers 92 %","ne change pas : 86 %"])}</div>
+   <div class="later" id="m7"><p>10 cas par an × 0,5 an = 5 formes rapides détectables un jour donné, contre 60 lentes : 60 / 65 = 92 %. Plus une forme est rapide, plus elle échappe au dépistage, alors que c'est elle qu'on voudrait attraper.</p>
+   <div class="key">La probabilité d'être dépisté est proportionnelle à la durée de la phase préclinique : le dépistage trie les cancers par lenteur.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",1,["Il y a toujours autant de nouveaux cas rapides par an ; ce qui change, c'est leur temps de présence dans la fenêtre : 6 mois au lieu d'un an.","Exact : 60 / (5 + 60) = 92 %.","La durée de la phase détectable des rapides a changé : leur poids aussi."],()=>{tween(MA[5],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Le surdiagnostic",aria:"Dix personnes dont le cancer a été dépisté à 70 ans, suivies jusqu'à leur décès : pour quatre d'entre elles, le décès d'une autre cause survient avant l'âge où les symptômes seraient apparus.",scene:sceneOver,
+  html:()=>`<h2>Des cancers qui n'auraient jamais fait parler d'eux</h2>
+   <p>Dix personnes de 70 ans, dépistées : chacune a un vrai cancer, confirmé par la biopsie. On les suit jusqu'à leur décès, en imaginant ce qui se serait passé sans dépistage. Chiffres fictifs.</p>
+   ${pred("p6","Un cancer découvert par dépistage aurait-il forcément donné des symptômes un jour ?",["Oui : un cancer finit toujours par se manifester","Non : certains évoluent si lentement que la personne meurt d'autre chose avant"])}
+   <div class="later" id="ow"><div class="act"><button class="btn" id="bo">Suivre ces dix personnes</button></div></div>
+   <div class="later" id="l6"><p>Sur ces dix cancers, quatre ne se seraient jamais manifestés : la personne serait morte d'autre chose avant les premiers symptômes. C'est le <b>surdiagnostic</b> : le diagnostic d'un vrai cancer, qui n'aurait jamais nui. Les autopsies en trouvent d'ailleurs beaucoup, de ces cancers restés muets toute une vie.</p>
+   <p>Le surdiagnostic n'est pas un faux positif : la biopsie est bien positive. Mais il entraîne un <b>surtraitement</b>, chirurgie ou radiothérapie, avec leurs complications, sans aucun bénéfice. Et chez une personne donnée, on ne peut pas savoir si son cancer est surdiagnostiqué : on ne le voit qu'à l'échelle d'une population.</p>
+   <div class="key">Surdiagnostic : un vrai cancer, qui ne se serait jamais manifesté du vivant de la personne. Il est d'autant plus fréquent que la tumeur est lente et la personne âgée.</div></div>`,
+  enter(){need("Parie d'abord");OV.a=S.ov?1:0;
+   wirePred("p6",1,["Pas toujours : certains cancers évoluent plus lentement que les autres causes de décès. Suis ces dix personnes.","Exact. Suis ces dix personnes.",""],()=>{later("ow");
+     $("#bo",txt).onclick=()=>{S.ov=true;tween(OV,{a:1},900);later("l6");ok()};
+     if(S.ov){later("l6");ok()}else need("Suis ces dix personnes")})}},
+
+ {title:"Le bon critère",aria:"Les résultats d'un essai randomisé de dépistage, groupe invité contre groupe non invité, selon le critère de jugement choisi.",scene:()=>sceneCrit(),
+  html:()=>`<h2>Ce qu'il faut mesurer</h2>
+   <p>Un essai randomisé : 2 × 50 000 personnes de 50 à 74 ans. Un groupe est <b>invité</b> au dépistage, l'autre non. Suivi : 10 ans. Chiffres fictifs.</p>
+   ${pred("p7","La survie à 5 ans des cancers diagnostiqués est de 82 % dans le groupe invité, contre 64 % dans l'autre. Le dépistage est-il efficace ?",["Oui : 18 points de survie gagnés","Pas forcément : cette survie est gonflée par les trois biais"])}
+   <div class="later" id="cw"><p>Choisis le critère de jugement :</p>
+   <div class="seg" id="crs"><button data-k="surv">Survie après le diagnostic</button><button data-k="spec">Mortalité spécifique</button><button data-k="glob">Mortalité globale</button></div></div>
+   <div class="later" id="l7"><p>18 points de survie, et pas un décès de moins. Les trois biais suffisent à l'expliquer : diagnostic avancé, formes lentes sur-représentées, surdiagnostics comptés comme autant de « guérisons ».</p>
+   <table><thead><tr><th>Critère</th><th>Faussé par le dépistage ?</th></tr></thead><tbody>
+   <tr><td><b>Survie depuis le diagnostic</b></td><td class="red">Oui : avance au diagnostic, formes lentes, surdiagnostic</td></tr>
+   <tr><td><b>Mortalité spécifique</b> (décès par ce cancer, rapportés à tous les randomisés)</td><td>Non : on compte les décès dans toute la population randomisée, diagnostiquée ou non</td></tr>
+   <tr><td><b>Mortalité globale</b></td><td>Non, et elle capte en plus les décès dus aux examens et aux traitements, et les erreurs sur la cause du décès</td></tr></tbody></table>
+   <p>Deux règles d'analyse. Comparer des groupes <b>randomisés</b>, jamais les cancers dépistés aux cancers symptomatiques. Et analyser en <b>intention de dépister</b> : chacun dans son groupe de tirage au sort, qu'il ait fait le test ou non. On mesure ainsi l'effet réel d'un programme, où tous les invités ne viennent pas et où certains témoins se font dépister de leur côté.</p>
+   <div class="key">Un dépistage se juge sur la mortalité spécifique, voire globale, dans un essai randomisé analysé en intention de dépister. Jamais sur la survie depuis le diagnostic.</div></div>`,
+  enter(){need("Parie d'abord");const tried=S.crt||(S.crt=new Set());
+   const show=k=>{CRI.k=k;tried.add(k);txt.querySelectorAll("#crs button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
+     if(tried.size===3){later("l7");ok()}else need(`Essaie encore ${3-tried.size} critère${3-tried.size>1?"s":""}`)};
+   txt.querySelectorAll("#crs button").forEach(b=>b.onclick=()=>show(b.dataset.k));
+   wirePred("p7",1,["Regarde les autres critères avant de conclure.","Exact. Regarde ce que donnent les autres critères.",""],()=>{later("cw");if(CRI.k)show(CRI.k);else need("Choisis un critère")})}},
+
+ {title:"VPP en population",aria:"Un arbre de fréquences naturelles sur 20 000 personnes, selon la prévalence et la spécificité choisies ; la VPP et la VPN sont affichées en bas.",scene:sceneTree,
+  html:()=>`<h2>Le test, au milieu des bien-portants</h2>
+   <p>Retour à la leçon 6, mais dans une population : 20 000 personnes, prévalence <b>0,5 %</b>. Le test a une sensibilité de 90 % et une spécificité de 95 % : un bon test.</p>
+   ${pred("p8","Une personne reçoit un résultat positif. La probabilité qu'elle soit malade est d'environ…",["90 %","50 %","8 %"])}
+   <div class="later" id="tw"><div class="rng"><label for="rp">Prévalence <span id="vp"></span></label><input type="range" id="rp" min="0" max="${PRV.length-1}" step="1"></div>
+   <div class="rng"><label for="rsp">Spécificité <span id="vsp"></span></label><input type="range" id="rsp" min="0" max="${SPV.length-1}" step="1"></div>
+   <p class="big" id="tv"></p></div>
+   <div class="later" id="l8"><p>À 0,5 % de prévalence, plus de 9 positifs sur 10 sont des faux positifs. Chacun d'eux passera un examen de confirmation, parfois invasif (coloscopie, biopsie), et des semaines d'inquiétude. Monter la spécificité de 95 à 99 % fait passer la VPP de 8 à 31 % : en dépistage, chaque point de spécificité compte.</p>
+   <p>D'où la stratégie en deux temps : un test de dépistage sensible, puis un examen de confirmation très spécifique chez les positifs. La VPN, elle, est excellente, mais un négatif n'est pas une garantie : les faux négatifs existent, d'où le risque de fausse réassurance.</p>
+   <div class="key">À faible prévalence, la VPP d'un test de dépistage est basse, même avec une bonne spécificité. Un test positif n'est pas un diagnostic : il impose une confirmation.</div></div>`,
+  enter(){need("Parie d'abord");Object.assign(TR,{N:20000,se:.9,p:S.tp??.005,sp:S.ts??.95});
+   wirePred("p8",2,["90 %, c'est la sensibilité, lue chez les malades. Ici, on part d'un test positif.","Beaucoup moins : regarde le tableau.","Exact : 90 vrais positifs, noyés parmi 995 faux positifs."],()=>{later("tw");const rp=$("#rp",txt),rs=$("#rsp",txt);
+     rp.value=PRV.indexOf(TR.p);rs.value=SPV.indexOf(TR.sp);
+     const upd=()=>{TR.p=PRV[+rp.value];TR.sp=SPV[+rs.value];S.tp=TR.p;S.ts=TR.sp;$("#vp",txt).textContent=pc(TR.p);$("#vsp",txt).textContent=pc(TR.sp);
+       const v=treeVals();$("#tv",txt).textContent=`VPP ${pc(v.vpp)} : ${nf(v.FP)} faux positifs pour ${nf(v.VP)} vrais`;
+       if(TR.p>=.05)S.tHi=true;if(TR.sp>=.99)S.tSp=true;
+       if(S.tHi&&S.tSp){later("l8");ok()}else need(S.tHi?"Monte la spécificité à 99 % ou plus":"Monte la prévalence à 5 % ou plus")};
+     rp.oninput=upd;rs.oninput=upd;upd()})}},
+
+ {title:"Combien à dépister",aria:"Deux grilles de 2 000 personnes suivies 10 ans : 12 décès par cancer chez les non-invités, 9 chez les invités, et 3 décès évités entourés.",scene:sceneNNS,
+  html:()=>`<h2>Combien faut-il en dépister ?</h2>
+   <p>Un autre essai randomisé, positif celui-là. Après 10 ans : <b>0,60 %</b> de décès par le cancer dans le groupe non invité, <b>0,45 %</b> dans le groupe invité. Risque relatif 0,75 : une réduction relative de 25 %. Chiffres fictifs.</p>
+   ${pred("p9","Combien de personnes faut-il inviter pendant 10 ans pour éviter un décès par ce cancer ?",["4","67","667"])}
+   <div class="later" id="l9"><p class="formula">NND = 1 / (0,0060 − 0,0045) = 1 / 0,0015 ≈ 667</p>
+   <p>Le tableau montre 2 000 personnes par groupe : 12 décès sans dépistage, 9 avec. Trois décès évités pour 2 000 invités. C'est le <b>nombre de sujets à dépister</b> pour éviter un événement, l'équivalent du nombre de sujets à traiter.</p>
+   <p>Il paraît énorme à côté du nombre de sujets à traiter d'un essai thérapeutique, souvent de quelques dizaines. C'est normal : on dépiste des personnes en bonne santé, dont l'immense majorité n'aurait jamais eu la maladie. Il faut le mettre en regard de ce que vivent les 666 autres : faux positifs, examens, surdiagnostics.</p>
+   <div class="key">Nombre de sujets à dépister = 1 / réduction absolue du risque. Il est normalement bien plus élevé que dans un essai thérapeutique, car les sujets ne sont pas malades.</div></div>`,
+  enter(){need("Parie d'abord");NN.a=S.nn?1:0;
+   wirePred("p9",2,["4, c'est 1 / 0,25 : la réduction relative ne dit rien du nombre à dépister. Il faut la réduction absolue.","Il manque un facteur 10 : la réduction absolue est de 0,15 point, soit 0,0015.","Exact : 1 / (0,0060 − 0,0045) = 667."],(r,replay)=>{later("l9");ok();if(replay)return;S.nn=true;tween(NN,{a:1},900)})}},
+
+ {title:"Trouve l'erreur",aria:"La survie à 5 ans après le diagnostic dans un essai de dépistage : 82 % chez les invités, 64 % chez les non-invités.",scene:()=>sceneCrit("surv"),
+  html:()=>`<h2>Une conclusion à corriger</h2>
+   <p>Un programme de dépistage du cancer colorectal est évalué par un essai randomisé : 2 × 40 000 personnes, suivies 12 ans. Survie à 5 ans des cancers diagnostiqués : <b>82 %</b> chez les invités, <b>64 %</b> chez les témoins. Mortalité par cancer colorectal : <b>0,52 %</b> contre <b>0,55 %</b>, différence non significative.</p>
+   ${fte("e1","La conclusion des auteurs contient deux erreurs. Touche-les.",PH1)}
+   <div class="later" id="l10"><div class="key">Dans un essai de dépistage, la survie des cas et la taille des tumeurs ne prouvent rien. Seule une baisse de la mortalité, spécifique ou globale, entre groupes randomisés le démontre.</div></div>`,
+  enter(){wireFte("e1",PH1,()=>{ok();later("l10")})}},
+
+ {title:"Vérifie",aria:"Deux frises identiques : le dépistage avance le diagnostic sans changer la date du décès.",scene:()=>sceneNH({lead:true}),
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){WK.w=1;FL.f=1;S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Deux frises identiques : le dépistage avance le diagnostic sans changer la date du décès.",scene:()=>sceneNH({lead:true}),
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Réponses justes : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li>Le <b>dépistage</b> cherche une maladie inapparente chez des sujets a priori sains, de façon individuelle ou organisée. Conditions : problème de santé publique, phase préclinique détectable, test performant et accepté, traitement précoce bénéfique, efficacité prouvée par des essais randomisés, bénéfices supérieurs aux risques.</li>
+   <li><b>Avance au diagnostic</b> : la survie depuis le diagnostic s'allonge sans que le décès recule. Voir plus tôt la falaise n'empêche pas d'y tomber.</li>
+   <li><b>Biais de durée</b> : le dépistage trouve surtout les formes lentes, de meilleur pronostic par nature.</li>
+   <li><b>Surdiagnostic</b> : un vrai cancer, qui ne se serait jamais manifesté ; il entraîne un surtraitement. Ce n'est pas un faux positif.</li>
+   <li>Le bon critère : la <b>mortalité spécifique</b>, voire globale, dans un <b>essai randomisé</b> analysé en <b>intention de dépister</b>. Jamais la survie depuis le diagnostic.</li>
+   <li>À faible prévalence, la <b>VPP</b> d'un test de dépistage est basse : tout positif doit être confirmé.</li>
+   <li><b>Nombre de sujets à dépister</b> = 1 / réduction absolue du risque, normalement élevé.</li></ol>
+   <div class="next"><b><a href="cours-10-meta-analyse.html">Leçon 10 : la méta-analyse</a></b><br>Revue systématique, forest plot, hétérogénéité et biais de publication : comment additionner les essais.</div>`},
+  enter(){WK.w=1;FL.f=1;ok()}},
+];
+
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});resetVis();go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Investigateur — Mode accompagné (Scènes)</title>
+<style>
+/* VOICE   roman graphique éditorial, sobre et adulte : recherche clinique en CHU
+   IDEA    cadre cinéma illustré + dialogue/ateliers à gauche ; manuscrit vivant et classeur de fiches à droite
+   COLOUR  charte Thalamus : #0e1730, #213a73, #ec9ba1, light-dark(), aucune police externe
+   TYPE    Plus Jakarta Sans locale */
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6fb,#0f1627);--paper:light-dark(#ffffff,#141d33);
+  --soft:light-dark(#edf1f7,#18223a);--soft2:light-dark(#e2e8f2,#1f2c48);
+  --line:light-dark(#dce2ec,#2a3654);--line2:light-dark(#c5cfe0,#3a4a6e);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);
+  --navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);
+  --bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --mid:light-dark(#8a4b00,#f2b35e);--mid-soft:light-dark(#fbebd3,#3a2a12);
+  --night:#0e1730;
+  --shadow:light-dark(0 1px 2px rgba(22,33,58,.05),0 1px 3px rgba(0,0,0,.32));
+  --shadow-lg:light-dark(0 12px 28px rgba(22,33,58,.10),0 14px 34px rgba(0,0,0,.45));
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* ---- bandeau supérieur ---- */
+.top{display:flex;align-items:center;gap:9px;padding:8px 16px;background:var(--night);color:#fff;border-bottom:1px solid rgba(255,255,255,.08);flex:none;z-index:20}
+.back-hub{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.84);text-decoration:none;padding:6px 10px;min-height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);white-space:nowrap}
+.back-hub:hover{background:rgba(255,255,255,.16);color:#fff}
+.logo{font-weight:700;font-size:15.5px;line-height:1.2;margin-right:auto;white-space:nowrap}
+.logo .badge{display:inline-block;font-size:11px;font-weight:700;background:var(--salmon);color:#16213a;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip b{font-weight:700}
+.chip.bump{animation:bump .6s}
+@keyframes bump{30%{background:var(--salmon);color:#16213a}}
+.theme-btn{display:inline-grid;place-items:center;width:40px;height:40px;min-width:40px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;padding:0}
+.theme-btn:hover{background:rgba(255,255,255,.16)}
+.theme-btn svg{width:17px;height:17px;display:block}
+.tog{display:none;position:relative;border:0;background:var(--salmon);color:#16213a;border-radius:999px;padding:8px 13px;min-height:44px;font-weight:700;font-size:13px;white-space:nowrap}
+.tog i{position:absolute;top:-4px;right:-4px;background:var(--navy);color:#fff;border-radius:999px;font:700 11px/18px var(--font);min-width:18px;height:18px;font-style:normal;text-align:center;padding:0 4px}
+.tog i:empty{display:none}
+
+/* ---- grille principale ---- */
+.main{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(350px,1fr)}
+.left{min-height:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+
+/* cadre cinéma illustré en haut de la colonne gauche */
+.cinema{position:relative;flex:none;height:clamp(210px,33vh,310px);background:var(--night);overflow:hidden;border-bottom:1px solid var(--line)}
+.cinema-bg{position:absolute;inset:0;width:100%;height:100%}
+.cinema-bg img,.cinema-bg svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:fadebg .45s}
+@keyframes fadebg{from{opacity:.25}}
+.cinema::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.22) 0%,rgba(14,23,48,.12) 42%,rgba(14,23,48,.88) 100%);pointer-events:none}
+.where{position:absolute;top:14px;left:16px;z-index:2;background:rgba(14,23,48,.76);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:6px 12px;font-size:12.5px;line-height:1.3}
+.where b{display:block;font-size:13.5px;font-weight:700}
+.cast-row{position:absolute;left:16px;right:16px;bottom:14px;z-index:2;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.actor{display:flex;align-items:center;gap:10px;background:rgba(14,23,48,.76);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:5px 14px 5px 5px;transition:opacity .25s,border-color .25s,transform .25s}
+.actor.dim{opacity:.48}
+.actor.speak{border-color:var(--salmon);transform:translateY(-2px);background:rgba(14,23,48,.92)}
+.actor .av{width:42px;height:42px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;flex:none;border:1.5px solid rgba(255,255,255,.25)}
+.actor .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.actor .nm{font-size:13.5px;font-weight:700;line-height:1.15}
+.actor .rl{display:block;font-size:11.5px;color:rgba(232,237,247,.75);font-weight:500}
+
+/* toast discret pour nouvelle fiche réflexe */
+.toast{position:absolute;top:14px;right:16px;z-index:4;background:var(--paper);color:var(--ink);border:1.5px solid var(--salmon);border-radius:12px;padding:8px 14px;font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;animation:in .3s}
+.toast b{color:var(--navy)}
+
+/* console de dialogue / choix / ateliers sous le cadre cinéma */
+.console{flex:1;min-height:0;overflow:auto;padding:20px 24px 36px;display:flex;flex-direction:column}
+.console-in{width:100%;max-width:720px;margin:0 auto}
+.hist{margin:0 0 12px;display:grid;gap:6px}
+.hist .hmsg{font-size:13.5px;color:var(--ink2);padding:6px 11px;border-left:2px solid var(--line2);background:color-mix(in srgb,var(--soft) 70%,transparent);border-radius:0 8px 8px 0}
+.hist .hmsg b{color:var(--ink);margin-right:6px}
+
+.dlg-card{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);animation:in .25s}
+.dlg-card.clickable{cursor:pointer}
+.dlg-card.clickable:hover{border-color:var(--navy)}
+.dlg-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dlg-pill{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:3px 11px}
+.dlg-role{font-size:12.5px;color:var(--ink2)}
+.dlg-tx{font-size:17px;line-height:1.55;margin:0 0 10px}
+.dlg-tx.narr{font-style:italic;color:var(--ink2)}
+.dlg-nx{display:flex;justify-content:flex-end;font-size:12.5px;font-weight:700;color:var(--navy)}
+
+.prompt{font-size:18px;font-weight:700;line-height:1.3;margin:0 0 12px;letter-spacing:-.01em}
+.opts{display:grid;gap:9px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:13px;padding:12px 15px;min-height:48px;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled),.opt:focus-visible{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 5%,var(--paper));outline:none}
+.opt .k{flex:none;width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--navy);display:grid;place-items:center;font-size:12.5px;font-weight:700;margin-top:1px}
+.opt .t{flex:1}.opt .t b{display:block;font-weight:600;line-height:1.38;font-size:15px}.opt .t small{display:block;color:var(--ink2);font-size:13.5px;margin-top:2px}
+.opt .tag{flex:none;font-size:12px;font-weight:700;color:var(--ink2);background:var(--soft);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.opt:disabled{opacity:.45;cursor:default}
+.opt .why{display:block;color:var(--bad);font-size:12.5px;font-weight:700;margin-top:3px}
+
+/* ateliers interactifs dans la console (tableau blanc, 36 mois, QRM, bilan) */
+.atelier{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow);animation:in .28s}
+.atelier h3{font-size:20px;line-height:1.2;letter-spacing:-.015em;margin:0 0 6px}
+.atelier .sub{color:var(--ink2);font-size:14.5px;margin:0 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 22px;font-weight:700;font-size:14.5px;min-height:44px;margin-top:14px;text-decoration:none}
+.btn:hover:not(:disabled){opacity:.92}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.seg{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 14px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 16px;font-weight:600;min-height:42px;font-size:14px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.lab{font-weight:700;font-size:13.5px;color:var(--ink2)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.bignum{font-size:clamp(32px,4.5vw,44px);font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--navy);font-variant-numeric:tabular-nums}
+.gauge{height:12px;border-radius:999px;background:var(--soft2);overflow:hidden;display:flex;margin:10px 0 6px}
+.gauge i{display:block;height:100%;transition:width .35s}
+.gauge .a{background:var(--navy)}.gauge .b{background:var(--salmon)}
+.over{color:var(--bad);font-weight:700}
+.formula{font-size:13.5px;color:var(--ink2);background:var(--soft);border-radius:10px;padding:8px 11px;margin:8px 0 0}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:12px 0}
+.months i{height:18px;border-radius:4px;background:var(--soft2);transition:background .2s}
+.months i.on{background:var(--navy)}
+.months i.ev{background:var(--salmon)}
+.evs .ev{border-left:4px solid var(--salmon);background:var(--salmon-soft);padding:8px 12px;border-radius:0 10px 10px 0;margin:8px 0;font-size:14.5px;animation:in .3s}
+.evs .ev.neu{border-color:var(--navy);background:var(--soft)}
+.cnt{display:flex;justify-content:space-between;align-items:baseline}
+.letter .hd{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;font-size:13.5px;color:var(--ink2)}
+.letter .hd .av{width:42px;height:42px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.letter .hd .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.letter .q{font-size:16px;font-weight:600;line-height:1.45;margin:0 0 10px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:14.5px}
+.qo:hover{background:var(--soft)}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
+.score{font-weight:700;margin-top:10px;font-size:14px;color:var(--navy)}
+
+/* ---- colonne droite : Manuscrit / Fiches ---- */
+.desk{min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--soft)}
+.dtabs{display:flex;border-bottom:1px solid var(--line);background:var(--paper);padding:0 12px;gap:4px;flex:none}
+.dtabs button{flex:1;border:0;background:none;padding:12px 8px;min-height:44px;font-weight:600;font-size:13.5px;color:var(--ink2);border-bottom:2.5px solid transparent}
+.dtabs button.on{color:var(--navy);border-color:var(--navy);font-weight:700}
+.dbody{flex:1;min-height:0;overflow:auto;padding:18px 18px 48px}
+
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:24px 24px 32px 34px;position:relative;font-size:14.5px;line-height:1.58;max-width:640px;margin:0 auto}
+.mast{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:14px;font-size:12.5px}
+.mast .j{font-weight:700;font-size:14.5px;color:var(--navy)}
+.mast .st{color:var(--ink2);font-weight:600;text-align:right}
+.sheet h1{font-size:20px;line-height:1.22;letter-spacing:-.015em;margin:0 0 6px}
+.sheet .au{font-size:13px;color:var(--ink2);margin-bottom:16px}
+.sheet h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--navy);margin:18px 0 6px;border-top:1px solid var(--line);padding-top:10px}
+.sheet h5{font-size:13px;font-weight:700;color:var(--ink2);margin:10px 0 2px}
+.ln{margin:0;position:relative;border-radius:6px;padding:2px 4px}
+.ln.empty{color:var(--ink2);opacity:.55;font-style:italic}
+.ln.new{animation:ink 1.4s}
+@keyframes ink{0%{background:var(--salmon-soft)}100%{background:transparent}}
+.ln .mk{display:none;position:absolute;left:-24px;top:3px;width:18px;height:18px;border-radius:50%;font:700 11px/18px var(--font);text-align:center;color:#fff}
+.graded .ln .mk{display:block}
+.mk.best{background:var(--ok)}.mk.ok{background:var(--mid)}.mk.bad{background:var(--bad)}
+.note{font-size:13px;line-height:1.45;background:var(--salmon-soft);border-left:3px solid var(--salmon);padding:7px 10px;margin:6px 0 4px;border-radius:0 8px 8px 0;animation:in .3s}
+.note b{display:block;font-size:12px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{border-bottom:1.5px solid var(--line2);font-weight:700;color:var(--ink2)}
+.tw{overflow-x:auto}
+.fig{width:100%;height:auto;display:block;margin:8px 0;color:var(--ink)}
+.fig text{font:11.5px var(--font);fill:var(--ink2)}
+.stamp{position:absolute;top:72px;right:16px;transform:rotate(-10deg);font:800 22px/1 var(--font);letter-spacing:.08em;padding:7px 14px;border:3.5px solid currentColor;border-radius:8px;color:var(--bad);background:color-mix(in srgb,var(--paper) 82%,transparent);animation:stamp .4s both;pointer-events:none}
+.stamp.ok{color:var(--ok)}
+@keyframes stamp{from{opacity:0;transform:rotate(-10deg) scale(1.8)}}
+
+/* classeur de fiches réflexes */
+.f-grid{display:grid;gap:10px;max-width:640px;margin:0 auto}
+.f-card{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.f-card b{display:block;font-size:14.5px;margin-bottom:3px;color:var(--ink)}
+.f-card p{margin:0;font-size:13.5px;color:var(--ink2);line-height:1.48}
+.f-empty{text-align:center;color:var(--ink2);font-size:14px;padding:32px 16px}
+
+/* écran d'ouverture sobre (Dossier d'épisode) */
+.intro-ov{position:absolute;inset:0;z-index:25;overflow:auto;background:var(--bg);padding:28px 22px 60px}
+.intro-in{max-width:820px;margin:0 auto}
+.hero{position:relative;border-radius:16px;overflow:hidden;background:var(--night);color:#fff;min-height:240px;display:flex;align-items:flex-end;box-shadow:var(--shadow-lg);margin:0 0 22px}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;opacity:.8}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.2) 0%,rgba(14,23,48,.78) 60%,rgba(14,23,48,.95) 100%)}
+.hero-in{position:relative;z-index:1;padding:26px 28px 24px}
+.hero .kick{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--salmon);margin:0 0 6px}
+.hero h1{font-size:clamp(26px,3.6vw,36px);line-height:1.12;letter-spacing:-.025em;margin:0 0 8px}
+.hero p{color:rgba(232,237,247,.9);font-size:15.5px;max-width:60ch;margin:0}
+.ep-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.ep-meta div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ep-meta span{display:block;font-size:12px;font-weight:600;color:var(--ink2)}
+.ep-meta b{display:block;font-size:15px;margin-top:2px;color:var(--ink)}
+.dec td,.dec th{white-space:normal;text-align:left;vertical-align:top}
+.pill{display:inline-block;font:700 11.5px var(--font);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.best{background:var(--ok-soft);color:var(--ok)}.pill.ok{background:var(--mid-soft);color:var(--mid)}.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.hidden{display:none!important}
+@keyframes in{from{opacity:0;transform:translateY(5px)}}
+
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .desk{position:absolute;inset:0;z-index:15;transform:translateX(100%);transition:transform .28s,visibility .28s;visibility:hidden}
+  .desk.open{transform:none;visibility:visible}
+  .tog{display:inline-flex;align-items:center}
+  .chip.opt-m{display:none}
+  .cinema{height:170px}
+  .console{padding:14px 14px 36px}
+  .calc,.ep-meta{grid-template-columns:minmax(0,1fr)}
+  .top{padding:8px 10px;gap:6px}
+  .logo .badge{display:none}
+  .theme-btn{width:44px;height:44px;min-width:44px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="back-hub" href="index.html" title="Retour au Mode LCA">← LCA</a>
+    <div class="logo">Investigateur<span class="badge">Accompagné</span></div>
+    <div class="chip opt-m" id="c-rank"><b>Interne</b></div>
+    <div class="chip" id="c-budget"><b>900 k€</b></div>
+    <div class="chip opt-m" id="c-rep">Rép. <b>0</b></div>
+    <div class="chip opt-m" id="c-fiches">Fiches <b>0 / 11</b></div>
+    <button class="theme-btn" id="themeBtn" type="button" title="Basculer thème clair / sombre" aria-label="Basculer thème clair ou sombre"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg></button>
+    <button class="tog" id="tog" type="button">Manuscrit<i id="badge"></i></button>
+  </header>
+
+  <div class="main">
+    <section class="left">
+      <div class="cinema" id="cinema">
+        <div class="cinema-bg" id="cinemaBg"></div>
+        <div class="where hidden" id="where"></div>
+        <div class="cast-row" id="castRow"></div>
+      </div>
+      <div class="console" id="console">
+        <div class="console-in">
+          <div class="hist" id="hist"></div>
+          <div id="slot"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="desk" id="desk">
+      <div class="dtabs">
+        <button class="on" data-t="ms" type="button">Manuscrit</button>
+        <button data-t="fiches" type="button" id="tabFiches">Fiches réflexes (0 / 11)</button>
+      </div>
+      <div class="dbody" id="dbody">
+        <article class="sheet" id="sheet"></article>
+        <div class="f-grid hidden" id="fgrid"></div>
+      </div>
+    </aside>
+
+    <div class="intro-ov hidden" id="introOv"></div>
+  </div>
+</div>
+
+<script>
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fr=(x,d=2)=>x.toFixed(d).replace(".",",");
+const pct=(x,d=1)=>fr(x*100,d)+" %";
+const keur=x=>Math.round(x).toLocaleString("fr-FR")+" k€";
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-(z**2)/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+
+/* thème clair / sombre */
+const themeBtn=$("#themeBtn");
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
+function syncTheme(){
+  const d=isDark();
+  themeBtn.innerHTML=d
+    ?`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/></svg>`
+    :`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg>`;
+  themeBtn.title=d?"Passer en thème clair":"Passer en thème sombre";
+}
+themeBtn.onclick=()=>{document.documentElement.dataset.theme=isDark()?"light":"dark";syncTheme()};
+syncTheme();
+
+/* personnages (portraits gouache éditoriaux assortis aux décors) */
+const WHO={
+  narr:{name:""},
+  marchal:{name:"Pr Marchal",role:"Chef de service — pneumologie",col:"#a8322d",init:"PM",img:"illustrations/portrait-marchal.jpg"},
+  ines:{name:"Inès",role:"Biostatisticienne",col:"#213a73",init:"IN",img:"illustrations/portrait-ines.jpg"},
+  cpp:{name:"Dr Ferrand",role:"Comité de protection des personnes",col:"#1b6e3c",init:"DF",img:"illustrations/portrait-cpp.jpg"},
+  r1:{name:"Relecteur 1",role:"Méthodologiste",col:"#4d5975",init:"R1",img:"illustrations/portrait-r1.jpg"},
+  r2:{name:"Relecteur 2",role:"Relecteur principal",col:"#16213a",init:"R2",img:"illustrations/portrait-r2.jpg"},
+  r3:{name:"Relecteur 3",role:"Clinicien",col:"#8a4b00",init:"R3",img:"illustrations/portrait-r3.jpg"},
+};
+const avHTML=id=>{const w=WHO[id];return `<span class="av" style="background:${w.col}">${w.img?`<img src="${w.img}" alt="" onerror="this.remove()">`:""}${w.init}</span>`};
+
+/* décors éditoriaux (illustrations locales + décors architecturaux sobres Thalamus) */
+const SCENES={
+  bureau:{label:"Bureau du Pr Marchal",sub:"Lundi, 8 h 12 — Service de pneumologie",img:"illustrations/accueil.jpg"},
+  labo:{label:"Bureau de biostatistique",sub:"Tableau blanc et modélisation",img:"illustrations/scene-labo.jpg",svg:()=>`<svg viewBox="0 0 960 400" preserveAspectRatio="xMidYMid slice"><rect width="960" height="400" fill="#13203f"/><rect x="70" y="34" width="380" height="205" rx="8" fill="#f1f4f9" opacity=".94"/><path d="M100 206 C175 110 250 105 295 162 S390 212 425 96" stroke="#213a73" stroke-width="4" fill="none"/><path d="M100 212h325M100 84v128" stroke="#94a3b8" stroke-width="2"/><rect x="520" y="76" width="160" height="108" rx="8" fill="#0e1730" stroke="#3a4a6e" stroke-width="2"/><path d="M540 156 l30 -26 l28 14 l34 -34 l28 10" stroke="#ec9ba1" stroke-width="3.5" fill="none"/><rect x="710" y="64" width="160" height="108" rx="8" fill="#0e1730" stroke="#3a4a6e" stroke-width="2"/><path d="M730 144 l28 -18 l26 8 l36 -30 l30 14" stroke="#9db7ec" stroke-width="3.5" fill="none"/><rect y="276" width="960" height="124" fill="#0e1730"/></svg>`},
+  cpp:{label:"Comité de protection des personnes",sub:"Séance du jeudi — Examen éthique",img:"illustrations/scene-cpp.jpg",svg:()=>`<svg viewBox="0 0 960 400" preserveAspectRatio="xMidYMid slice"><rect width="960" height="400" fill="#16253a"/>${[110,380,650].map(x=>`<rect x="${x}" y="26" width="200" height="200" rx="6" fill="#213a73" opacity=".45"/><rect x="${x+14}" y="40" width="172" height="172" fill="#e8edf7" opacity=".12"/>`).join("")}<rect y="264" width="960" height="136" fill="#0e1730"/>${[140,340,540,740].map(x=>`<rect x="${x}" y="250" width="96" height="14" rx="3" fill="#f1f4f9" opacity=".88"/>`).join("")}<rect x="420" y="246" width="110" height="18" rx="3" fill="#ec9ba1" opacity=".85"/></svg>`},
+  service:{label:"Service de pneumologie",sub:"12 hôpitaux — 36 mois d'inclusions",img:"illustrations/journal.jpg"},
+  nuit:{label:"Chez vous, 23 h 40",sub:"Un courriel du comité de lecture",img:"illustrations/rapport.jpg"},
+  revue:{label:"Décision de la revue",sub:"Verdict éditorial",img:"illustrations/rapport.jpg"},
+};
+
+let curScene=null,curCast="";
+async function scene(name,cast=[]){
+  if(name!==curScene){
+    const sc=SCENES[name];
+    $("#cinemaBg").innerHTML=(sc.svg?sc.svg():"")+(sc.img?`<img src="${sc.img}" alt="" onerror="this.remove()">`:"");
+    const w=$("#where");w.classList.remove("hidden");w.innerHTML=`<b>${sc.label}</b>${sc.sub}`;
+    curScene=name;
+  }
+  if(cast.join()!==curCast){
+    $("#castRow").innerHTML=cast.map(c=>`<div class="actor dim" data-c="${c}">${avHTML(c)}<div><span class="nm">${WHO[c].name}</span><span class="rl">${WHO[c].role}</span></div></div>`).join("");
+    curCast=cast.join();
+  }
+  await sleep(80);
+}
+function speaker(who){document.querySelectorAll("#castRow .actor").forEach(a=>{const on=a.dataset.c===who;a.classList.toggle("dim",!on);a.classList.toggle("speak",on)})}
+
+/* dialogue & choix */
+const slot=$("#slot"),histEl=$("#hist"),cons=$("#console");
+let advance=null,history=[];
+function pushHist(who,html){
+  history.push({who,html});if(history.length>2)history.shift();
+  histEl.innerHTML=history.map(h=>`<div class="hmsg">${WHO[h.who].name?`<b>${WHO[h.who].name} :</b>`:""}${h.html}</div>`).join("");
+}
+document.addEventListener("keydown",e=>{
+  if((e.key===" "||e.key==="Enter")&&advance){e.preventDefault();const a=advance;advance=null;a();return}
+  const n=parseInt(e.key,10);if(n>=1&&n<=5){const b=slot.querySelectorAll(".opt")[n-1];if(b&&!b.disabled)b.click()}
+});
+function say(who,html){
+  return new Promise(res=>{
+    const w=WHO[who];speaker(who);
+    slot.innerHTML=`<div class="dlg-card clickable" id="dlgCard">${w.name?`<div class="dlg-head"><span class="dlg-pill" style="background:${w.col}">${w.name}</span><span class="dlg-role">${w.role}</span></div>`:""}<p class="dlg-tx ${who==="narr"?"narr":""}">${html}</p><span class="dlg-nx">Cliquer ou Espace →</span></div>`;
+    const go=()=>{pushHist(who,html);res()};
+    $("#dlgCard").onclick=()=>{if(advance){const a=advance;advance=null;a()}};
+    advance=go;cons.scrollTop=cons.scrollHeight;
+  });
+}
+async function talk(lines){for(const [w,h] of lines||[])await say(w,h)}
+function choose(prompt,opts){
+  return new Promise(res=>{
+    speaker("none");advance=null;
+    slot.innerHTML=`<div class="dlg-card"><p class="prompt">${prompt}</p><div class="opts">${opts.map((o,i)=>`<button class="opt" type="button" ${o.disabled?"disabled":""}><span class="k">${i+1}</span><span class="t"><b>${o.label}</b>${o.desc?`<small>${o.desc}</small>`:""}${o.disabled&&o.why?`<span class="why">${o.why}</span>`:""}</span>${o.tag?`<span class="tag">${o.tag}</span>`:""}</button>`).join("")}</div></div>`;
+    slot.querySelectorAll(".opt").forEach((b,i)=>b.onclick=()=>{res(opts[i])});
+    cons.scrollTop=cons.scrollHeight;
+  });
+}
+function openAtelier(html){advance=null;speaker("none");slot.innerHTML=`<div class="atelier">${html}</div>`;cons.scrollTop=0;return slot.firstElementChild}
+const click=el=>new Promise(r=>el.onclick=r);
+
+/* fiches réflexes (rangées sans pop-up bloquante) */
+const FICHES={
+  pico:["PICO d'abord","Population, Intervention, Comparateur, critère de jugement principal (Outcome). Toute lecture d'article, et presque tout dossier d'EDN, commence par là."],
+  cjp:["Le critère de jugement principal","Un seul, défini avant l'essai, cliniquement pertinent pour le patient, et mesuré de la façon la plus objective possible. C'est sur lui que repose la conclusion."],
+  confusion:["Le biais de confusion","Quand le médecin choisit le traitement, il le choisit selon l'état du patient : la gravité se mélange à l'effet du traitement (biais d'indication). Seul le tirage au sort équilibre aussi ce qu'on ne mesure pas."],
+  comparateur:["Le choix du comparateur","S'il existe un traitement de référence, le groupe contrôle doit le recevoir. Le placebo s'ajoute au traitement standard, il ne le remplace jamais."],
+  rando:["La randomisation","Une séquence imprévisible, générée par ordinateur. Les blocs équilibrent les effectifs ; la stratification équilibre les facteurs pronostiques majeurs (centre, gravité)."],
+  ignorance:["La clause d'ignorance","Personne ne doit pouvoir connaître le groupe du prochain patient avant de l'inclure. Sinon on choisit, consciemment ou non, qui entre dans quel groupe : biais de sélection."],
+  aveugle:["Le double aveugle","Ni le patient ni l'équipe ne savent qui reçoit quoi. Il maintient la comparabilité pendant l'essai (mêmes soins, mêmes arrêts) et protège la mesure des critères subjectifs."],
+  puissance:["Le nombre de sujets nécessaires","Calculé avant l'essai à partir de α, de la puissance et d'une différence réaliste et cliniquement pertinente. Une hypothèse trop optimiste donne un essai trop petit."],
+  itt:["L'intention de traiter","Chaque patient est analysé dans le groupe où il a été tiré au sort, quoi qu'il ait reçu. Elle préserve la comparabilité : c'est l'analyse principale d'un essai de supériorité."],
+  ic:["Lire un intervalle de confiance","L'IC à 95 % mesure la précision. Si l'IC d'un RR contient 1, on ne peut pas conclure à une différence, ce qui ne prouve pas l'absence d'effet."],
+  extrapolation:["La validité externe","À qui s'appliquent les résultats ? On regarde les critères d'inclusion, le contexte de soins et les centres. La randomisation, elle, sert la validité interne."],
+};
+function renderFiches(){
+  const list=[...S.fiches];
+  $("#tabFiches").textContent=`Fiches réflexes (${list.length} / 11)`;
+  $("#fgrid").innerHTML=list.length
+    ?list.map((id,i)=>`<div class="f-card"><b>${i+1}. ${FICHES[id][0]}</b><p>${FICHES[id][1]}</p></div>`).join("")
+    :`<div class="f-empty">Tes fiches réflexes se rangeront ici au fil de tes décisions.</div>`;
+}
+function toastFiche(title){
+  const old=$(".toast");if(old)old.remove();
+  const t=document.createElement("div");t.className="toast";
+  t.innerHTML=`<span>Fiche rangée : <b>${title}</b></span>`;
+  $("#cinema").appendChild(t);
+  setTimeout(()=>t.remove(),3200);
+}
+async function fiche(id){
+  if(!id||S.fiches.has(id))return;
+  S.fiches.add(id);hud("fiches");renderFiches();toastFiche(FICHES[id][0]);
+}
+
+/* état & barre supérieure */
+let S;
+const RANKS=[[0,"Interne"],[60,"Docteur junior"],[100,"Chef de clinique"],[130,"Investigateur principal"]];
+function newGame(){S={budget:900,rep:0,fiches:new Set(),flags:{},dec:{},fails:0,revPts:0};curScene=null;curCast="";history=[];histEl.innerHTML="";hud();resetSheet();renderFiches()}
+function hud(bump){
+  $("#c-budget b").textContent=keur(S.budget);$("#c-rep b").textContent=Math.round(S.rep);$("#c-fiches b").textContent=`${S.fiches.size} / 11`;
+  let r=RANKS[0][1];RANKS.forEach(([m,n])=>{if(S.rep>=m)r=n});$("#c-rank b").textContent=r;
+  if(bump){const e=$("#c-"+bump);e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}
+}
+function addRep(x){S.rep=Math.max(0,S.rep+x);hud("rep")}
+const PTS={best:10,ok:5,bad:0};
+function record(id,o){S.dec[id]={label:o.label,grade:o.grade};addRep(PTS[o.grade]||0);Object.assign(S.flags,o.flags||{})}
+
+/* manuscrit & onglets */
+const SECTIONS=[["Méthodes",[["pop","Population"],["cjp","Critère de jugement principal"],["design","Plan expérimental"],["comp","Intervention et comparateur"],["gen","Randomisation"],["conc","Clause d'ignorance"],["blind","Insu"],["ss","Nombre de sujets nécessaires"],["analysis","Analyse statistique"]]],["Résultats",[["flow","Inclusions"],["t1","Tableau 1"],["res","Critère de jugement principal"]]],["Conclusion",[["concl",""]]]];
+let unread=0;
+function resetSheet(version=1){
+  $("#sheet").innerHTML=`<div class="mast"><span class="j" id="ms-j">Manuscrit</span><span class="st" id="ms-st">Brouillon${version>1?" n° "+version:""} / non soumis</span></div>
+    <h1 id="ms-title">Pneumaxol et pneumopathie communautaire</h1>
+    <div class="au">Vous, Inès A., P. Marchal — Service de pneumologie</div>
+    <h2>Introduction</h2><p class="ln">La pneumopathie aiguë communautaire reste grevée d'une mortalité d'environ 25 % chez l'adulte hospitalisé malgré l'antibiothérapie. Le Pneumaxol, un immunomodulateur, pourrait réduire cette mortalité.</p>
+    ${SECTIONS.map(([h,items])=>`<h2>${h}</h2>`+items.map(([k,t])=>`${t?`<h5>${t}</h5>`:""}<div class="ln empty" id="ms-${k}">À rédiger</div>`).join("")).join("")}`;
+  unread=0;$("#badge").textContent="";
+}
+function ms(key,html,grade){
+  const e=$("#ms-"+key);if(!e)return;
+  e.className="ln";void e.offsetWidth;e.className="ln new";
+  e.innerHTML=(grade?`<span class="mk ${grade}">${{best:"✓",ok:"~",bad:"✗"}[grade]}</span>`:"")+html;
+  if(innerWidth>=900&&!$("#sheet").classList.contains("hidden"))e.scrollIntoView({behavior:"smooth",block:"center"});
+  else if(innerWidth<900){unread++;$("#badge").textContent=unread}
+}
+function note(key,who,html){const e=$("#ms-"+key);if(!e)return;const n=document.createElement("div");n.className="note";n.innerHTML=`<b>${WHO[who].name}</b>${html}`;e.after(n)}
+function stamp(text,ok){const s=document.createElement("div");s.className="stamp"+(ok?" ok":"");s.textContent=text;$("#sheet").appendChild(s);$("#dbody").scrollTo({top:0,behavior:"smooth"})}
+
+document.querySelectorAll(".dtabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".dtabs button").forEach(x=>x.classList.toggle("on",x===b));
+  const isMs=b.dataset.t==="ms";
+  $("#sheet").classList.toggle("hidden",!isMs);
+  $("#fgrid").classList.toggle("hidden",isMs);
+});
+$("#tog").onclick=()=>{const open=$("#desk").classList.toggle("open");unread=0;$("#badge").textContent="";$("#tog").childNodes[0].textContent=open?"Fermer":"Manuscrit"};
+
+/* ouverture sobre (Dossier d'épisode) */
+function introScreen(done=0,extra=""){
+  const ov=$("#introOv");ov.classList.remove("hidden");$("#desk").classList.remove("open");
+  ov.innerHTML=`<div class="intro-in">
+    <div class="hero">
+      <img src="illustrations/accueil.jpg" alt="" onerror="this.remove()">
+      <div class="hero-in">
+        <p class="kick">Série Investigateur / Mode accompagné</p>
+        <h1>Le Pneumaxol : concevoir et défendre un essai randomisé</h1>
+        <p>Vous êtes interne en pneumologie. Avec l'aide d'Inès (biostatisticienne), vous concevez un essai clinique complet, voyez votre manuscrit s'écrire en direct, puis répondez aux QRM des trois relecteurs.</p>
+      </div>
+    </div>
+    <div class="ep-meta">
+      <div><span>Type d'article</span><b>Essai randomisé de supériorité</b></div>
+      <div><span>Format</span><b>Scènes illustrées + manuscrit vivant</b></div>
+      <div><span>Fiches réflexes</span><b>11 notions clés des EDN</b></div>
+    </div>
+    ${extra}
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="start" type="button" style="margin-top:0">${done?"Rejouer l'épisode":"Commencer l'épisode"}</button>
+      <a class="btn ghost" href="investigateur-difficile.html" style="margin-top:0">Passer en Mode Sans Filet (TX-417)</a>
+      <a class="btn ghost" href="index.html" style="margin-top:0">Hub Mode LCA</a>
+    </div>
+    <p style="font-size:13px;color:var(--ink2);margin-top:14px">Raccourcis clavier : Espace pour avancer, touches 1 à 4 pour choisir.</p>
+  </div>`;
+  $("#start").onclick=()=>{ov.classList.add("hidden");newGame();mission1()};
+}
+
+/* simulation (inchangée) */
+const TRUE_RR=0.72;
+function runStudy({n,obs=false,seed=7}){
+  const r=rng(seed),pts=[],blocks={};
+  for(let i=0;i<n;i++){
+    const sev=r()<0.4,centre=Math.floor(r()*12);let rx;
+    if(obs)rx=r()<(sev?0.25:0.75);
+    else if(S.flags.predictable)rx=r()<(sev?0.33:0.62);
+    else if(S.flags.envelopes)rx=r()<(sev?0.46:0.52);
+    else if(S.flags.strat){const k=centre+"-"+sev;if(!blocks[k]||!blocks[k].length){const b=[1,1,0,0];for(let j=3;j>0;j--){const m=Math.floor(r()*(j+1));[b[j],b[m]]=[b[m],b[j]]}blocks[k]=b}rx=!!blocks[k].pop()}
+    else rx=r()<0.5;
+    let p=(sev?0.45:0.12)*(rx?TRUE_RR:1);
+    if(S.flags.open&&!rx&&!obs)p*=0.97;
+    const dead=r()<p;
+    const stop=rx?r()<(dead?0.30:(sev?0.14:0.05)):r()<0.05;
+    pts.push({sev,rx,dead,stop});
+  }
+  const sum=list=>{
+    const T=list.filter(p=>p.rx),C=list.filter(p=>!p.rx);
+    const d=g=>g.filter(p=>p.dead).length,s=g=>g.filter(p=>p.sev).length;
+    const a=d(T),c=d(C),n1=T.length,n2=C.length,rt=a/n1,rc=c/n2,rr=rt/rc;
+    const se=Math.sqrt(1/a-1/n1+1/c-1/n2),pp=(a+c)/(n1+n2),z=(rt-rc)/Math.sqrt(pp*(1-pp)*(1/n1+1/n2));
+    return {nt:n1,nc:n2,dt:a,dc:c,st:s(T),sc:s(C),rt,rc,rr,lo:Math.exp(Math.log(rr)-1.96*se),hi:Math.exp(Math.log(rr)+1.96*se),p:2*(1-Phi(Math.abs(z)))};
+  };
+  return {itt:sum(pts),pp:sum(pts.filter(p=>!p.stop)),stops:pts.filter(p=>p.rx&&p.stop).length,stopsC:pts.filter(p=>!p.rx&&p.stop).length};
+}
+function representativeRun(N){
+  const biased=S.flags.predictable||(S.flags.envelopes&&!S.flags.underpowered);
+  const ok=R=>S.flags.underpowered&&!biased?R.itt.hi>=1&&R.itt.rr>0.76&&R.itt.rr<0.92
+    :biased?R.itt.hi<1&&R.itt.rr<(S.flags.predictable?0.64:0.80)
+    :R.itt.hi<1&&R.itt.rr>0.67&&R.itt.rr<0.79;
+  let R;for(let s=1;s<400;s++){R=runStudy({n:N,seed:s*7919});if(ok(R))return R}
+  return R;
+}
+function nPerGroup(p1,p2,power){const za=1.96,zb=power===90?1.2816:0.8416;return Math.ceil((za+zb)**2*(p1*(1-p1)+p2*(1-p2))/(p1-p2)**2)}
+const pTxt=p=>p<0.001?"< 0,001":"= "+fr(p,3);
+function rrFig(m){
+  const lo=Math.log(0.25),hi=Math.log(2),W=480,L=26,R=454;
+  const x=v=>(L+(Math.log(Math.min(2,Math.max(0.25,v)))-lo)/(hi-lo)*(R-L)).toFixed(1);
+  return `<svg class="fig" viewBox="0 0 ${W} 94" role="img" aria-label="Risque relatif et intervalle de confiance">
+    <line x1="${x(1)}" x2="${x(1)}" y1="22" y2="68" stroke="currentColor" stroke-dasharray="4 4" opacity=".45"/>
+    <line x1="${x(m.lo)}" x2="${x(m.hi)}" y1="45" y2="45" stroke="var(--navy)" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="${x(m.rr)}" cy="45" r="6.5" fill="var(--navy)" stroke="var(--paper)" stroke-width="2"/>
+    <line x1="${L}" x2="${R}" y1="68" y2="68" stroke="currentColor" opacity=".3"/>
+    ${[0.25,0.5,1,2].map(t=>`<text x="${x(t)}" y="85" text-anchor="middle">${String(t).replace(".",",")}</text>`).join("")}
+    <text x="${x(1)}" dx="-8" y="15" text-anchor="end">← Pneumaxol mieux</text><text x="${x(1)}" dx="8" y="15">Contrôle mieux →</text></svg>`;
+}
+
+/* ================================================================ MISSION 1 */
+async function mission1(){
+  await scene("bureau",["marchal"]);
+  await talk([
+    ["narr","Lundi, 8 h 12. Le bureau sent le café froid. Une boîte de gélules trône sur la table."],
+    ["marchal","Ah, vous voilà. Le <b>Pneumaxol</b>, un immunomodulateur. Le laboratoire nous le propose pour les pneumopathies. Je suis convaincu qu'il sauve des vies, je le vois sur les patients à qui je l'ai donné."],
+    ["marchal","Je veux un article. Un vrai. Vous avez <b>900 000 €</b> de financement hospitalier. C'est votre projet."],
+  ]);
+  await scene("bureau",["marchal","ines"]);
+  await say("ines",`Bonjour, Inès, je fais les statistiques du service. Avant de parler d'article : quelle est exactement votre question ? On commence toujours par le <b>PICO</b>. ${innerWidth>=900?"Regardez à droite":"Ouvrez « Manuscrit » en haut"} : votre article s'écrira au fil de vos décisions.`);
+
+  let o=await choose("Quelle population allez-vous étudier ?",[
+    {label:"Tous les patients qui toussent aux urgences",grade:"bad",ms:"Patients consultant aux urgences pour une toux.",
+     react:[["ines","Trop large et mal défini : bronchites, asthme, insuffisance cardiaque… Le Pneumaxol est proposé pour les pneumopathies. Votre population doit être définie par des <b>critères d'inclusion précis</b>."]]},
+    {label:"Adultes hospitalisés pour une pneumopathie aiguë communautaire, hors réanimation",grade:"best",flags:{pop:"ward"},ms:"Adultes (≥ 18 ans) hospitalisés pour une pneumopathie aiguë communautaire, hors réanimation, dans 12 centres.",
+     react:[["ines","Précis et cohérent avec la question. Notez le « hors réanimation » : vos résultats ne s'appliqueront pas forcément aux patients de réanimation. On en reparlera."]]},
+    {label:"Patients de réanimation sous ventilation mécanique uniquement",grade:"ok",flags:{pop:"icu"},ms:"Adultes de réanimation sous ventilation mécanique pour une pneumopathie aiguë communautaire.",
+     react:[["ines","Défendable, mais c'est une autre question : le Pr Marchal veut traiter les patients de son service. Et ce sont des patients très particuliers : vos résultats seront difficiles à extrapoler."]]},
+  ]);
+  record("pico_p",o);S.flags.pop=S.flags.pop||"ward";ms("pop",o.ms,o.grade);await talk(o.react);
+
+  await say("ines","L'intervention : le Pneumaxol en plus des antibiotiques. Le comparateur viendra plus tard. Maintenant le plus important : le <b>critère de jugement principal</b>. Un seul.");
+  o=await choose("Quel est votre critère de jugement principal ?",[
+    {label:"La normalisation de la CRP à J5",grade:"bad",ms:"Proportion de patients ayant une CRP normalisée à J5.",
+     react:[["ines","C'est un <b>critère intermédiaire</b>, biologique. Le patient ne vit pas sa CRP : il vit ou il meurt. Une molécule peut faire baisser la CRP sans rien changer pour le malade."]]},
+    {label:"La mortalité toutes causes à J30",grade:"best",fiche:"cjp",ms:"Mortalité toutes causes à J30.",
+     react:[["ines","Excellent. Cliniquement pertinent, et <b>objectif</b> : personne ne peut se tromper en le mesurant, même en sachant quel traitement le patient a reçu."]]},
+    {label:"« L'amélioration de l'état général » jugée par le médecin à J7",grade:"bad",ms:"Amélioration de l'état général appréciée par le médecin investigateur à J7.",
+     react:[["ines","Très <b>subjectif</b>. Un médecin convaincu que le Pneumaxol marche verra des patients « améliorés ». Terrain idéal pour un biais de mesure."]]},
+    {label:"Composite : décès, transfert en réanimation ou hospitalisation de plus de 10 jours",grade:"ok",ms:"Critère composite : décès, transfert en réanimation ou durée d'hospitalisation supérieure à 10 jours.",
+     react:[["ines","Un composite augmente le nombre d'événements. Mais ses composantes n'ont pas la même gravité, et la durée d'hospitalisation dépend aussi de l'organisation du service. Si l'effet ne porte que sur la composante la plus « molle », la conclusion sera fragile."]]},
+  ]);
+  record("pico_o",o);ms("cjp",o.ms,o.grade);await talk(o.react);
+  await fiche("pico");await fiche(o.fiche);
+  await designChapter();
+}
+
+async function designChapter(){
+  await scene("bureau",["marchal","ines"]);
+  if(!S.fails)await talk([
+    ["marchal","Bon, on ne va pas y passer dix ans. J'ai 600 dossiers dans les archives : certains patients ont eu le Pneumaxol, d'autres non. Vous comparez, vous rédigez, c'est publié avant l'été."],
+    ["ines","C'est rapide, c'est vrai. Mais demandez-vous <i>pourquoi</i> certains patients ont reçu le Pneumaxol et d'autres non."],
+  ]);
+  else await say("marchal","Bon. On recommence, et cette fois proprement.");
+  const tried=S.flags.tried||{};
+  const o=await choose("Quel plan d'étude choisissez-vous ?",[
+    {label:"Étude rétrospective sur les 600 dossiers du service",desc:"Rapide, peu coûteuse. Patients traités et non traités entre 2019 et 2025.",tag:"2 mois",kind:"retro",disabled:tried.retro,why:"Déjà tenté : rejeté."},
+    {label:"Cohorte prospective",desc:"Pendant un an, les médecins prescrivent librement et on suit tous les patients.",tag:"12 mois",kind:"cohorte",disabled:tried.cohorte,why:"Déjà tenté : rejeté."},
+    {label:"Essai contrôlé randomisé multicentrique",desc:"Le traitement est attribué par tirage au sort, dans plusieurs hôpitaux.",tag:"3 ans",kind:"ecr"},
+  ]);
+  if(o.kind!=="ecr")return designFail(o.kind);
+  S.dec.design={label:S.fails?"Observationnel rejeté, puis essai randomisé":"Essai contrôlé randomisé",grade:S.fails?"ok":"best"};addRep(S.fails?5:10);
+  ms("design","Essai contrôlé randomisé, multicentrique (12 centres), de supériorité.",S.dec.design.grade);
+  $("#ms-title").textContent="Pneumaxol chez l'adulte hospitalisé pour pneumopathie communautaire : un essai randomisé multicentrique";
+  await talk([
+    ["ines","Le schéma de référence pour montrer qu'un traitement est efficace. Si le hasard décide du traitement, les deux groupes ne différeront, en moyenne, que par le traitement reçu."],
+    ["marchal","Trois ans… Bon. Mais alors il faut que ce soit irréprochable."],
+  ]);
+  await fiche("confusion");
+  await comparatorChapter();
+}
+
+async function designFail(kind){
+  S.fails++;S.flags.tried={...(S.flags.tried||{}),[kind]:true};addRep(-10);
+  ms("design",kind==="retro"?"Étude observationnelle rétrospective monocentrique sur dossiers (2019-2025).":"Étude de cohorte prospective, prescription laissée au choix du médecin.","bad");
+  const R=runStudy({n:600,obs:true,seed:kind==="retro"?41:42}).itt;
+  ms("flow",`${R.nt+R.nc} patients : ${R.nt} traités par Pneumaxol, ${R.nc} non traités.`);
+  ms("t1",`<div class="tw"><table><thead><tr><th>Caractéristique</th><th>Pneumaxol</th><th>Sans</th></tr></thead><tbody><tr><td>Patients</td><td>${R.nt}</td><td>${R.nc}</td></tr><tr><td>Forme grave, n (%)</td><td>${R.st} (${pct(R.st/R.nt,0)})</td><td>${R.sc} (${pct(R.sc/R.nc,0)})</td></tr></tbody></table></div>`);
+  ms("res",`Mortalité à J30 : ${pct(R.rt)} sous Pneumaxol contre ${pct(R.rc)} sans. <b>RR = ${fr(R.rr)}</b> (IC 95 % ${fr(R.lo)} à ${fr(R.hi)} ; p ${pTxt(R.p)}).`+rrFig(R));
+  ms("concl","Le Pneumaxol réduit de près de moitié la mortalité des pneumopathies.");
+  $("#ms-st").textContent="Soumis";
+  await say("narr",kind==="retro"?"Six semaines plus tard, les résultats tombent.":"Un an plus tard, les résultats tombent.");
+  await say("marchal",`RR = ${fr(R.rr)} ! Mortalité réduite de ${Math.round((1-R.rr)*100)} % ! Je le savais. Soumettez !`);
+  await scene("nuit",["r2"]);
+  await say("narr","Trois semaines plus tard, 23 h 40. Un courriel de la revue.");
+  await say("r2",`Les auteurs comparent des patients qui n'avaient aucune raison d'être comparables. Leur propre tableau le montre : <b>${pct(R.st/R.nt,0)}</b> de formes graves chez les traités contre <b>${pct(R.sc/R.nc,0)}</b> chez les non-traités. Les médecins ont réservé le Pneumaxol aux moins graves, qui meurent moins de toute façon. <b>Rejet.</b>`);
+  note("t1","r2","Déséquilibre majeur sur la gravité : biais de confusion (biais d'indication).");
+  stamp("REJETÉ");
+  await scene("labo",["ines"]);
+  await talk([
+    ["ines","C'est un <b>biais de confusion</b>, plus précisément un biais d'indication. Et avec 6 000 dossiers au lieu de 600, l'intervalle de confiance aurait été plus étroit… mais autour de la même valeur fausse."],
+    ["ines","On pourrait ajuster sur la gravité. Mais on n'ajuste que sur ce qu'on a mesuré. Le tirage au sort, lui, équilibre aussi ce qu'on n'a pas mesuré."],
+  ]);
+  await fiche("confusion");
+  $("#desk").classList.remove("open");
+  const keep={pop:$("#ms-pop").innerHTML,cjp:$("#ms-cjp").innerHTML};
+  resetSheet(S.fails+1);
+  for(const k of ["pop","cjp"]){const e=$("#ms-"+k);e.className="ln";e.innerHTML=keep[k]}
+  await say("narr","Réputation −10. Retour à la planche à dessin, avec un brouillon tout neuf.");
+  return designChapter();
+}
+
+async function comparatorChapter(){
+  await scene("cpp",["ines","cpp"]);
+  await say("ines","Les patients du groupe contrôle, ils reçoivent quoi ? Les pneumopathies se traitent par antibiotiques : c'est le traitement de référence. Le Pneumaxol est un traitement <b>ajouté</b>.");
+  const ATB={label:"Antibiothérapie standard seule, sans placebo",desc:"Simple, pas de placebo à fabriquer.",tag:"0 €",grade:"ok",flags:{noPlacebo:true},ms:"Pneumaxol + antibiothérapie standard versus antibiothérapie standard seule.",
+     react:[["cpp","Avis favorable."],["ines","Éthique, oui. Mais sans placebo, tout le monde saura qui a le Pneumaxol : l'essai sera forcément en ouvert."]]};
+  const PBO={label:"Placebo identique + antibiothérapie standard",desc:"Les deux groupes reçoivent les antibiotiques ; seule la gélule diffère.",tag:"+ 60 k€",grade:"best",ms:"Pneumaxol + antibiothérapie standard versus placebo d'apparence identique + antibiothérapie standard.",
+     react:[["cpp","Avis favorable. C'est le bon schéma."],["ines","Les deux groupes reçoivent la même prise en charge, seule la gélule diffère. Et ça vous ouvre la porte du double aveugle."]]};
+  let o=await choose("Quel traitement reçoit le groupe contrôle ?",[{label:"Un placebo seul, sans antibiotique",desc:"Pour bien isoler l'effet du Pneumaxol.",refuse:true},ATB,PBO]);
+  if(o.refuse){
+    ms("comp","Pneumaxol versus placebo seul, sans antibiothérapie.","bad");
+    await talk([["cpp","Refusé. Vous priveriez des patients d'un traitement dont l'efficacité est démontrée : c'est une <b>perte de chance</b>. Aucun comité d'éthique n'autorisera cet essai."],["ines","Le placebo ne remplace jamais un traitement de référence. Il s'<b>ajoute</b> à lui."]]);
+    note("comp","cpp","Avis défavorable : perte de chance.");addRep(-5);
+    const o2=await choose("Nouvelle proposition au comité :",[ATB,PBO]);
+    o={...o2,label:"Placebo seul refusé, puis : "+o2.label.toLowerCase(),grade:"ok"};
+  }
+  record("comp",o);ms("comp",o.ms,o.grade);await talk(o.react);
+  await fiche("comparateur");
+  await randomChapter();
+}
+
+async function randomChapter(){
+  await scene("labo",["ines"]);
+  await say("ines","Deux questions distinctes, que les étudiants confondent toujours. Un : <b>comment</b> génère-t-on la séquence de tirage au sort ? Deux : comment empêche-t-on quiconque de la <b>connaître à l'avance</b> ?");
+  let o=await choose("Comment générez-vous la séquence ?",[
+    {label:"Alternance selon le jour d'admission",desc:"Jour pair : Pneumaxol ; jour impair : contrôle.",grade:"bad",flags:{predictable:true},ms:"Attribution selon la parité du jour d'admission.",
+     react:[["ines","C'est une répartition <b>systématique</b>, pas un tirage au sort : elle est entièrement prévisible."]]},
+    {label:"Pile ou face, lancé par l'investigateur au lit du patient",grade:"ok",flags:{coin:true},ms:"Tirage au sort simple (pile ou face) par l'investigateur.",
+     react:[["ines","C'est bien du hasard. Mais rien n'équilibre la gravité ni le centre, et rien n'empêche de relancer la pièce si le résultat déplaît…"]]},
+    {label:"Liste générée par ordinateur, blocs de taille variable, stratifiée sur le centre et la gravité",tag:"+ 15 k€",grade:"best",flags:{strat:true},fiche:"rando",ms:"Liste de randomisation générée par ordinateur, par blocs de taille variable, stratifiée sur le centre et la gravité (ratio 1:1).",
+     react:[["ines","Imprévisible, équilibrée dans chaque hôpital et pour chaque niveau de gravité. C'est le standard."]]},
+  ]);
+  record("gen",o);ms("gen",o.ms,o.grade);await talk(o.react);await fiche(o.fiche);
+  o=await choose("Comment l'interne de garde connaîtra-t-il le groupe d'un patient ?",[
+    {label:"Des enveloppes numérotées, rangées dans le bureau infirmier",desc:"On ouvre la suivante à chaque inclusion.",grade:"ok",flags:{envelopes:true},ms:"Enveloppes numérotées conservées dans chaque service.",
+     react:[["ines","Classique, et acceptable si elles sont opaques, scellées et ouvertes dans l'ordre. Mais une enveloppe, ça se regarde à la lumière…"]]},
+    {label:"Un serveur centralisé : le groupe n'apparaît qu'une fois l'inclusion validée",grade:"best",fiche:"ignorance",ms:"Allocation par un serveur web centralisé, révélée après inclusion définitive.",
+     react:[["ines","Impossible de savoir à l'avance, impossible de revenir en arrière. C'est la <b>clause d'ignorance</b> : elle protège du biais de sélection."]]},
+    {label:"La liste complète, affichée dans le service pour que tout le monde s'y retrouve",grade:"bad",flags:{predictable:true},ms:"Liste d'allocation affichée dans les services.",
+     react:[["ines","…Vraiment ? Avec la liste sous les yeux, un médecin saura que le prochain patient aura le contrôle. Et s'il est très grave, il « attendra » peut-être un peu avant de l'inclure."]]},
+  ]);
+  record("conc",o);ms("conc",o.ms,o.grade);await talk(o.react);await fiche(o.fiche);
+  await blindChapter();
+}
+
+async function blindChapter(){
+  await scene("bureau",["marchal","ines"]);
+  if(S.flags.noPlacebo){
+    await say("ines","Sans placebo, pas de choix : l'essai sera <b>en ouvert</b>. La mortalité reste objective, mais pendant l'essai les deux groupes risquent de ne plus être soignés de la même façon.");
+    S.flags.open=true;S.dec.blind={label:"Ouvert (imposé par l'absence de placebo)",grade:"ok"};addRep(5);ms("blind","Essai en ouvert.","ok");
+    return sampleChapter();
+  }
+  await say("marchal","Le double aveugle, c'est 60 000 € de gélules placebo. Est-ce bien utile si on mesure la mortalité ?");
+  const o=await choose("Quel niveau d'insu ?",[
+    {label:"Double aveugle : ni le patient ni l'équipe ne savent",grade:"best",fiche:"aveugle",ms:"Double aveugle (patients, investigateurs et évaluateurs).",
+     react:[["ines","Oui. Même avec un critère objectif, l'aveugle évite que les groupes soient soignés différemment pendant l'essai : examens, traitements associés, arrêts. Il <b>maintient la comparabilité</b>."]]},
+    {label:"En ouvert, et on récupère les 60 000 € du placebo",grade:"ok",flags:{open:true,noPlacebo:true},ms:"Essai en ouvert.",
+     react:[["ines","Défendable pour la mortalité, qui est objective. Mais les médecins sauront qui est dans le groupe contrôle, et certains voudront peut-être « compenser »…"]]},
+  ]);
+  record("blind",o);ms("blind",o.ms,o.grade);await talk(o.react);await fiche(o.fiche);
+  await sampleChapter();
+}
+
+async function sampleChapter(){
+  await scene("labo",["ines","marchal"]);
+  await talk([
+    ["ines","Chaque patient inclus coûte <b>600 €</b>. Pour savoir combien il en faut : le risque α (on prend 5 %), la <b>puissance</b>, et la <b>différence attendue</b>. Les données préliminaires donnent 25 % de mortalité sous antibiotiques ; la plus petite réduction qui changerait les pratiques serait d'environ 7 points."],
+    ["marchal","Mettez 15 %, ça fera moins de patients. Je suis sûr que le Pneumaxol fait au moins ça."],
+  ]);
+  const fixed=(S.flags.noPlacebo?0:60)+(S.flags.strat?15:0);
+  const card=openAtelier(`<h3>Le tableau blanc d'Inès</h3><p class="sub">Nombre de sujets nécessaires, α = 5 % bilatéral, 25 % de mortalité dans le groupe contrôle.</p>
+    <div class="calc"><div>
+      <div class="lab">Mortalité attendue sous Pneumaxol</div><div class="seg" data-k="p2"><button data-v="0.21" type="button">21 %</button><button data-v="0.18" type="button">18 %</button><button data-v="0.15" type="button">15 %</button></div>
+      <div class="lab">Puissance</div><div class="seg" data-k="pw"><button data-v="80" type="button">80 %</button><button data-v="90" type="button">90 %</button></div>
+      <p class="formula">n / groupe = (z<sub>α/2</sub> + z<sub>β</sub>)² × [p₁(1−p₁) + p₂(1−p₂)] / (p₁ − p₂)²</p>
+    </div><div id="out"></div></div>
+    <button class="btn" id="ok" type="button" disabled>Valider le calcul</button>`);
+  let p2=null,pw=null;const out=$("#out",card),ok=$("#ok",card);
+  const upd=()=>{
+    card.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",(b.parentNode.dataset.k==="p2"?p2:pw)==+b.dataset.v));
+    if(p2==null||pw==null){out.innerHTML=`<div class="lab">Patients nécessaires</div><div class="bignum">?</div><p class="sub">Choisissez une hypothèse et une puissance.</p>`;return}
+    const n=nPerGroup(.25,p2,pw),tot=Math.ceil(2*n*1.1),cost=tot*0.6,all=cost+fixed,over=all>S.budget;
+    out.innerHTML=`<div class="lab">Patients nécessaires (+ 10 % de marge)</div><div class="bignum">${tot.toLocaleString("fr-FR")}</div>
+      <p class="sub" style="margin:4px 0 8px">soit ${n.toLocaleString("fr-FR")} par groupe</p>
+      <div class="gauge"><i class="a" style="width:${Math.min(100,cost/S.budget*100)}%"></i><i class="b" style="width:${Math.min(100,fixed/S.budget*100)}%"></i></div>
+      <div class="${over?"over":"sub"}" style="font-size:13.5px">${keur(all)} sur ${keur(S.budget)}${over?" : hors budget":""}</div>`;
+    ok.disabled=over;S._ss={p2,pw,n,tot,all};
+  };
+  card.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{if(b.parentNode.dataset.k==="p2")p2=+b.dataset.v;else pw=+b.dataset.v;upd()});upd();
+  await click(ok);
+  const {p2:h,pw:w,n,tot,all}=S._ss;S.flags.N=tot;S.budget-=all;hud("budget");
+  const msTxt=`Pour mettre en évidence une baisse de mortalité de 25 % à ${Math.round(h*100)} % avec un risque α de 5 % et une puissance de ${w} %, ${n} patients par groupe étaient nécessaires ; ${tot} patients ont été prévus.`;
+  if(h===0.15){S.flags.underpowered=true;S.dec.ss={label:`Hypothèse 15 %, puissance ${w} % → ${tot} patients`,grade:"bad"};ms("ss",msTxt,"bad");
+    await say("ines","Le Pr Marchal sera content, c'est un petit essai. Mais si le vrai effet est plus modeste que 10 points, vous risquez de passer à côté. On verra.");}
+  else{S.dec.ss={label:`Hypothèse 18 %, puissance ${w} % → ${tot} patients`,grade:"best"};addRep(10);ms("ss",msTxt,"best");
+    await say("ines","Une hypothèse <b>réaliste</b> et cliniquement pertinente. C'est exactement comme ça qu'on raisonne.");}
+  await fiche("puissance");
+  await trialChapter();
+}
+
+async function trialChapter(){
+  await scene("service",[]);
+  const N=S.flags.N,R=representativeRun(N);S.res=R;
+  const evs=[
+    [3,S.flags.predictable?"Les urgentistes ont compris la logique de la séquence. Curieusement, les patients les plus graves sont souvent inclus… les jours « contrôle ».":null],
+    [7,S.flags.coin?"Un investigateur reconnaît avoir « relancé la pièce une ou deux fois » pour un patient très fragile.":null],
+    [9,S.flags.envelopes?"Une infirmière signale des enveloppes décachetées puis recollées, et une autre qu'on peut lire à travers à la lumière.":null],
+    [14,S.flags.open?"Dans le groupe contrôle, certains médecins ajoutent des corticoïdes « pour compenser ».":null],
+    [18,`${R.stops} patients du groupe Pneumaxol (${pct(R.stops/R.itt.nt,0)}) ont arrêté le traitement (nausées, aggravation), surtout parmi ceux qui allaient mal. ${R.stopsC} dans le groupe contrôle.`,1],
+    [36,"Dernier patient inclus. Gel de la base de données.",1],
+  ].filter(e=>e[1]);
+  const card=openAtelier(`<h3>L'essai est lancé</h3><p class="sub">12 hôpitaux, 36 mois d'inclusions. Objectif : ${N.toLocaleString("fr-FR")} patients. Les cases saumon signalent les incidents.</p>
+    <div class="cnt"><span class="lab">Patients inclus</span><span class="bignum" id="cnt">0</span></div>
+    <div class="months">${Array.from({length:36},()=>"<i></i>").join("")}</div><div class="evs" id="evs"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="skip" type="button">Tout afficher</button><button class="btn hidden" id="ok" type="button">Analyser les données</button></div>`);
+  const cells=card.querySelectorAll(".months i");let skip=false;
+  $("#skip",card).onclick=()=>{skip=true;$("#skip",card).remove()};
+  for(let m=1;m<=36;m++){
+    if(!skip)await sleep(75);
+    cells[m-1].classList.add("on");$("#cnt",card).textContent=Math.round(N*m/36).toLocaleString("fr-FR");
+    evs.filter(e=>e[0]===m).forEach(e=>{if(!e[2])cells[m-1].classList.add("ev");const d=document.createElement("div");d.className="ev"+(e[2]?" neu":"");d.innerHTML=`<b>Mois ${m}.</b> ${e[1]}`;$("#evs",card).appendChild(d)});
+  }
+  if($("#skip",card))$("#skip",card).remove();
+  ms("flow",`${R.itt.nt+R.itt.nc} patients randomisés : ${R.itt.nt} dans le groupe Pneumaxol, ${R.itt.nc} dans le groupe contrôle. ${R.stops} arrêts de traitement dans le groupe Pneumaxol, ${R.stopsC} dans le groupe contrôle. Aucun perdu de vue pour le critère principal.`);
+  const ok=$("#ok",card);ok.classList.remove("hidden");await click(ok);
+
+  await scene("labo",["marchal","ines"]);
+  await talk([["marchal","Les patients qui ont arrêté le Pneumaxol, on les retire de l'analyse, non ? Ils n'ont pas vraiment été traités."],["ines","C'est vous l'investigateur. Mais rappelez-vous <i>qui</i> a arrêté."]]);
+  const o=await choose("Quelle est votre analyse principale ?",[
+    {label:"Per protocole : seulement les patients qui ont pris tout leur traitement",grade:"bad",flags:{pp:true},ms:"Analyse principale per protocole, excluant les patients ayant arrêté le traitement.",react:[["ines","Hmm. C'est noté."]]},
+    {label:"En intention de traiter : tous les patients, dans leur groupe de tirage au sort",grade:"ok",fiche:"itt",ms:"Analyse principale en intention de traiter.",react:[["ines","Oui. Retirer les patients qui arrêtent casserait la comparabilité obtenue par le tirage au sort."]]},
+    {label:"Intention de traiter en principal, per protocole en analyse de sensibilité",grade:"best",fiche:"itt",flags:{both:true},ms:"Analyse principale en intention de traiter ; analyse per protocole en analyse de sensibilité. Risque relatif et IC à 95 %, test du Chi 2.",react:[["ines","La réponse complète : l'ITT est l'analyse principale d'un essai de supériorité, et le per protocole vérifie que la conclusion tient."]]},
+  ]);
+  record("analysis",o);ms("analysis",o.ms,o.grade);await talk(o.react);await fiche(o.fiche);
+  await resultsChapter();
+}
+
+async function resultsChapter(){
+  const R=S.res,m=S.flags.pp?R.pp:R.itt,sig=m.hi<1,ctrl=S.flags.noPlacebo?"Contrôle":"Placebo";S.main=m;S.sig=sig;
+  ms("t1",`<div class="tw"><table><thead><tr><th>Caractéristique</th><th>Pneumaxol</th><th>${ctrl}</th></tr></thead><tbody><tr><td>Patients randomisés</td><td>${R.itt.nt}</td><td>${R.itt.nc}</td></tr><tr><td>Forme grave, n (%)</td><td>${R.itt.st} (${pct(R.itt.st/R.itt.nt,0)})</td><td>${R.itt.sc} (${pct(R.itt.sc/R.itt.nc,0)})</td></tr></tbody></table></div>`);
+  const imb=Math.abs(R.itt.st/R.itt.nt-R.itt.sc/R.itt.nc)>0.06;
+  await say("ines",imb?"Regardez votre Tableau 1 : il y a un déséquilibre net sur la gravité. Avec un tirage au sort bien protégé, un écart pareil serait surprenant… Les relecteurs vont le voir.":"Regardez votre Tableau 1 : les groupes sont bien équilibrés sur la gravité. Le tirage au sort a fait son travail.");
+  ms("res",`Analyse ${S.flags.pp?"per protocole":"en intention de traiter"} : mortalité à J30 de ${m.dt}/${m.nt} (${pct(m.rt)}) sous Pneumaxol contre ${m.dc}/${m.nc} (${pct(m.rc)}) dans le groupe ${ctrl.toLowerCase()}. <b>RR = ${fr(m.rr)}</b> (IC 95 % ${fr(m.lo)} à ${fr(m.hi)} ; p ${pTxt(m.p)}).${S.flags.both?` Analyse de sensibilité per protocole : RR = ${fr(R.pp.rr)} (IC 95 % ${fr(R.pp.lo)} à ${fr(R.pp.hi)}).`:""}`+rrFig(m));
+  if(S.flags.both)await say("ines",`Votre analyse per protocole donne RR = ${fr(R.pp.rr)}, un effet plus fort qu'en ITT : en excluant les patients qui ont arrêté, on a surtout retiré du groupe Pneumaxol ceux qui s'aggravaient. C'est pour ça qu'elle n'est pas l'analyse principale.`);
+  await say("ines",sig?"L'intervalle de confiance exclut 1. Reste à écrire la conclusion du résumé.":"L'intervalle de confiance contient 1. Réfléchissez bien à votre conclusion.");
+  const rrr=Math.round((1-m.rr)*100),up=Math.round((1-m.lo)*100);
+  const o=await choose("Quelle conclusion écrivez-vous ?",sig?[
+    {label:"Ajouté aux antibiotiques, le Pneumaxol réduit la mortalité à J30 des adultes hospitalisés pour une pneumopathie communautaire",grade:"best",fiche:"ic",react:[["ines",`Juste, et prudent : vous restez dans votre population. Réduction relative estimée : ${rrr} %, et l'IC exclut 1.`]]},
+    {label:"Le Pneumaxol réduit la mortalité de toutes les pneumopathies, y compris celles traitées en ville",grade:"bad",fiche:"extrapolation",react:[["ines","Vous n'avez inclus que des patients hospitalisés. Rien ne dit que ça s'applique en ville : c'est une question de <b>validité externe</b>."]]},
+    {label:"Le Pneumaxol est efficace et sans danger",grade:"bad",fiche:"ic",react:[["ines","Efficace, oui. « Sans danger », votre essai n'a pas été construit pour ça : les effets indésirables rares demandent bien plus de patients et un suivi plus long."]]},
+  ]:[
+    {label:"Le Pneumaxol n'a aucun effet sur la mortalité",grade:"bad",fiche:"ic",react:[["ines",`Non ! Votre IC va de ${fr(m.lo)} à ${fr(m.hi)} : il est compatible avec une réduction de mortalité allant jusqu'à ${up} %. « Non significatif » ne veut pas dire « pas d'effet ».`]]},
+    {label:"On ne peut pas conclure : l'IC contient 1 mais reste compatible avec un bénéfice cliniquement important",grade:"best",fiche:"ic",react:[["ines",`Exactement. L'IC va jusqu'à une réduction de ${up} % : votre essai manque probablement de puissance.`]]},
+    {label:"Il y a une tendance favorable : on peut recommander le Pneumaxol",grade:"bad",fiche:"ic",react:[["ines","Une « tendance » non significative ne permet pas de conclure à une efficacité, encore moins de recommander."]]},
+  ]);
+  record("concl",o);ms("concl",o.label+".",o.grade);await talk(o.react);await fiche(o.fiche);
+  $("#ms-st").textContent="Soumis";
+  await reviewChapter();
+}
+
+function reviewerQuestions(){
+  const m=S.main;
+  const conc=S.flags.envelopes?"assurée par des enveloppes numérotées":S.flags.predictable?"fondée sur une séquence connue des investigateurs":"assurée par un serveur centralisé";
+  return [
+    {who:"r1",key:"conc",intro:`Vous indiquez que l'allocation était ${conc}. Pour les lecteurs, rappelez ce qu'est la clause d'ignorance.`,stem:"Concernant la clause d'ignorance (allocation concealment) :",
+     opts:[["elle empêche de connaître le groupe du prochain patient avant son inclusion",1,"C'est sa définition."],["elle est synonyme de double aveugle",0,"Non : l'ignorance porte sur l'allocation avant l'inclusion ; l'aveugle porte sur le traitement reçu après."],["elle protège d'un biais de sélection à l'inclusion",1,"Oui : si l'on sait, on choisit qui entre dans quel groupe."],["elle n'a d'intérêt que dans un essai en ouvert",0,"Non : elle est nécessaire dans tout essai randomisé, même en double aveugle."],["un système centralisé de randomisation permet de la respecter",1,"Oui, c'est la méthode de référence."]]},
+    {who:"r2",key:"res",intro:`Votre résultat principal : RR = ${fr(m.rr)} (IC 95 % ${fr(m.lo)} à ${fr(m.hi)} ; p ${pTxt(m.p)}).`,stem:"Quelle(s) affirmation(s) est (sont) exacte(s) ?",
+     opts:S.sig?[["la mortalité à J30 est significativement plus faible sous Pneumaxol",1,"L'IC exclut 1 et p < 0,05."],["l'IC à 95 % exclut 1, ce qui est cohérent avec p < 0,05",1,"Les deux disent la même chose pour un test bilatéral à 5 %."],[`il y a 95 % de chances que le vrai RR soit exactement ${fr(m.rr)}`,0,"Non : l'IC donne une plage de valeurs compatibles, pas la probabilité d'une valeur exacte."],[`la réduction relative du risque estimée est d'environ ${Math.round((1-m.rr)*100)} %`,1,"RRR = 1 − RR."],["ce résultat démontre l'efficacité du Pneumaxol en médecine de ville",0,"Extrapolation : seuls des patients hospitalisés ont été inclus."]]
+       :[["le Pneumaxol n'a pas d'effet sur la mortalité",0,"Absence de preuve n'est pas preuve d'absence."],["l'IC contient 1 : on ne peut pas conclure à une différence",1,"C'est la lecture correcte."],["l'IC est compatible avec une réduction de mortalité cliniquement importante",1,`Sa borne basse correspond à une réduction de ${Math.round((1-m.lo)*100)} %.`],["un manque de puissance peut expliquer ce résultat",1,"L'hypothèse du calcul d'effectif était trop optimiste."],["on peut conclure à l'équivalence des deux traitements",0,"L'équivalence se démontre avec un essai construit pour cela, avec une marge prédéfinie."]]},
+    {who:"r2",key:"analysis",intro:`Votre analyse principale est ${S.flags.pp?"<b>per protocole</b>. Je suis très surpris.":"en intention de traiter. Justifiez ce choix."}`,stem:"Concernant l'analyse en intention de traiter (ITT) :",
+     opts:[["chaque patient est analysé dans le groupe où il a été randomisé, quel que soit le traitement reçu",1,"C'est la définition."],["elle maintient la comparabilité obtenue par la randomisation",1,"C'est son intérêt principal."],["l'analyse per protocole est l'analyse principale recommandée dans un essai de supériorité",0,"Non : c'est l'ITT. Le per protocole sert d'analyse de sensibilité (il compte davantage en non-infériorité)."],["exclure les patients qui ont arrêté le traitement peut favoriser artificiellement le Pneumaxol si ce sont les plus graves qui arrêtent",1,`C'est ce qui s'est passé ici : RR per protocole ${fr(S.res.pp.rr)} contre ${fr(S.res.itt.rr)} en ITT.`],["dans un essai de supériorité, l'ITT tend à être conservatrice",1,"Elle a plutôt tendance à diluer l'effet, donc à rendre la démonstration plus difficile."]]},
+    {who:"r3",key:"pop",fiche:"extrapolation",intro:`Vos patients sont ${S.flags.pop==="icu"?"des patients de réanimation sous ventilation":"des adultes hospitalisés hors réanimation"}, dans 12 hôpitaux. Que peut-on en tirer pour la pratique ?`,stem:"Quelle(s) affirmation(s) est (sont) exacte(s) ?",
+     opts:[["la validité externe dépend notamment des critères d'inclusion et du contexte de soins",1,"Oui."],[S.flags.pop==="icu"?"les résultats s'appliquent directement aux patients hospitalisés hors réanimation":"les résultats s'appliquent directement aux patients de réanimation",0,"Non : ils n'ont pas été inclus."],["la mortalité toutes causes est un critère objectif, peu sensible à l'absence d'aveugle",1,"Oui : c'est le plus objectif des critères."],["la randomisation améliore la validité externe de l'essai",0,"Non : elle sert la validité interne (la comparabilité)."],["le caractère multicentrique favorise l'extrapolation des résultats",1,"Oui : plus de diversité de patients et de pratiques."]]},
+  ];
+}
+async function reviewChapter(){
+  await scene("nuit",["r1","r2","r3"]);
+  await say("narr","Six semaines plus tard, 23 h 40. Trois rapports de relecture arrivent en même temps. Chaque question suit le format des QRM de l'EDN.");
+  const Q=reviewerQuestions();
+  for(let i=0;i<Q.length;i++){
+    const q=Q[i],w=WHO[q.who];speaker(q.who);
+    const card=openAtelier(`<div class="letter"><div class="hd">${avHTML(q.who)}<div><b style="color:var(--ink)">${w.name}</b> — ${w.role}<br>Manuscrit TGMJ-2026-0412 / commentaire ${i+1} sur ${Q.length}</div></div>
+      <p class="q">${q.intro}</p><b>${q.stem}</b>${q.opts.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex hidden">${o[2]}</span></span></label>`).join("")}
+      <button class="btn" id="ok" type="button">Répondre au relecteur</button><div class="score" id="sc"></div></div>`);
+    const ok=$("#ok",card);await click(ok);
+    let errs=0;card.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.opts[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko");l.querySelector(".ex").classList.remove("hidden")});
+    const pts=[1,.5,.2][errs]||0;S.revPts+=pts;addRep(pts*10);
+    note(q.key,q.who,errs?`Réponse de l'auteur incomplète (${errs} discordance${errs>1?"s":""}).`:"Réponse de l'auteur satisfaisante.");
+    $("#sc",card).textContent=`${errs} discordance${errs>1?"s":""} → ${fr(pts,1)} point au barème EDN / réputation +${Math.round(pts*10)}`;
+    ok.textContent=i<Q.length-1?"Relecteur suivant":"Attendre la décision";
+    await click(ok);
+    await fiche(q.fiche);
+  }
+  await verdict();
+}
+
+async function verdict(){
+  const ids=["pico_p","pico_o","design","comp","gen","conc","blind","ss","analysis","concl"];
+  const dp=ids.reduce((a,k)=>a+(S.dec[k]?PTS[S.dec[k].grade]:0),0);
+  const score=(dp+S.revPts*10)/(ids.length*10+40);
+  const fatal=S.flags.predictable||S.flags.pp;
+  const tier=fatal?(score>=.55?1:0):score>=.8?2:score>=.55?1:0;
+  const J=[["Revue régionale de pneumologie","Facteur d'impact 0,9"],["Journal international de médecine respiratoire","Facteur d'impact 7"],["The Grand Medical Journal","Facteur d'impact 98"]][tier];
+  await scene("revue",["marchal","ines"]);
+  $("#ms-j").textContent=J[0];$("#ms-st").textContent=J[1];stamp("ACCEPTÉ",true);
+  $("#sheet").classList.add("graded");
+  if(fatal)await say("narr",S.flags.predictable?"Le Relecteur 2 a insisté : la séquence d'allocation était prévisible, la comparabilité des groupes n'est pas garantie. Pas de grande revue.":"Le Relecteur 2 a insisté : une analyse principale per protocole dans un essai de supériorité surestime probablement le bénéfice. Pas de grande revue.");
+  await say("marchal",tier===2?"The Grand Medical Journal ! L'an prochain, vous êtes chef de clinique.":tier===1?"Une bonne revue internationale. Honnête. La prochaine fois, on vise plus haut.":"Une revue régionale… Il y a du travail. Mais on apprend plus de ses erreurs que de ses succès.");
+  await say("ines","Votre manuscrit est corrigé à droite : chaque décision porte maintenant sa pastille dans la marge. Le bilan détaillé suit.");
+  const rows=[["Population","pico_p","Adultes hospitalisés, hors réanimation"],["Critère principal","pico_o","Mortalité toutes causes à J30"],["Plan","design","Essai contrôlé randomisé"],["Comparateur","comp","Placebo + antibiothérapie standard"],["Séquence","gen","Ordinateur, blocs variables, stratifiée"],["Clause d'ignorance","conc","Randomisation centralisée"],["Insu","blind","Double aveugle"],["Nombre de sujets","ss","Hypothèse réaliste (18 %), puissance 80 %"],["Analyse","analysis","ITT principale, PP en sensibilité"],["Conclusion","concl","Prudente, limitée à la population étudiée"]];
+  const lab={best:"Excellent",ok:"Acceptable",bad:"Erreur"};
+  const card=openAtelier(`<h3>${J[0]}</h3><p class="sub">${J[1]} / score ${Math.round(score*100)} % / relecteurs ${fr(S.revPts,1)} sur 4 points EDN / ${S.fiches.size} sur 11 fiches réflexes</p>
+    <div class="tw"><table class="dec"><thead><tr><th>Étape</th><th>Votre choix</th><th>Le choix idéal</th><th></th></tr></thead><tbody>${rows.map(([t,k,b])=>{const d=S.dec[k];return `<tr><td><b>${t}</b></td><td>${d?d.label:"–"}</td><td>${b}</td><td>${d?`<span class="pill ${d.grade}">${lab[d.grade]}</span>`:""}</td></tr>`}).join("")}</tbody></table></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn" href="investigateur-difficile.html">Passer en Mode Sans Filet (TX-417) →</a>
+      <button class="btn ghost" id="again" type="button">Rejouer l'épisode</button>
+      <a class="btn ghost" href="index.html">Hub Mode LCA</a>
+    </div>`);
+  $("#again",card).onclick=()=>{newGame();mission1()};
+}
+
+/* démarrage */
+newGame();introScreen(0);
+window.__inv={get S(){return S},runStudy,representativeRun};
+}
+</script>
+</body>
+</html>

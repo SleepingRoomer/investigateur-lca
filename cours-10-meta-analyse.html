@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 10 : la revue systématique et la méta-analyse</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 10 : la revue systématique et la méta-analyse<small>Forest plot, poids, hétérogénéité, biais de publication, niveau de preuve</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 à 9 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   la méta-analyse : une moyenne pondérée par la précision, qui gagne en puissance mais hérite des biais des études et de ceux de leur publication */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w:o.align==="center"?x-w/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,align:"left",color:col});ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent : animer des propriétés indépendantes sur des objets séparés */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+
+/* ---------------------------------------------------------------- les données : de vrais effectifs, recalculés comme le ferait une méta-analyse */
+const f2=x=>fr(x,2);
+/* [nom, événements traités, effectif traité, événements contrôle, effectif contrôle] */
+const D1=[["A",12,150,18,150],["B",30,400,41,400],["C",8,80,9,80],["D",45,1000,66,1000],["E",5,60,11,60],["F",20,300,24,300]];
+const D2=[["G",10,200,35,200],["H",60,500,48,500],["I",14,250,40,250],["J",70,700,62,700],["K",9,120,10,120]];
+function meta(st){
+  const r=st.map(([n,a,n1,c,n0])=>{const y=Math.log((a/n1)/(c/n0)),v=1/a-1/n1+1/c-1/n0,se=Math.sqrt(v);return {name:n,a,n1,c,n0,y,v,se,rr:Math.exp(y),lo:Math.exp(y-1.96*se),hi:Math.exp(y+1.96*se),w:1/v}});
+  const W=r.reduce((s,x)=>s+x.w,0),Y=r.reduce((s,x)=>s+x.w*x.y,0)/W,SE=1/Math.sqrt(W);
+  const Q=r.reduce((s,x)=>s+x.w*(x.y-Y)**2,0),df=r.length-1,I2=Math.max(0,(Q-df)/Q),W2=r.reduce((s,x)=>s+x.w*x.w,0),tau2=Math.max(0,(Q-df)/(W-W2/W));
+  const wr=r.map(x=>1/(x.v+tau2)),WR=wr.reduce((a,b)=>a+b,0),YR=r.reduce((s,x,i)=>s+wr[i]*x.y,0)/WR,SER=1/Math.sqrt(WR);
+  r.forEach((x,i)=>{x.wf=100*x.w/W;x.wr=100*wr[i]/WR});
+  return {r,W,Q,df,I2,tau2,fix:{mid:Math.exp(Y),lo:Math.exp(Y-1.96*SE),hi:Math.exp(Y+1.96*SE)},ran:{mid:Math.exp(YR),lo:Math.exp(YR-1.96*SER),hi:Math.exp(YR+1.96*SER)}}}
+const M1=meta(D1),M2=meta(D2),MLOW=meta(D1.filter(s=>"BDF".includes(s[0]))),MHI=meta(D2.filter(s=>"GI".includes(s[0]))),MLO=meta(D2.filter(s=>"HJK".includes(s[0])));
+const ROB={A:"high",B:"low",C:"unc",D:"low",E:"high",F:"low"};
+const sig=x=>x.hi<1||x.lo>1;
+
+/* ---------------------------------------------------------------- le forest plot (échelle logarithmique) */
+const XMIN=0.1,XMAX=5;
+function geoF(){const sm=small(),L=sm?14:30,R=W-(sm?14:30),base=H-(sm?44:50),top=sm?46:58;return {sm,L,R,base,top,px:v=>L+(Math.log(Math.max(XMIN,Math.min(XMAX,v)))-Math.log(XMIN))/(Math.log(XMAX)-Math.log(XMIN))*(R-L)}}
+function axisF(g){ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  [0.1,0.2,0.5,1,2,5].forEach(t=>{const x=g.px(t);line(x,g.base,x,g.base+4);text(fr(t,t<1?1:0),x,g.base+17,{size:11,color:C.mute,align:"center"})});
+  text(g.sm?"Risque relatif (échelle log)":"Risque relatif de thrombose, traité / contrôle (échelle logarithmique)",(g.L+g.R)/2,g.base+33,{size:11,color:C.mute,align:"center"});
+  text("← le traitement protège",g.L,g.top-30,{size:11,color:C.sky,weight:600});
+  text("le traitement nuit →",g.R,g.top-30,{size:11,color:C.salmon,weight:600,align:"right"});
+  dashed(g.px(1),g.top-14,g.px(1),g.base,C.yellow);text("1",g.px(1),g.top-18,{align:"center",size:12,color:C.yellow,weight:700})}
+function diamond(g,x0,xm,x1,y,h,col){ctx.beginPath();ctx.moveTo(g.px(x0),y);ctx.lineTo(g.px(xm),y-h);ctx.lineTo(g.px(x1),y);ctx.lineTo(g.px(xm),y+h);ctx.closePath();ctx.fillStyle=col;ctx.fill()}
+const ROBC={low:"#7dd3a0",unc:C.yellow,high:C.red};
+/* items : lignes d'étude {name,rr,lo,hi,w,a,col,rob} ou losanges {d:true,lab,mid,lo,hi,a,col} */
+function sceneForest(items,o={}){const g=geoF();if(o.head)g.top+=o.sub?(g.sm?30:36):(g.sm?14:18);axisF(g);
+  const n=items.length,gy=Math.min(g.sm?38:50,(g.base-g.top-6)/Math.max(1,n));
+  items.forEach((it,i)=>{const a=it.a??1;if(a<=0)return;const y=g.top+6+i*gy+gy*.66,col=it.col||C.light;ctx.save();ctx.globalAlpha*=a;
+    if(it.d){diamond(g,it.lo,it.mid,it.hi,y,g.sm?7:9,col);text(`${it.lab} : ${f2(it.mid)} (${f2(it.lo)} ; ${f2(it.hi)})`,g.L,y-12,{size:g.sm?11:12,color:col,weight:700})}
+    else{ctx.strokeStyle=col;ctx.lineWidth=i===o.act?3:2;line(g.px(it.lo),y,g.px(it.hi),y);
+      const s=o.uniform||it.w==null?8:Math.max(4,Math.min(g.sm?20:28,(g.sm?20:28)*Math.sqrt(it.w/40)));ctx.fillStyle=col;ctx.fillRect(g.px(it.rr)-s/2,y-s/2,s,s);
+      text(`${g.sm?"":"Essai "}${it.name} : ${f2(it.rr)} (${f2(it.lo)} ; ${f2(it.hi)})`,g.L,y-10,{size:g.sm?11:12,color:col,weight:i===o.act?700:600});
+      if(o.weights&&it.w!=null)text(`poids ${fr(it.w,1)} %`,g.R,y-10,{size:g.sm?11:12,color:C.mute,weight:600,align:"right"});
+      if(o.rob&&it.rob){dot(g.R-6,y,6,ROBC[it.rob]);text(it.rob==="low"?"faible":it.rob==="high"?"élevé":"incertain",g.R-16,y+4,{size:11,color:ROBC[it.rob],weight:700,align:"right"})}}
+    ctx.restore()});
+  if(o.head)text(o.head,g.L,g.sm?16:20,{size:g.sm?12:13,weight:700,color:o.headCol||C.ink});
+  if(o.sub)text(o.sub,g.L,g.sm?30:36,{size:11,weight:600,color:C.mute})}
+const rowsOf=(M,o={})=>M.r.map(x=>({name:x.name,rr:x.rr,lo:x.lo,hi:x.hi,w:x.wf,col:o.col?o.col(x):C.light,rob:ROB[x.name]}));
+
+/* scène : le diagramme de flux de la recherche */
+const FL=[0,1,2,3,4].map(()=>({a:0}));
+const FLB=[["1 240 références identifiées","bases (MEDLINE, EMBASE, CENTRAL), registres, congrès"],["1 175 exclues sur titre et résumé","hors sujet, pas un essai randomisé…"],["65 articles lus en entier",""],["59 exclus, raison notée pour chacun","mauvais comparateur, critère différent…"],["6 essais randomisés inclus","A, B, C, D, E et F"]];
+function sceneFlow(){const sm=small(),cx=sm?W*.5:W*.38,bw=Math.min(sm?W-30:W*.5,340),bh=sm?40:48,ys=[.13,.30,.47,.64,.83].map(k=>H*k);
+  const box=(x,y,w,i,col)=>{if(FL[i].a<=0)return;ctx.save();ctx.globalAlpha*=FL[i].a;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.strokeRect(x-w/2,y-bh/2,w,bh);
+    const fit=(t,s0,wt)=>{ctx.font=`${wt} ${s0}px ${FONT}`;const tw=ctx.measureText(t).width;return tw>w-14?s0*(w-14)/tw:s0};
+    text(FLB[i][0],x,y+(FLB[i][1]?-3:5),{size:fit(FLB[i][0],sm?12:13,700),weight:700,color:col,align:"center"});if(FLB[i][1])text(FLB[i][1],x,y+13,{size:fit(FLB[i][1],sm?10:11,500),color:C.mute,align:"center"});ctx.restore()};
+  if(sm){[0,1,2,3,4].forEach(i=>box(cx,ys[i],bw,i,i===4?C.sky:i%2?C.salmon:C.ink))}
+  else{const ex=W*.80,ew=Math.min(W*.34,280);
+    [[0,2],[2,4]].forEach(([a,b])=>{if(FL[b].a>0){ctx.save();ctx.globalAlpha*=FL[b].a;ctx.strokeStyle=C.dim;line(cx,ys[a]+bh/2,cx,ys[b]-bh/2);ctx.restore()}});
+    [1,3].forEach(i=>{if(FL[i].a>0){ctx.save();ctx.globalAlpha*=FL[i].a;ctx.strokeStyle=C.dim;line(cx,ys[i],ex-ew/2,ys[i]);ctx.restore()}});
+    box(cx,ys[0],bw,0,C.ink);box(ex,ys[1],ew,1,C.salmon);box(cx,ys[2],bw,2,C.ink);box(ex,ys[3],ew,3,C.salmon);box(cx,ys[4],bw,4,C.sky)}}
+
+/* scène : le calcul, ligne par ligne */
+const MLINES=["Essai D : RR = 4,5 % / 6,6 % = 0,68    ln RR = − 0,38","variance du ln RR = 1/45 − 1/1 000 + 1/66 − 1/1 000 = 0,035","poids = 1 / 0,035 = 28,3    soit 28,3 / 75,6 = 37 %","ln RR combiné = Σ (poids × ln RR) / Σ poids = − 0,34    RR = 0,71","IC 95 % = exp( − 0,34 ± 1,96 / √75,6 ) = 0,57 à 0,89","4 fois plus de patients : Σ poids = 302,4    IC = 0,64 à 0,80"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const sm=small(),n=MLINES.length,lh=Math.min(sm?40:64,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(24,W/30);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===4?C.sky:C.ink});ctx.restore()})}
+
+/* scène : le funnel plot (effet en abscisse, erreur standard en ordonnée, inversée) */
+const FT=-0.07,FSE=[0.12,0.15,0.18,0.21,0.24,0.27,0.30,0.33,0.36,0.39,0.42,0.45,0.48,0.51,0.54,0.57,0.60,0.63,0.66,0.70],FZ=[0.3,-0.6,0.9,-0.2,-1.1,0.5,1.3,-0.8,0.1,-1.5,1.0,-0.4,1.6,-1.2,0.7,-0.9,1.4,-1.7,0.2,1.1];
+/* une petite étude n'est publiée que si son résultat est favorable */
+const FUN=FSE.map((s,i)=>{const y=FT+FZ[i]*s;return {se:s,y,pub:s<0.2||y<-0.1}});
+function poolF(a){const W=a.reduce((s,x)=>s+1/x.se**2,0),Y=a.reduce((s,x)=>s+x.y/x.se**2,0)/W,SE=1/Math.sqrt(W);return {mid:Math.exp(Y),lo:Math.exp(Y-1.96*SE),hi:Math.exp(Y+1.96*SE),n:a.length}}
+const FPUB=poolF(FUN.filter(f=>f.pub)),FALL=poolF(FUN);
+const FN={h:0,m:FPUB.mid,sym:0};
+function sceneFunnel(){const sm=small(),L=sm?40:64,R=W-(sm?16:36),top=sm?50:64,base=H-(sm?44:50),lx0=Math.log(0.25),lx1=Math.log(4),SEM=0.75;
+  const px=v=>L+(Math.log(v)-lx0)/(lx1-lx0)*(R-L),py=s=>top+s/SEM*(base-top);
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,base,R,base);line(L,top,L,base);
+  [0.25,0.5,1,2,4].forEach(t=>{const x=px(t);line(x,base,x,base+4);text(fr(t,t<1?2:0),x,base+17,{size:11,color:C.mute,align:"center"})});
+  [0,0.25,0.5,0.75].forEach(s=>{const y=py(s);line(L-4,y,L,y);text(fr(s,2),L-7,y+4,{size:11,color:C.mute,align:"right"})});
+  text("Risque relatif (échelle log)",(L+R)/2,base+33,{size:11,color:C.mute,align:"center"});
+  ctx.save();ctx.translate(sm?12:18,(top+base)/2);ctx.rotate(-Math.PI/2);text("← précision   erreur standard",0,0,{size:11,color:C.mute,align:"center"});ctx.restore();
+  dashed(px(1),top,px(1),base,C.dim,1);
+  const m=FN.m,ex=Math.exp(1.96*SEM);ctx.save();ctx.strokeStyle=C.yellow;ctx.globalAlpha*=.8;ctx.setLineDash([5,4]);ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(px(m/ex),py(SEM));ctx.lineTo(px(m),py(0));ctx.lineTo(px(Math.min(4,m*ex)),py(Math.min(SEM,Math.log(4/m)/1.96)));ctx.stroke();ctx.restore();
+  dashed(px(m),top,px(m),base,C.yellow,1.5);
+  FUN.forEach(f=>{const x=px(Math.exp(f.y)),y=py(f.se);if(f.pub)dot(x,y,sm?4.5:5.5,C.sky);else if(FN.h>0){ctx.save();ctx.globalAlpha*=FN.h;ctx.strokeStyle=C.salmon;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,sm?4.5:5.5,0,7);ctx.stroke();ctx.restore()}});
+  const P=FN.h>.5?FALL:FPUB;
+  texts([[FN.h>.5?`${P.n} essais réalisés : `:`${P.n} essais publiés : `,FN.h>.5?C.salmon:C.sky],[`RR ${f2(P.mid)} (${f2(P.lo)} ; ${f2(P.hi)})`,C.yellow]],L,sm?18:24,{size:sm?12:14});
+  text(FN.h>.5?"cercles vides : essais retrouvés dans les registres et les congrès":"points pleins : essais publiés",L,sm?34:42,{size:11,color:C.mute,weight:600})}
+
+/* scène : les niveaux de preuve (classification de la HAS) */
+const NV=[["Niveau 1","Grade A","essais randomisés de forte puissance, méta-analyses d'essais randomisés"],["Niveau 2","Grade B","essais randomisés de faible puissance, cohortes"],["Niveau 3","Grade C","études cas-témoins"],["Niveau 4","Grade C","biais importants, rétrospectives, séries de cas"]];
+const LV={hl:0};
+function sceneLevels(){const sm=small(),L=sm?14:40,R=W-(sm?14:40),h=Math.min(sm?52:70,(H-60)/4),y0=(H-h*4)/2;
+  NV.forEach(([n,gr,ex],i)=>{const y=y0+i*h,w=(R-L)*(1-i*.12),x=L+((R-L)-w)/2,on=Math.round(LV.hl)===i;ctx.fillStyle=on?"rgba(127,176,255,.22)":"rgba(147,160,187,.08)";ctx.fillRect(x,y+3,w,h-6);
+    text(n,x+10,y+h/2-2,{size:sm?13:15,weight:700,color:on?C.sky:C.ink});text(gr,x+w-10,y+h/2-2,{size:sm?11:13,weight:700,color:on?C.sky:C.mute,align:"right"});
+    let size=sm?10:12;ctx.font=`500 ${size}px ${FONT}`;const tw=ctx.measureText(ex).width;if(tw>w-20)size*=(w-20)/tw;text(ex,x+10,y+h/2+15,{size,color:C.mute})})}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+
+const QRM=[
+ {stem:"Concernant la revue systématique qui précède une méta-analyse :",
+  o:[["son protocole doit être enregistré avant le début de la revue, par exemple dans PROSPERO",1,"Comme pour toute étude, le protocole est établi et enregistré a priori."],
+     ["une recherche dans MEDLINE seule est suffisante si l'équation de recherche est sensible",0,"Au minimum MEDLINE, EMBASE et la Cochrane Library (CENTRAL), plus la littérature grise."],
+     ["elle doit rechercher la littérature grise, notamment dans les registres d'essais et les résumés de congrès",1,"C'est là que se cachent les études non publiées."],
+     ["la sélection des études et l'extraction des données sont faites en double, de façon indépendante",1,"Ce sont des étapes subjectives : le double travail améliore leur reproductibilité."],
+     ["l'évaluation du risque de biais des études incluses est inutile quand ce sont des essais randomisés",0,"Elle est indispensable : un essai randomisé peut être mal mené. Outil recommandé : le risque de biais de la Cochrane."]]},
+ {stem:"Une méta-analyse de 6 essais randomisés trouve un RR combiné de 0,71 (IC 95 % : 0,57 ; 0,89). Test d'hétérogénéité : p = 0,92, I² = 0 %.",
+  o:[["le losange représente le résultat combiné des 6 essais",1,"Son centre est le RR combiné, sa largeur l'IC à 95 %."],
+     ["la taille de chaque carré reflète le poids de l'essai dans la méta-analyse",1,"Poids = inverse de la variance de l'effet, dans le modèle le plus simple."],
+     ["l'essai qui pèse le plus est celui qui montre l'effet le plus fort",0,"C'est le plus précis : beaucoup de patients et beaucoup d'événements."],
+     ["le p de 0,92 montre que le traitement n'est pas efficace",0,"C'est le p du test d'hétérogénéité, pas celui de l'effet global. Ne pas les confondre."],
+     ["la méta-analyse met en évidence une réduction significative du risque",1,"L'IC du RR combiné ne contient pas 1."]]},
+ {stem:"Concernant l'hétérogénéité dans une méta-analyse :",
+  o:[["I² représente la part de la variation entre les études due à l'hétérogénéité plutôt qu'au hasard",1,"De 0 à 100 % : plus il est élevé, plus l'hétérogénéité est importante."],
+     ["des intervalles de confiance totalement disjoints sur le forest plot font suspecter une hétérogénéité",1,"C'est le premier coup d'œil, avant les indices statistiques."],
+     ["elle peut venir de différences de population, de dose ou de méthodologie entre les études",1,"D'où l'intérêt d'en chercher les causes."],
+     ["un modèle à effet aléatoire fait disparaître l'hétérogénéité",0,"Il en tient compte en élargissant l'IC, il ne l'explique pas et ne la supprime pas."],
+     ["un test d'hétérogénéité significatif signifie que le traitement est efficace",0,"Il dit que les effets varient entre les études, rien de plus."]]},
+ {stem:"Concernant les limites et le niveau de preuve des méta-analyses :",
+  o:[["les études aux résultats significatifs sont plus souvent publiées que les autres",1,"C'est le biais de publication."],
+     ["un funnel plot asymétrique peut traduire un biais de publication",1,"Il manque alors les petites études défavorables ou nulles."],
+     ["une méta-analyse d'essais randomisés de bonne qualité apporte un niveau de preuve 1",1,"Dans la classification de la HAS."],
+     ["la méta-analyse corrige les biais des études qu'elle inclut",0,"Elle les hérite : le losange n'est jamais meilleur que les études."],
+     ["on peut combiner sans distinction essais randomisés et études observationnelles dans une même méta-analyse",0,"Il faut des méta-analyses séparées, ou au minimum une analyse en sous-groupes par type d'étude."]]},
+];
+
+const MX=[
+ "<b>Un essai, un RR.</b> On recalcule le résultat de chaque essai avec la même mesure d'association, ici le RR. On travaille sur son logarithme, qui rend l'échelle symétrique autour de 1 (ln 1 = 0).",
+ "<b>Sa variance.</b> Elle dépend surtout du nombre d'<b>événements</b> : 1/45 et 1/66 pèsent bien plus que 1/1 000. Peu d'événements, grande variance.",
+ "<b>Le poids.</b> L'inverse de la variance : l'essai le plus précis pèse le plus. D, 2 000 patients et 111 thromboses, fait à lui seul 37 % du résultat.",
+ "<b>La moyenne pondérée.</b> On additionne les ln RR multipliés par leurs poids, et on divise par la somme des poids. Retour à l'échelle du RR : 0,71.",
+ "<b>L'IC du losange.</b> Son erreur standard est 1 / √(somme des poids). Les poids s'additionnent : l'IC combiné est plus étroit que celui de chaque essai.",
+];
+
+/* l'axe log et les données sont partagés ; chaque étape règle ses propres objets */
+const R1=rowsOf(M1).map(x=>({...x,a:0}));
+const DIA1={d:true,lab:"Méta-analyse, RR combiné",mid:M1.fix.mid,lo:M1.fix.lo,hi:M1.fix.hi,col:C.yellow,a:0};
+const FP={n:0};
+const RECALL=[{name:"X",rr:0.8,lo:0.62,hi:1.03,w:null,col:C.light}];
+const HT={set:1,sub:false};
+const MOD={k:0},QL={k:0};
+const lerpLog=(a,b,k)=>Math.exp(Math.log(a)+(Math.log(b)-Math.log(a))*k);
+function itemsHet(){
+  if(HT.sub){const r=rowsOf(M2,{col:x=>"GI".includes(x.name)?C.sky:C.light}),by=n=>r.find(x=>x.name===n);
+    return [by("G"),by("I"),{d:true,lab:"Forte dose",...MHI.fix,col:C.sky},by("H"),by("J"),by("K"),{d:true,lab:"Faible dose",...MLO.fix,col:C.light}]}
+  const M=HT.set===1?M1:M2;return [...rowsOf(M),{d:true,lab:"RR combiné",...M.fix,col:C.yellow}]}
+function itemsMod(){const k=MOD.k;
+  return [...M2.r.map(x=>({name:x.name,rr:x.rr,lo:x.lo,hi:x.hi,w:x.wf+(x.wr-x.wf)*k,col:C.light})),
+    {d:true,lab:k>.5?"Effet aléatoire":"Effet fixe",mid:lerpLog(M2.fix.mid,M2.ran.mid,k),lo:lerpLog(M2.fix.lo,M2.ran.lo,k),hi:lerpLog(M2.fix.hi,M2.ran.hi,k),col:k>.5?C.salmon:C.yellow}]}
+function itemsQual(){const k=QL.k;
+  return [...rowsOf(M1).map(x=>({...x,a:x.rob==="low"?1:1-.75*k})),
+    {d:true,lab:k>.5?"Faible risque de biais seulement":"Les 6 essais",mid:lerpLog(M1.fix.mid,MLOW.fix.mid,k),lo:lerpLog(M1.fix.lo,MLOW.fix.lo,k),hi:lerpLog(M1.fix.hi,MLOW.fix.hi,k),col:C.yellow}]}
+
+const PH1=[
+ ["« Le test d'effet global n'est pas significatif (RR 0,88 ; IC 95 % : 0,71 ; 1,08) : l'anticoagulant n'a d'effet chez personne.",1,"Non : la moyenne mélange des essais qui se contredisent. À forte dose, l'effet est net (RR 0,32) ; à faible dose, absent. Et un résultat non significatif ne démontre jamais l'absence d'effet."],
+ ["Le test d'hétérogénéité est significatif (p < 0,001) et I² vaut 85 % : les résultats varient bien plus que le hasard ne l'expliquerait.",0,"C'est la bonne lecture."],
+ ["Nous avons donc utilisé un modèle à effet aléatoire, qui a fait disparaître l'hétérogénéité.",1,"Le modèle à effet aléatoire en tient compte, en élargissant l'IC. Il ne l'explique pas et ne la supprime pas."],
+ ["L'analyse en sous-groupes selon la dose, prévue au protocole, explique cette hétérogénéité : I² = 0 % dans chaque sous-groupe.",0,"Exact, et c'est la bonne démarche : chercher la cause, avec des sous-groupes définis a priori."],
+ ["La recherche a porté sur MEDLINE, EMBASE, CENTRAL et ClinicalTrials.gov. »",0,"Exact : bases principales et registre d'essais."]];
+
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+
+const STEPS=[
+ {title:"Rappel",aria:"Un risque relatif de 0,80 et son intervalle de confiance, de 0,62 à 1,03, qui contient 1.",scene:()=>sceneForest(RECALL,{head:"Un essai : RR 0,80 (IC 95 % : 0,62 ; 1,03)"}),
+  html:()=>`<h2>D'abord, trois questions sur les leçons 2 à 4</h2>
+   <p>Réponds sans regarder, et mise sur ta réponse.</p>
+   ${pred("r1","Un essai trouve un RR de 0,80 (IC 95 % : 0,62 ; 1,03). Conclusion ?",["Le traitement réduit significativement le risque de 20 %","Pas de différence significative : l'IC contient 1","Le traitement est inefficace"])}
+   ${pred("r2","Un essai de 2 × 80 patients ne trouve pas de différence significative. Que faut-il en penser ?",["Le traitement est inefficace","L'essai manquait peut-être de puissance : on ne peut pas conclure","Il faut changer de critère de jugement jusqu'à trouver p < 0,05"])}
+   ${pred("r3","Essai de non-infériorité, marge 10 points. Différence nouveau − référence : − 4 points (IC 95 % : − 8 ; − 0,5). Conclusion ?",["Non-infériorité démontrée, bien que le nouveau soit statistiquement un peu moins bon","Non démontrée : le nouveau est statistiquement moins bon","Non démontrée : il faut que l'IC contienne 0"])}
+   <div class="later" id="lr"><p>Les deux premières questions décrivent la situation la plus banale de la recherche clinique : des essais trop petits, non significatifs, qu'on ne sait pas interpréter seuls.</p>
+   <p>Aujourd'hui : que faire quand <b>plusieurs essais</b> ont répondu à la même question ?</p></div>`,
+  enter(){const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",1,["Non : l'IC contient 1, la réduction n'est pas démontrée.","Exact, leçon 2 : un IC de RR qui contient 1, c'est un résultat non significatif.","Pas démontré non plus : l'IC va de 0,62, soit 38 % de réduction, à 1,03."],gate);
+   wirePred("r2",1,["Non significatif ne veut pas dire inefficace. Avec 160 patients, l'essai avait peu de chances de voir un effet modeste.","Exact, leçon 3 : un petit essai a peu de puissance.","Surtout pas : c'est la multiplicité des tests de la leçon 3."],gate);
+   wirePred("r3",0,["Exact, leçon 4 : la borne basse, − 8, est au-dessus de − 10. Statistiquement moins bon, mais de moins que la marge.","Le nouveau est bien un peu moins bon, mais de moins de 10 points : c'est la définition de la non-infériorité.","Non : en non-infériorité, on compare la borne basse à − Δ, pas à 0."],gate)}},
+
+ {title:"Six essais, un verdict ?",aria:"Six intervalles de confiance de risques relatifs ; un seul ne contient pas 1.",scene:()=>sceneForest(rowsOf(M1,{col:x=>sig(x)?C.sky:C.light}),{uniform:true,head:"Anticoagulant contre placebo : thrombose après prothèse de hanche"}),
+  html:()=>`<h2>Six essais, un verdict ?</h2>
+   <p>Un anticoagulant prévient-il la thrombose veineuse après une prothèse de hanche ? Six essais randomisés contre placebo ont posé la question, de 120 à 2 000 patients. Le tableau montre leurs RR.</p>
+   ${pred("p1","Un seul essai sur six est significatif. Conclusion ?",["Le traitement est probablement inefficace : 5 essais contre 1","On ne peut pas compter les votes : il faut combiner les résultats","Le traitement est efficace : l'essai significatif est le plus grand"])}
+   <div class="later" id="l1"><p>Compter les essais significatifs revient à ignorer la leçon 3 : chaque petit essai manque de puissance. Mais regarde le tableau : les six RR sont <b>tous</b> du côté de la protection, entre 0,45 et 0,89.</p>
+   <p>Deux démarches répondent à la question :</p>
+   <ul><li>la <b>revue systématique</b> : un processus rigoureux et reproductible pour identifier <i>tous</i> les essais réalisés, et évaluer leur qualité ;</li>
+   <li>la <b>méta-analyse</b> : l'analyse statistique qui combine leurs résultats, pour un même critère de jugement, en une moyenne pondérée par leur précision.</li></ul>
+   <div class="key">Pas de méta-analyse sans revue systématique de bonne qualité. Et on ne compte jamais les essais significatifs.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p1",1,["C'est le vote : 5 essais non significatifs ne font pas une preuve d'inefficacité. Non significatif ne veut pas dire inefficace.","Exact.","Il est le plus grand, mais les autres comptent aussi : il faut tout combiner, en pondérant."],()=>{ok();later("l1")})}},
+
+ {title:"La question et la recherche",aria:"Le diagramme de flux de la revue : 1 240 références identifiées, 6 essais inclus.",scene:sceneFlow,
+  html:()=>`<h2>D'abord la question, puis tout chercher</h2>
+   <p>Comme pour un essai, la revue commence par une question claire, formulée en <b>PICO</b> :</p>
+   <ul><li><b>P</b>opulation : adultes opérés d'une prothèse de hanche ;</li><li><b>I</b>ntervention : l'anticoagulant ;</li><li><b>C</b>omparateur : le placebo ;</li><li><b>O</b>utcome : la thrombose veineuse à 30 jours.</li></ul>
+   <p>Le protocole est rédigé et <b>enregistré avant</b> de commencer, dans le registre PROSPERO : critères d'éligibilité, stratégie de recherche, analyse.</p>
+   ${pred("p2","Tu cherches les essais dans PubMed seulement. Quel est le risque ?",["Aucun : tous les essais importants y sont","Manquer les essais non publiés, plus souvent non significatifs","Trouver trop d'essais"])}
+   <div class="later" id="fl"><div class="act"><button class="btn" id="fb">Dérouler la recherche</button></div></div>
+   <div class="later" id="l2"><p>Une recherche la plus <b>exhaustive</b> possible :</p>
+   <ul><li>les principales bases : au minimum MEDLINE (ou PubMed), EMBASE et la Cochrane Library (CENTRAL), avec une équation de recherche sensible, adaptée à chaque base ;</li>
+   <li>la <b>littérature grise</b>, les études non publiées : registres d'essais comme ClinicalTrials.gov, résumés de congrès, parfois experts, laboratoires, FDA et EMA ;</li>
+   <li>les références des articles retenus.</li></ul>
+   ${pred("p3","La sélection des essais et l'extraction des données sont faites…",["Par un relecteur expérimenté, pour gagner du temps","Par deux personnes indépendantes, puis on confronte"])}
+   </div>
+   <div class="later" id="l2b"><p>Ce sont des étapes subjectives : on les fait en double, et les désaccords se règlent par consensus, au besoin avec une troisième personne. Les raisons d'exclusion sont notées et présentées dans un diagramme de flux, celui du tableau.</p>
+   <div class="key">Revue systématique : question PICO, protocole enregistré a priori, recherche exhaustive (bases et littérature grise), sélection et extraction en double.</div></div>`,
+  enter(tok){need("Parie d'abord");if(S.flow)FL.forEach(f=>f.a=1);else FL.forEach(f=>f.a=0);
+   const gate=()=>{if(!S.flow)need("Déroule la recherche");else if(!("p3" in S.pick))need("Parie d'abord");else{ok();later("l2b")}};
+   wirePred("p2",1,["Non : les essais non publiés n'y sont pas, et ce sont surtout les non significatifs.","Exact : c'est le biais de publication, on y revient plus loin.","Le vrai danger est l'inverse : en manquer."],()=>{later("fl");const b=$("#fb",txt);
+     const show=()=>{b.disabled=true;if(!S.flow)FL.forEach((f,i)=>tween(f,{a:1},380,i*380));S.flow=true;later("l2");
+       wirePred("p3",1,["Un seul relecteur, c'est une seule subjectivité : on travaille en double.","Exact.",""],gate);gate()};
+     b.onclick=show;if(S.flow)show();else need("Déroule la recherche")})}},
+
+ {title:"Le forest plot",aria:"Le forest plot se construit essai par essai, puis le losange du résultat combiné apparaît en bas.",scene:()=>sceneForest([...R1,DIA1],{weights:FP.n>=R1.length&&DIA1.a>0}),
+  html:()=>`<h2>Le forest plot, essai par essai</h2>
+   <p>Chaque ligne est un essai : un carré pour son RR, un trait pour son IC à 95 %. Ajoute-les un par un.</p>
+   <div class="act"><button class="btn" id="add">Ajouter l'essai suivant</button></div>
+   <div id="adds"></div>
+   <div class="later" id="pd">${pred("p4","Les six essais sont sur le tableau. Le résultat combiné, le losange, sera…",["Autour de 0,7, avec un IC plus étroit que celui de chaque essai","Autour de 0,7, avec un IC aussi large que celui d'un essai moyen","Non significatif, comme 5 essais sur 6"])}</div>
+   <div class="later" id="l4"><p>Le <b>losange</b> : son centre est le RR combiné, <b>0,71</b>, ses pointes son IC à 95 %, de <b>0,57 à 0,89</b> (p = 0,003). La méta-analyse montre une réduction significative du risque de thrombose, là où un seul essai sur six y parvenait.</p>
+   <p>C'est tout l'intérêt de la méta-analyse : plus de <b>précision</b> sur l'estimation de l'effet, plus de <b>puissance</b> pour le mettre en évidence.</p>
+   <div class="key">Plus précis, oui. Plus juste, non : le losange n'est jamais meilleur que les études qu'il résume.</div></div>`,
+  enter(tok){const b=$("#add",txt),adds=$("#adds",txt);
+   const say=x=>adds.insertAdjacentHTML("beforeend",`<p class="mxl"><b>Essai ${x.name}</b>, 2 × ${nf(x.n1)} patients, ${x.a+x.c} thromboses : RR ${f2(x.rr)} (${f2(x.lo)} ; ${f2(x.hi)}). ${sig(x)?"L'IC ne contient pas 1 : significatif.":"L'IC contient 1 : non significatif."}</p>`);
+   R1.forEach((r,i)=>r.a=i<FP.n?1:0);DIA1.a=S.p4done?1:0;
+   for(let i=0;i<FP.n;i++)say(M1.r[i]);
+   const after=()=>{b.remove();later("pd");need("Parie d'abord");
+     wirePred("p4",0,["Exact : les poids s'additionnent, la précision aussi.","Le centre, oui ; mais en combinant les essais, on additionne leur information : l'IC rétrécit.","Le losange combine l'information des six essais : il est bien plus précis que chacun."],async(r,replay)=>{later("l4");ok();if(replay)return;S.p4done=true;tween(DIA1,{a:1},700)})};
+   if(FP.n>=R1.length)after();else need(`Ajoute les ${R1.length-FP.n} essais`);
+   b.onclick=()=>{const i=FP.n;if(i>=R1.length)return;FP.n++;tween(R1[i],{a:1},450);say(M1.r[i]);reveal(adds.lastElementChild);if(FP.n>=R1.length)after();else need(`Encore ${R1.length-FP.n} essai${R1.length-FP.n>1?"s":""}`)}}},
+
+ {title:"Le poids des études",aria:"Le forest plot avec le poids de chaque essai ; la taille des carrés est proportionnelle au poids.",scene:()=>sceneForest([...rowsOf(M1),{...DIA1,a:1}],{weights:true}),
+  html:()=>`<h2>Qui pèse le plus ?</h2>
+   <p>Le losange n'est pas une moyenne simple des six RR : c'est une moyenne <b>pondérée</b>.</p>
+   ${pred("p5","Quel essai pèse le plus dans le résultat ?",["D : 2 000 patients, 111 thromboses","E : l'effet le plus fort, RR 0,45","Tous pareil : un essai, une voix"])}
+   <div class="later" id="l5a"><p>Sur le tableau, la taille des carrés et les pourcentages à droite : D pèse 37 %, E à peine 5 %. Le poids, c'est la <b>précision</b> de l'essai : dans le modèle le plus simple, l'inverse de la variance de son effet.</p>
+   ${pred("p6","Deux essais de 2 × 1 000 patients. L'un compte 111 thromboses, l'autre 12. Lequel pèse le plus ?",["Le même poids : même nombre de patients","Celui à 111 événements, environ 10 fois plus","Celui à 12 événements : moins de bruit"])}</div>
+   <div class="later" id="l5"><p>La précision dépend du nombre de sujets <b>et du nombre d'événements</b>. Avec 12 thromboses, la variance du ln RR est près de 10 fois plus grande, et le poids près de 10 fois plus petit.</p>
+   <div class="key">Poids = précision. Les essais qui ont beaucoup de patients et beaucoup d'événements tirent le losange vers eux.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p5",0,["Exact : le plus grand, avec le plus d'événements.","Un effet fort ne donne aucun poids. E, 120 patients, est le moins précis : 5 %.","Non : un essai de 2 000 patients en dit plus qu'un essai de 120."],()=>{later("l5a");need("Parie encore");
+     wirePred("p6",1,["Le nombre de patients ne suffit pas : c'est surtout le nombre d'événements qui fait la précision.","Exact : variance 0,035 contre 0,34.","C'est l'inverse : peu d'événements, beaucoup de hasard."],()=>{later("l5");ok()})})}},
+
+ {title:"Sous le capot",aria:"Le calcul du poids d'un essai et du résultat combiné, ligne par ligne.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : une moyenne pondérée</h2>
+   <p class="aside">Section mathématique. Le calcul ne tombe pas à l'EDN, mais il explique pourquoi le losange est si étroit.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Si chacun des six essais avait inclus 4 fois plus de patients, et donc d'événements, l'IC du losange serait…",["2 fois plus étroit, en échelle log","4 fois plus étroit","Inchangé : c'est le nombre d'essais qui compte"])}</div>
+   <div class="later" id="m7"><p>Les variances sont divisées par 4, les poids multipliés par 4, l'erreur standard divisée par √4 = 2 : l'IC irait de 0,64 à 0,80. C'est la racine carrée de la leçon 1.</p>
+   <div class="key">Le losange est la moyenne des ln RR pondérée par l'inverse de leur variance. Son IC rétrécit à mesure que les poids s'additionnent.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",0,["Exact : √4 = 2.","Pas tant : l'erreur standard varie comme 1 / √(somme des poids). √4 = 2.","Le nombre d'essais n'est pas ce qui compte : c'est l'information qu'ils apportent, la somme des poids."],()=>{tween(MA[5],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"L'hétérogénéité",aria:"Deux méta-analyses à comparer : l'une aux résultats concordants, l'autre aux intervalles de confiance disjoints, puis séparée en deux sous-groupes selon la dose.",
+  scene:()=>sceneForest(itemsHet(),{weights:!HT.sub,head:HT.sub?"Méta-analyse 2, séparée selon la dose":`Méta-analyse ${HT.set}`,sub:HT.sub?"forte dose : Q = 0,2, I² = 0 %    faible dose : Q = 0,5, I² = 0 %":HT.set===1?"Q = 1,4 (5 ddl), p = 0,92, I² = 0 %":"Q = 26,2 (4 ddl), p < 0,001, I² = 85 %",headCol:HT.set===2||HT.sub?C.salmon:C.ink}),
+  html:()=>`<h2>Les essais disent-ils la même chose ?</h2>
+   <p>Toute méta-analyse doit évaluer l'<b>hétérogénéité</b> : la variation de l'effet d'une étude à l'autre. Voici deux méta-analyses du même anticoagulant. La seconde réunit cinq autres essais, menés à des doses différentes.</p>
+   <div class="seg" id="hs"><button data-s="1">Méta-analyse 1</button><button data-s="2">Méta-analyse 2</button></div>
+   <div class="later" id="hp">${pred("p7","Dans laquelle les essais se contredisent-ils ?",["La 1 : les IC sont plus larges","La 2 : certains IC ne se chevauchent pas du tout","Aucune : tous les essais étudient le même traitement"])}</div>
+   <div class="later" id="h2"><p>Premier coup d'œil, le forest plot : des IC <b>totalement disjoints</b> font suspecter une hétérogénéité. Dans la méta-analyse 2, G et I protègent nettement, H et J pas du tout.</p>
+   <p>Deux indices statistiques, affichés en haut du tableau :</p>
+   <ul><li>le <b>test d'hétérogénéité</b> (Q) : significatif, il fait rejeter l'hypothèse d'homogénéité entre les études ;</li>
+   <li>le <b>I²</b>, de 0 à 100 % : la part de la variation entre les études due à l'hétérogénéité plutôt qu'au hasard.</li></ul>
+   ${pred("p8","Méta-analyse 2 : Q = 26,2 pour 5 essais, soit 4 degrés de liberté. Avec I² = (Q − ddl) / Q, que vaut I² ?",["Environ 15 %","Environ 85 %","100 %"])}</div>
+   <div class="later" id="h3"><p>Et qu'en fait-on ? Surtout pas une moyenne aveugle : le RR combiné de la méta-analyse 2, 0,88 non significatif, mélange des essais qui disent des choses opposées. On en <b>cherche les causes</b> : population, dose, durée, méthodologie (insu ou non…). Ici, la dose avait été prévue au protocole comme sous-groupe.</p>
+   <div class="act"><button class="btn" id="sb">Séparer selon la dose</button></div></div>
+   <div class="later" id="l7"><p>À forte dose, RR 0,32 (0,21 ; 0,50) ; à faible dose, 1,16 (0,92 ; 1,46). Dans chaque sous-groupe, I² = 0 % : la dose explique l'hétérogénéité. Si on ne trouve pas d'explication et que les essais se contredisent trop, on peut renoncer à les combiner.</p>
+   <div class="key">Deux tests à ne pas confondre : le test d'effet global (le traitement marche-t-il ?) et le test d'hétérogénéité (l'effet varie-t-il entre les études ?). Une hétérogénéité se cherche, s'explique, ne s'ignore pas.</div></div>`,
+  enter(){HT.sub=!!S.sub;const tried=S.hst||(S.hst=new Set());
+   const mark=()=>txt.querySelectorAll("#hs button").forEach(b=>b.classList.toggle("on",!HT.sub&&+b.dataset.s===HT.set));
+   const gate=()=>{if(tried.size<2)need("Regarde les deux méta-analyses");else if(!("p7" in S.pick))need("Parie d'abord");else if(!("p8" in S.pick))need("Parie encore");else if(!S.sub)need("Sépare selon la dose");else{ok();later("l7")}};
+   const pick=s=>{HT.set=s;HT.sub=false;tried.add(s);mark();if(tried.size===2&&!isOn("hp")){later("hp");
+       wirePred("p7",1,["Des IC larges, c'est de l'imprécision, pas une contradiction : ceux de la 1 se chevauchent tous.","Exact : G et I d'un côté, H et J de l'autre, sans recouvrement.","Même traitement, mais pas la même dose : les essais peuvent différer."],()=>{later("h2");gate();
+         wirePred("p8",1,["(26,2 − 4) / 26,2 = 0,85.","Exact : (26,2 − 4) / 26,2 = 0,85. 85 % de la variation vient de vraies différences entre essais.","Pas tout à fait : (26,2 − 4) / 26,2 = 0,85."],()=>{later("h3");gate();
+           const sb=$("#sb",txt);sb.onclick=()=>{S.sub=true;HT.sub=true;mark();gate()}})})}gate()};
+   txt.querySelectorAll("#hs button").forEach(b=>b.onclick=()=>pick(+b.dataset.s));
+   if(tried.size){const keep=S.sub;[...tried].forEach(s=>pick(s));if(keep){S.sub=true;HT.sub=true;mark()}}else{HT.set=1;mark()}gate()}},
+
+ {title:"Effet fixe ou aléatoire",aria:"La méta-analyse 2 en modèle à effet fixe puis à effet aléatoire : les poids s'équilibrent et le losange s'élargit.",scene:()=>sceneForest(itemsMod(),{weights:true,head:MOD.k>.5?"Modèle à effet aléatoire":"Modèle à effet fixe",headCol:MOD.k>.5?C.salmon:C.yellow}),
+  html:()=>`<h2>Un seul vrai effet, ou plusieurs ?</h2>
+   <p class="aside">Ce point dépasse le poly, mais tu croiseras les deux mots dans tous les articles.</p>
+   <p>Le <b>modèle à effet fixe</b>, celui utilisé jusqu'ici, suppose qu'il existe un seul vrai effet, commun à tous les essais : leurs différences ne viendraient que du hasard. Le <b>modèle à effet aléatoire</b> suppose que le vrai effet varie d'un essai à l'autre, et estime l'effet moyen.</p>
+   ${pred("p9","Sur la méta-analyse 2, hétérogène, on passe au modèle à effet aléatoire. Le losange…",["S'élargit : on ajoute la variation entre essais à l'incertitude","Se rétrécit : le modèle est plus sophistiqué","Ne bouge pas : ce sont les mêmes essais"])}
+   <div class="later" id="mw"><div class="seg" id="ms"><button data-m="0">Effet fixe</button><button data-m="1">Effet aléatoire</button></div></div>
+   <div class="later" id="l8"><table><thead><tr><th></th><th>Effet fixe</th><th>Effet aléatoire</th></tr></thead><tbody>
+   <tr><td><b>Hypothèse</b></td><td>un seul vrai effet</td><td>un vrai effet qui varie entre essais</td></tr>
+   <tr><td><b>Poids</b></td><td>très inégaux : J 40 %, K 6 %</td><td>plus équilibrés : J 23 %, K 16 %</td></tr>
+   <tr><td><b>RR combiné</b></td><td>0,88 (0,71 ; 1,08)</td><td>0,69 (0,39 ; 1,22)</td></tr></tbody></table>
+   <p>Les petits essais gagnent du poids, et l'IC s'élargit nettement. Mais le modèle aléatoire n'explique rien : il prend acte de l'hétérogénéité.</p>
+   <div class="key">Effet aléatoire : un IC plus large, plus honnête quand les essais diffèrent. Il ne supprime pas l'hétérogénéité, il n'en dispense pas de chercher la cause.</div></div>`,
+  enter(){need("Parie d'abord");const tried=S.mt||(S.mt=new Set());
+   const show=m=>{tween(MOD,{k:m},700);tried.add(m);S.mk=m;txt.querySelectorAll("#ms button").forEach(b=>b.classList.toggle("on",+b.dataset.m===m));
+     if(tried.size===2){later("l8");ok()}else need(m?"Reviens à l'effet fixe pour comparer":"Passe à l'effet aléatoire")};
+   txt.querySelectorAll("#ms button").forEach(b=>b.onclick=()=>show(+b.dataset.m));
+   MOD.k=S.mk??0;
+   wirePred("p9",0,["Exact. Essaie.","C'est l'inverse : on ajoute une source d'incertitude. Essaie.","Les essais sont les mêmes, mais pas les poids ni l'incertitude. Essaie."],()=>{later("mw");if(tried.size)show(S.mk);else need("Passe à l'effet aléatoire")})}},
+
+ {title:"Biais de publication",aria:"Un funnel plot : chaque point est un essai, effet en abscisse, erreur standard en ordonnée. Les essais publiés laissent vide le coin des petits essais défavorables.",scene:sceneFunnel,
+  html:()=>`<h2>Ce qu'on ne voit pas</h2>
+   <p>Une autre question, un autre traitement : 11 essais publiés. Le <b>funnel plot</b> place chaque essai selon son effet (en abscisse) et sa précision (en ordonnée, les grands essais en haut).</p>
+   <p class="aside">Le funnel plot n'est pas dans le poly, mais il rend visible le biais de publication, qui l'est.</p>
+   ${pred("pa","S'il n'y avait aucun biais de publication, les petits essais, en bas, se répartiraient…",["Des deux côtés de l'effet des grands essais : un entonnoir symétrique","Tous du côté favorable","Aussi serrés que les grands essais"])}
+   <div class="later" id="fa">${pred("pb","Sur le tableau, quel coin du nuage est vide ?",["En bas à droite : les petits essais nuls ou défavorables","En haut : les grands essais","En bas à gauche : les petits essais favorables"])}</div>
+   <div class="later" id="fb2"><p>L'entonnoir est <b>asymétrique</b>. Ces essais ont été réalisés, mais pas publiés : un petit essai qui ne trouve rien intéresse peu les revues, et peu ses auteurs.</p>
+   <div class="act"><button class="btn" id="fr">Fouiller les registres et les congrès</button></div></div>
+   <div class="later" id="l9"><p>Avec les 9 essais retrouvés dans les registres et les congrès, l'entonnoir redevient symétrique, et le résultat change : RR 0,87 (0,76 ; 0,99), significatif, devient 0,94 (0,83 ; 1,06), non significatif.</p>
+   <p>Le <b>biais de publication</b> : les études aux résultats significatifs sont plus souvent publiées que les autres. Il a des cousins, les biais de dissémination : présentation sélective des critères de jugement, délai de publication, citation, publication multiple d'une même étude.</p>
+   <div class="key">Une méta-analyse des seuls essais publiés surestime l'effet. D'où la recherche de la littérature grise, et l'enregistrement obligatoire des essais avant leur début.</div></div>`,
+  enter(){need("Parie d'abord");FN.h=S.dig?1:0;FN.m=S.dig?FALL.mid:FPUB.mid;
+   wirePred("pa",0,["Exact : un petit essai est imprécis, il tombe loin de l'effet vrai, d'un côté comme de l'autre.","Pourquoi ? Le hasard pousse les petits essais d'un côté comme de l'autre.","Les petits essais sont imprécis : ils s'étalent, c'est la forme d'entonnoir."],()=>{later("fa");need("Parie encore");
+     wirePred("pb",0,["Exact : il manque les petits essais nuls ou défavorables.","Les grands essais sont là, en haut.","Ils sont bien là, nombreux : ce sont ceux qu'on publie volontiers."],()=>{later("fb2");const b=$("#fr",txt);
+       const dig=()=>{b.disabled=true;S.dig=true;tween(FN,{h:1,m:FALL.mid},900);later("l9");ok()};b.onclick=dig;if(S.dig)dig();else need("Fouille les registres")})})}},
+
+ {title:"La qualité des essais",aria:"Le forest plot de la méta-analyse 1 avec le risque de biais de chaque essai : faible, incertain ou élevé.",scene:()=>sceneForest(itemsQual(),{rob:true,head:"Risque de biais de chaque essai"}),
+  html:()=>`<h2>Le losange hérite des biais</h2>
+   <p>Retour à la méta-analyse 1. La revue doit évaluer le <b>risque de biais</b> de chaque essai inclus, avec un outil adapté : pour des essais randomisés, l'outil de risque de biais de la Cochrane. Il reprend ce que tu connais de la leçon 5 : génération de la séquence, assignation secrète, insu, patients exclus de l'analyse…</p>
+   ${pred("pc","Imagine six essais ouverts, dont chacun surestime l'effet du traitement. La méta-analyse de ces six essais donne…",["Un losange étroit, autour d'une valeur fausse","Un losange qui corrige le biais : les erreurs se compensent","Un losange très large"])}
+   <div class="later" id="qa"><p>Combiner des essais réduit l'<b>erreur aléatoire</b>, pas le <b>biais</b> (leçon 1). Six essais biaisés dans le même sens donnent un résultat précis… et faux.</p>
+   <p>Ici, A et E ont un risque de biais élevé (pas d'assignation secrète, essai ouvert), C un risque incertain. Refaisons l'analyse sans eux : c'est une <b>analyse de sensibilité</b>.</p>
+   <div class="seg" id="qs"><button data-q="0">Les 6 essais</button><button data-q="1">Faible risque de biais seulement</button></div></div>
+   <div class="later" id="l10"><p>Avec B, D et F seuls : RR 0,73 (0,56 ; 0,94). Le résultat tient : il ne repose pas sur les essais les plus fragiles. Si le losange avait basculé, la conclusion n'aurait pas été robuste.</p>
+   <div class="key">Le losange n'est jamais meilleur que les études : la méta-analyse ne corrige pas leurs biais. On évalue le risque de biais de chaque étude, et on vérifie que le résultat ne repose pas sur les plus fragiles.</div></div>`,
+  enter(){need("Parie d'abord");const tried=S.qt||(S.qt=new Set());QL.k=S.qk??0;
+   const show=q=>{tween(QL,{k:q},700);tried.add(q);S.qk=q;txt.querySelectorAll("#qs button").forEach(b=>b.classList.toggle("on",+b.dataset.q===q));if(tried.has(1)){later("l10");ok()}else need("Garde les essais à faible risque de biais")};
+   txt.querySelectorAll("#qs button").forEach(b=>b.onclick=()=>show(+b.dataset.q));
+   wirePred("pc",0,["Exact.","Les erreurs aléatoires se compensent ; les biais, qui vont tous dans le même sens, s'additionnent.","Six essais apportent beaucoup d'information : le losange est étroit. Mais autour d'une valeur fausse."],()=>{later("qa");if(tried.size)show(S.qk);else need("Garde les essais à faible risque de biais")})}},
+
+ {title:"Niveau de preuve",aria:"Les quatre niveaux de preuve scientifique de la HAS et les grades de recommandation correspondants.",scene:sceneLevels,
+  html:()=>`<h2>Au sommet, à une condition</h2>
+   <p>La HAS classe les études en quatre niveaux de preuve, qui fondent la force (le grade) des recommandations. Les méta-analyses d'essais randomisés sont au <b>niveau 1</b>, avec les grands essais randomisés.</p>
+   ${pred("pd","Une méta-analyse de 12 études cas-témoins, 40 000 sujets, I² = 0 %. Son niveau de preuve ?",["Niveau 1 : c'est une méta-analyse","Pas mieux que les études qu'elle combine"])}
+   <div class="later" id="l11"><p>Le niveau de preuve d'une étude dépend de son adéquation à la question et de ses biais. Une méta-analyse apporte un niveau de preuve élevé parce qu'elle repose sur une démarche rigoureuse et reproductible : encore faut-il le vérifier quand on en lit une.</p>
+   <p>Et on ne mélange pas les types d'études : essais randomisés et études observationnelles font l'objet de méta-analyses séparées, ou au minimum d'une analyse en sous-groupes par type d'étude. La publication suit les recommandations <b>PRISMA</b>.</p>
+   <div class="key">Méta-analyse d'essais randomisés de bonne qualité : niveau 1. Une méta-analyse d'études moins solides reste au niveau de ses études.</div></div>`,
+  enter(){need("Parie d'abord");LV.hl=S.lv??0;
+   wirePred("pd",1,["Le niveau 1 est réservé aux méta-analyses d'essais randomisés. Additionner des études cas-témoins n'en change pas la nature, ni les biais.","Exact : des études cas-témoins sont au niveau 3, et le losange n'est jamais meilleur que les études.",""],async(r,replay)=>{later("l11");ok();if(replay)return;S.lv=2;await tween(LV,{hl:2},600)})}},
+
+ {title:"Trouve l'erreur",aria:"La méta-analyse 2 et son résultat combiné, avec un test d'hétérogénéité significatif.",scene:()=>sceneForest([...rowsOf(M2),{d:true,lab:"RR combiné",...M2.fix,col:C.yellow}],{weights:true,head:"Méta-analyse 2",sub:"Q = 26,2 (4 ddl), p < 0,001, I² = 85 %",headCol:C.salmon}),
+  html:()=>`<h2>Une conclusion à corriger</h2>
+   <p>Les auteurs de la méta-analyse 2 (5 essais, 2 × 1 770 patients) concluent ainsi.</p>
+   ${fte("e1","La conclusion contient deux erreurs. Touche-les.",PH1)}
+   <div class="later" id="l12"><div class="key">Une moyenne n'a de sens que si les études disent la même chose. Quand elles se contredisent, on cherche pourquoi.</div></div>`,
+  enter(){HT.set=2;HT.sub=false;wireFte("e1",PH1,()=>{ok();later("l12")})}},
+
+ {title:"Vérifie",aria:"Le forest plot de la méta-analyse 1 et son losange.",scene:()=>sceneForest([...rowsOf(M1),{...DIA1,a:1}],{weights:true}),
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Le forest plot de la méta-analyse 1, du risque de biais de chaque essai au losange.",scene:()=>sceneForest([...rowsOf(M1,{col:x=>sig(x)?C.sky:C.light}),{...DIA1,a:1}],{weights:true}),
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Réponses justes : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li><b>Revue systématique</b> : question PICO, protocole enregistré a priori (PROSPERO), recherche exhaustive dans les bases et la littérature grise, sélection et extraction en double.</li>
+   <li><b>Méta-analyse</b> : moyenne des résultats pondérée par leur précision. Forest plot : un carré par étude, de taille proportionnelle à son poids ; le losange pour le résultat combiné. On ne compte jamais les études significatives.</li>
+   <li>Le <b>poids</b> dépend du nombre de sujets et du nombre d'événements. La méta-analyse gagne en précision et en puissance.</li>
+   <li><b>Hétérogénéité</b> : IC disjoints, test d'hétérogénéité, I². Ne pas confondre avec le test d'effet global. On en cherche les causes ; l'effet aléatoire élargit l'IC sans l'expliquer.</li>
+   <li><b>Biais de publication</b> et autres biais de dissémination : un funnel plot asymétrique doit alerter.</li>
+   <li>Le losange n'est jamais meilleur que les études : <b>risque de biais</b> de chaque étude, analyse de sensibilité. Méta-analyse d'essais randomisés de bonne qualité : <b>niveau de preuve 1</b>.</li></ol>
+   <div class="next"><b><a href="cours-11-synthese.html">Leçon 11 : les pièces manquantes</a></b><br>Validité externe, choix des tests, tendance et interaction, cross-over, éthique, kappa et check-lists de rédaction.</div>`},
+  enter(){ok()}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});FP.n=0;DIA1.a=0;R1.forEach(r=>r.a=0);HT.set=1;HT.sub=false;MOD.k=0;QL.k=0;FN.h=0;FN.m=FPUB.mid;LV.hl=0;FL.forEach(f=>f.a=0);go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,M1,M2,MLOW,MHI,MLO,FPUB,FALL,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

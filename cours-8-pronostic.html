@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 8 : l'étude pronostique et la survie</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 8 : l'étude pronostique et la survie<small>Censures, Kaplan-Meier, médiane, log-rank, hazard ratio, score de propension</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 à 6 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   le pronostic et la survie : la censure n'est pas un décès, Kaplan-Meier patient par patient, médiane, log-rank, HR, Cox, score de propension */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w:o.align==="center"?x-w/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,align:"left",color:col});ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent : animer des propriétés indépendantes sur des objets séparés */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------------------------------------------------------------- les données de survie */
+/* 12 patients : entrée dans l'étude (mois du calendrier), durée de participation, décès (d = 1) ou censure (d = 0). Date de point : 24e mois */
+const PTS=[
+ {id:1,e:3,t:2,d:1},{id:2,e:10,t:3,d:1},{id:3,e:1,t:4,d:0,lost:1},{id:4,e:15,t:5,d:1},{id:5,e:18,t:6,d:0},{id:6,e:5,t:7,d:1},
+ {id:7,e:0,t:9,d:1},{id:8,e:14,t:10,d:0},{id:9,e:8,t:12,d:1},{id:10,e:2,t:14,d:0,lost:1},{id:11,e:4,t:16,d:1},{id:12,e:6,t:18,d:0}];
+const DPOINT=24;
+/* Kaplan-Meier : à chaque décès, S est multipliée par (n − 1) / n, n = sujets encore à risque. Une censure retire le patient des sujets à risque sans faire descendre S */
+function km(pts){const a=[...pts].sort((x,y)=>x.t-y.t||y.d-x.d);let n=a.length,s=1;return a.map(p=>{const o={...p,n};if(p.d)s*=(n-1)/n;o.s=s;n--;return o})}
+function median(ev){const e=ev.find(x=>x.d&&x.s<=.5);return e?e.t:null}
+const KM12=km(PTS);
+/* cohorte B : 20 patients, 7 décès, la survie reste au-dessus de 50 % */
+const KMB=km([1,3,4,6,8,11,13].map(t=>({t,d:1})).concat([2,5,7,9,10,12,14,15,16,17,18,18,18].map(t=>({t,d:0}))));
+/* deux groupes de 100 patientes (N− et N+), risque instantané constant, HR vrai = 2 ; perdues de vue une sur six ; date de point à 36 mois */
+const L0=Math.log(2)/30;
+function cohort(n,lam){const a=[];for(let i=1;i<=n;i++){let t=-Math.log(1-(i-.5)/n)/lam,d=1;if(i%6===3){t*=.6;d=0}if(t>36){t=36;d=0}a.push({t,d})}return a}
+const CA=cohort(100,L0),CB=cohort(100,2*L0),G0=km(CA),G1=km(CB);
+function logrank(a,b){const all=a.map(p=>({...p,g:0})).concat(b.map(p=>({...p,g:1}))).sort((x,y)=>x.t-y.t);let n0=a.length,n1=b.length,O1=0,E1=0,V=0,i=0;
+ while(i<all.length){const t=all[i].t;let j=i,d0=0,d1=0,c0=0,c1=0;while(j<all.length&&all[j].t===t){const p=all[j];if(p.d){if(p.g)d1++;else d0++}else{if(p.g)c1++;else c0++}j++}
+  const d=d0+d1,n=n0+n1;if(d){E1+=d*n1/n;O1+=d1;if(n>1)V+=d*(n1/n)*(1-n1/n)*(n-d)/(n-1)}
+  n0-=d0+c0;n1-=d1+c1;i=j}
+ const chi2=(O1-E1)**2/V,l=(O1-E1)/V,se=1/Math.sqrt(V);return {O1,E1,chi2,p:2*(1-Phi(Math.sqrt(chi2))),hr:Math.exp(l),lo:Math.exp(l-1.96*se),hi:Math.exp(l+1.96*se)}}
+const LRR=logrank(CA,CB);
+const pc=s=>fr(s*100,1)+" %";
+
+/* ---------------------------------------------------------------- courbes de survie */
+function geoK(xmax){const sm=small(),L=sm?44:58,R=W-(sm?16:30),top=sm?50:62,base=H-(sm?44:52);return {sm,L,R,top,base,xmax,px:t=>L+Math.max(0,Math.min(t,xmax))/xmax*(R-L),py:s=>base-s*(base-top)}}
+function axisK(g,step,lab){ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);line(g.L,g.top,g.L,g.base);
+  for(let t=0;t<=g.xmax;t+=step){const x=g.px(t);line(x,g.base,x,g.base+4);text(String(t),x,g.base+16,{size:11,color:C.mute,align:"center"})}
+  [0,.25,.5,.75,1].forEach(s=>{const y=g.py(s);line(g.L-4,y,g.L,y);text(fr(s*100,0)+" %",g.L-7,y+4,{size:11,color:C.mute,align:"right"})});
+  text(lab,(g.L+g.R)/2,g.base+32,{size:11,color:C.mute,align:"center"})}
+/* les marches = décès ; les petits traits verticaux = censures */
+function drawKM(g,ev,col,upto=Infinity,lw=2.5){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();let s=1,t0=0;ctx.moveTo(g.px(0),g.py(1));const ticks=[];
+  for(const e of ev){if(e.t>upto)break;ctx.lineTo(g.px(e.t),g.py(s));if(e.d){s=e.s;ctx.lineTo(g.px(e.t),g.py(s))}else ticks.push([e.t,s]);t0=e.t}
+  const end=Math.min(upto,ev.length?ev[ev.length-1].t:0);if(end>t0)ctx.lineTo(g.px(end),g.py(s));ctx.stroke();
+  ctx.lineWidth=2;ticks.forEach(([t,v])=>line(g.px(t),g.py(v)-6,g.px(t),g.py(v)+6));ctx.restore();return s}
+function curve(g,f,col,lw=2.5){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();for(let i=0;i<=120;i++){const t=g.xmax*i/120,x=g.px(t),y=g.py(f(t));i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.restore()}
+
+/* scène : le suivi des 12 patients, en temps calendaire puis recalé sur l'inclusion */
+const FU={r:0};
+const byEntry=[...PTS].sort((a,b)=>a.e-b.e),byT=[...PTS].sort((a,b)=>a.t-b.t);
+function sceneFU(){const sm=small(),L=sm?36:56,R=W-(sm?16:30),top=sm?62:76,base=H-(sm?44:52),r=FU.r,px=t=>L+t/DPOINT*(R-L);
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,base,R,base);for(let t=0;t<=DPOINT;t+=6){line(px(t),base,px(t),base+4);text(String(t),px(t),base+16,{size:11,color:C.mute,align:"center"})}
+  ctx.save();ctx.globalAlpha*=1-r;text(sm?"Calendrier de l'étude (mois)":"Calendrier de l'étude (mois depuis l'ouverture)",(L+R)/2,base+32,{size:11,color:C.mute,align:"center"});
+  dashed(px(DPOINT),top-16,px(DPOINT),base,C.yellow);text("date de point",px(DPOINT),top-22,{size:11,color:C.yellow,weight:700,align:"right"});ctx.restore();
+  ctx.save();ctx.globalAlpha*=r;text(sm?"Durée de participation (mois)":"Durée de participation (mois depuis l'inclusion)",(L+R)/2,base+32,{size:11,color:C.mute,align:"center"});ctx.restore();
+  texts([["× décès   ",C.salmon],["| vivant à la date de point   ",C.sky],["| perdu de vue",C.yellow]],L,sm?20:26,{size:sm?10:12});
+  const gy=(base-top)/PTS.length;
+  PTS.forEach(p=>{const i0=byEntry.indexOf(p),i1=byT.indexOf(p),row=i0+(i1-i0)*r,y=top+gy*(row+.5),x0=px(p.e*(1-r)),x1=px(p.e*(1-r)+p.t);
+    ctx.strokeStyle=C.light;ctx.lineWidth=2;line(x0,y,x1,y);dot(x0,y,3,C.light);
+    const col=p.d?C.salmon:p.lost?C.yellow:C.sky;ctx.strokeStyle=col;ctx.lineWidth=2.5;
+    if(p.d){line(x1-5,y-5,x1+5,y+5);line(x1-5,y+5,x1+5,y-5)}else line(x1,y-7,x1,y+7);
+    text("P"+p.id,L-8,y+4,{size:sm?10:11,color:C.mute,align:"right"})})}
+
+/* scène : Kaplan-Meier construite patient par patient */
+const KB={t:0,k:0};
+function sceneKM(){const g=geoK(20);axisK(g,2,"Durée de suivi (mois)");const s=drawKM(g,KM12,C.sky,KB.t);
+  const n=PTS.length-KB.k,ev=KM12[KB.k-1];
+  text(`À risque : ${n}`,g.L,g.sm?22:28,{size:g.sm?13:15,weight:700,color:C.ink});
+  text(`Survie estimée : ${pc(s)}`,g.R,g.sm?22:28,{size:g.sm?13:15,weight:700,color:C.sky,align:"right"});
+  if(ev&&Math.abs(KB.t-ev.t)<.01){const x=g.px(ev.t),y=g.py(ev.s);dot(x,y,6,ev.d?C.salmon:C.yellow);const right=x>g.R-110;text(`P${ev.id} : ${ev.d?"décès":"censure"}`,right?x-10:x+10,y-10,{size:12,weight:700,color:ev.d?C.salmon:C.yellow,align:right?"right":"left"})}}
+
+/* scène : la médiane */
+const MD={a:0,b:0};
+function sceneMed(){const g=geoK(20);axisK(g,2,"Durée de suivi (mois)");
+  if(MD.b>0){ctx.save();ctx.globalAlpha*=MD.b;drawKM(g,KMB,C.yellow);text("Cohorte B",g.px(18),g.py(KMB.at(-1).s)-12,{size:12,weight:700,color:C.yellow,align:"right"});ctx.restore()}
+  drawKM(g,KM12,C.sky);text("Nos 12 patients",g.px(18),g.py(KM12.at(-1).s)-12,{size:12,weight:700,color:C.sky,align:"right"});
+  dashed(g.L,g.py(.5),g.R,g.py(.5),C.dim);text("50 %",g.R,g.py(.5)-6,{size:11,color:C.mute,align:"right"});
+  if(MD.a>0){ctx.save();ctx.globalAlpha*=MD.a;dashed(g.L,g.py(.5),g.px(12),g.py(.5),C.salmon,2);dashed(g.px(12),g.py(.5),g.px(12),g.base,C.salmon,2);
+    text("médiane : 12 mois",g.px(12)+8,g.base-10,{size:12,color:C.salmon,weight:700});ctx.restore()}}
+
+/* scène : le calcul, ligne par ligne */
+const MLINES=["S(2) = 11 / 12 = 0,917","S(3) = 0,917 × 10 / 11 = 0,833","4 mois : censure, 9 à risque, S reste à 0,833","S(5) = 0,833 × 8 / 9 = 0,741","S(7) = 0,741 × 6 / 7 = 0,635      S(9) = 0,635 × 5 / 6 = 0,529","S(12) = 0,529 × 3 / 4 = 0,397 < 0,5 : médiane = 12 mois","P3 compté comme décès : S(9) = 0,476 : médiane = 9 mois"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const sm=small(),n=MLINES.length,lh=Math.min(sm?36:58,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(24,W/30);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===n-2?C.sky:i===2?C.yellow:C.ink});ctx.restore()})}
+
+/* scène : deux courbes, N− et N+ */
+const LR={a:0};
+function sceneLR(){const g=geoK(36);axisK(g,6,g.sm?"Mois depuis le diagnostic":"Durée de suivi depuis le diagnostic (mois)");
+  drawKM(g,G0,C.sky,Infinity,2);drawKM(g,G1,C.salmon,Infinity,2);
+  text("N−",g.R-4,g.py(G0.at(-1).s)-10,{size:13,weight:700,color:C.sky,align:"right"});text("N+",g.R-4,g.py(G1.at(-1).s)-10,{size:13,weight:700,color:C.salmon,align:"right"});
+  text("2 × 100 patientes",g.L,g.sm?22:28,{size:g.sm?12:13,weight:700,color:C.mute});
+  text(`log-rank : ${fp(LRR.p)}`,g.R,g.sm?22:28,{size:g.sm?12:14,weight:700,color:C.yellow,align:"right"});
+  if(LR.a>0){ctx.save();ctx.globalAlpha*=LR.a;const m0=median(G0),m1=median(G1);dashed(g.L,g.py(.5),g.px(m0),g.py(.5),C.dim);
+    [[m1,C.salmon],[m0,C.sky]].forEach(([m,c])=>{dashed(g.px(m),g.py(.5),g.px(m),g.base,c,1.5);text(fr(m,0)+" mois",g.px(m)+5,g.base-8,{size:11,weight:700,color:c})});ctx.restore()}}
+
+/* scène : le hazard ratio sur des courbes théoriques (risque instantané constant) */
+const HRS={v:2};const LH=Math.log(2)/12;
+function sceneHR(){const g=geoK(36);axisK(g,6,"Durée de suivi (mois)");const hr=HRS.v;
+  curve(g,t=>Math.exp(-LH*t),C.sky);curve(g,t=>Math.exp(-LH*t*hr),C.salmon);
+  text("référence",g.px(30),g.py(Math.exp(-LH*30))-10,{size:12,weight:700,color:C.sky,align:"center"});
+  text(`HR = ${fr(hr,2)}`,g.L,g.sm?22:28,{size:g.sm?14:16,weight:700,color:C.salmon});
+  text(Math.abs(hr-1)<.03?"même risque instantané : courbes confondues":hr<1?`risque instantané diminué de ${fr((1-hr)*100,0)} %`:`risque instantané augmenté de ${fr((hr-1)*100,0)} %`,g.R,g.sm?22:28,{size:g.sm?11:13,weight:700,color:C.yellow,align:"right"})}
+
+/* scène : forest plot des hazard ratios, échelle logarithmique */
+function geoF(){const sm=small(),L=sm?16:36,R=W-(sm?16:36),base=H-(sm?46:52),top=sm?56:68,lo=Math.log(.25),hi=Math.log(4);return {sm,L,R,base,top,px:v=>L+(Math.log(Math.max(.25,Math.min(4,v)))-lo)/(hi-lo)*(R-L)}}
+function sceneForest(rows,act){const g=geoF();ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  [[.25,"0,25"],[.5,"0,5"],[1,"1"],[2,"2"],[4,"4"]].forEach(([v,s])=>{const x=g.px(v);line(x,g.base,x,g.base+4);text(s,x,g.base+17,{size:11,color:C.mute,align:"center"})});
+  text("Hazard ratio du décès (échelle logarithmique)",(g.L+g.R)/2,g.base+33,{size:11,color:C.mute,align:"center"});
+  text(g.sm?"← meilleur pronostic":"← moins de risque : meilleur pronostic",g.L,g.top-34,{size:11,color:C.sky,weight:600});
+  text(g.sm?"plus de risque →":"plus de risque : moins bon pronostic →",g.R,g.top-34,{size:11,color:C.salmon,weight:600,align:"right"});
+  dashed(g.px(1),g.top-8,g.px(1),g.base,C.yellow);text("1",g.px(1),g.top-13,{align:"center",size:12,color:C.yellow,weight:700});
+  rowsD(g,rows.map(r=>({...r,d:r.hr})),act)}
+/* une ligne par estimation, avec son IC (repris de la leçon 4) */
+function rowsD(g,rows,act){const top=g.top+6,gy=Math.min(g.sm?46:60,(g.base-top-4)/Math.max(1,rows.length));
+  rows.forEach((r,i)=>{if((r.a??1)<=0)return;const y=top+i*gy+gy*.64,col=r.col||C.light,hl=i===act;ctx.save();ctx.globalAlpha*=r.a??1;
+    ctx.strokeStyle=col;ctx.lineWidth=hl?4:3;line(g.px(r.lo),y,g.px(r.hi),y);ctx.lineWidth=2;line(g.px(r.lo),y-5,g.px(r.lo),y+5);line(g.px(r.hi),y-5,g.px(r.hi),y+5);
+    ctx.fillStyle=col;ctx.fillRect(g.px(r.d)-5,y-5,10,10);
+    text(r.lab,g.L,y-11,{size:g.sm?11:12,color:col,weight:hl?700:600});ctx.restore()})}
+const sig=r=>r.lo>1||r.hi<1;
+const HRC=[
+ {lab:"Facteur 1 : HR 0,70 (IC 0,55 ; 0,89)",hr:.7,lo:.55,hi:.89,k:1,fb:"IC tout entier sous 1 : diminution relative du risque instantané de décès de 30 % (1 − 0,70). Facteur de bon pronostic."},
+ {lab:"Facteur 2 : HR 1,8 (IC 1,2 ; 2,5)",hr:1.8,lo:1.2,hi:2.5,k:0,fb:"IC tout entier au-dessus de 1 : risque instantané de décès augmenté de 80 % (1,8 − 1). Facteur de mauvais pronostic."},
+ {lab:"Facteur 3 : HR 1,25 (IC 0,85 ; 1,84)",hr:1.25,lo:.85,hi:1.84,k:2,fb:"L'IC contient 1 : non significatif. Et non significatif ne veut pas dire « sans effet »."},
+ {lab:"Facteur 4 : HR 0,60 (IC 0,33 ; 1,09)",hr:.6,lo:.33,hi:1.09,k:2,fb:"Le piège : HR loin de 1, mais IC large qui contient 1. Rien n'est démontré, l'étude manque de précision."}];
+const COX=[
+ {lab:"N+, analyse univariée : HR 2,4 (IC 1,8 ; 3,2)",hr:2.4,lo:1.8,hi:3.2},
+ {lab:"N+, ajusté : HR 1,7 (IC 1,2 ; 2,4)",hr:1.7,lo:1.2,hi:2.4},
+ {lab:"Âge, par année, ajusté : HR 1,03 (IC 1,01 ; 1,05)",hr:1.03,lo:1.01,hi:1.05},
+ {lab:"Tumeur > 2 cm, ajusté : HR 1,3 (IC 0,9 ; 1,9)",hr:1.3,lo:.9,hi:1.9},
+ {lab:"Récepteurs hormonaux +, ajusté : HR 0,6 (IC 0,4 ; 0,9)",hr:.6,lo:.4,hi:.9}];
+const CX={n:2};
+
+/* scène : le score de propension, des jumeaux traités et non traités */
+const PST=[.92,.88,.85,.81,.77,.72,.68,.63,.58,.52,.45,.38,.31,.22],PSN=[.86,.74,.66,.60,.55,.49,.44,.40,.35,.31,.27,.24,.20,.17,.14,.11,.08,.05];
+const ageOf=s=>Math.round(65-6*Math.log(s/(1-s)));
+/* appariement 1:1 au plus proche voisin, sans remise, écart de score toléré 0,05 */
+function match(cal=.05){const used=new Set(),pairs=[];PST.forEach((s,i)=>{let best=-1,bd=cal+1e-9;PSN.forEach((u,j)=>{if(used.has(j))return;const d=Math.abs(s-u);if(d<bd){bd=d;best=j}});if(best>=0){used.add(best);pairs.push([i,best])}});return pairs}
+const PAIRS=match();
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,vr=a=>{const m=mean(a);return a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)},smd=(a,b)=>(mean(a)-mean(b))/Math.sqrt((vr(a)+vr(b))/2);
+const AT=PST.map(ageOf),AN=PSN.map(ageOf),MT=PAIRS.map(([i])=>AT[i]),MN=PAIRS.map(([,j])=>AN[j]);
+const PSS={before:[mean(AT),mean(AN),smd(AT,AN)],after:[mean(MT),mean(MN),smd(MT,MN)]};
+const PSM={a:0};
+function scenePS(){const sm=small(),L=sm?20:40,R=W-(sm?20:40),px=s=>L+s*(R-L),y1=H*.36,y2=H*.66,a=PSM.a,mT=new Set(PAIRS.map(p=>p[0])),mN=new Set(PAIRS.map(p=>p[1]));
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,y2+44,R,y2+44);[0,.25,.5,.75,1].forEach(v=>{line(px(v),y2+44,px(v),y2+48);text(fr(v,2),px(v),y2+62,{size:11,color:C.mute,align:"center"})});
+  text(sm?"Score de propension":"Score de propension : probabilité d'être traité, vu les caractéristiques initiales",(L+R)/2,y2+78,{size:11,color:C.mute,align:"center"});
+  text(`Traités (${PST.length})`,L,y1-26,{size:13,weight:700,color:C.salmon});text(`Non traités (${PSN.length})`,L,y2+28,{size:13,weight:700,color:C.sky});
+  const [bT,bN]=a>.5?PSS.after:PSS.before;
+  text(`Âge moyen : ${fr(bT,1)} ans contre ${fr(bN,1)} ans${a>.5?" (paires)":""}`,R,sm?20:26,{size:sm?12:14,weight:700,color:C.yellow,align:"right"});
+  if(a>0){ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;PAIRS.forEach(([i,j])=>line(px(PST[i]),y1,px(PSN[j]),y2));ctx.restore()}
+  PST.forEach((s,i)=>{ctx.save();ctx.globalAlpha*=mT.has(i)?1:1-.75*a;dot(px(s),y1,7,C.salmon);ctx.restore()});
+  PSN.forEach((s,j)=>{ctx.save();ctx.globalAlpha*=mN.has(j)?1:1-.75*a;dot(px(s),y2,7,C.sky);ctx.restore()});
+  if(a>.5){ctx.save();ctx.globalAlpha*=(a-.5)*2;text(`${PAIRS.length} paires de jumeaux`,R,y1-26,{size:sm?12:14,weight:700,color:C.ink,align:"right"});ctx.restore()}}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+
+const QRM=[
+ {stem:"Concernant la courbe de Kaplan-Meier et les données censurées :",
+  o:[["les marches d'escalier de la courbe correspondent aux événements",1,"Chaque décès fait descendre la courbe d'une marche."],
+     ["un patient perdu de vue est censuré à la date de ses dernières nouvelles",1,"Il a participé jusque-là, on l'utilise jusque-là."],
+     ["une censure fait descendre la courbe, comme un décès",0,"Non : une censure n'est pas un décès. Le patient quitte les sujets à risque, la courbe ne bouge pas."],
+     ["la courbe commence à 100 % au temps 0",1,"Au début, personne n'a présenté l'événement."],
+     ["une variable censurée est une variable quantitative",0,"Ni qualitative ni quantitative : c'est un type de variable à part."]]},
+ {stem:"Concernant la médiane de survie et le test du log-rank :",
+  o:[["la médiane de survie est le temps pour lequel la survie estimée passe à 50 %",1,"On la lit à l'intersection de la courbe et de l'horizontale à 50 %."],
+     ["si moins de la moitié des patients ont présenté l'événement pendant le suivi, la médiane ne peut pas être estimée",1,"La courbe ne passe jamais sous 50 %."],
+     ["la médiane de survie est égale à la moitié de la durée du suivi",0,"Aucun rapport : elle se lit sur la courbe."],
+     ["le test du log-rank compare globalement deux courbes de survie",1,"Sur toute la durée du suivi."],
+     ["le log-rank permet de dire à partir de quel moment les deux courbes diffèrent",0,"Il compare les courbes globalement : on ne peut pas dire qu'il devient significatif quand elles se séparent."]]},
+ {stem:"Dans une cohorte, le HR de décès associé à un diabète est de 1,4 (IC 95 % : 1,1 ; 1,8).",
+  o:[["le diabète est associé à une augmentation relative de 40 % du risque instantané de décès",1,"1,4 − 1 = 0,4."],
+     ["l'association est statistiquement significative",1,"L'IC ne contient pas 1."],
+     ["la médiane de survie des diabétiques est 1,4 fois plus courte",0,"Le HR est un rapport de risques instantanés, pas un rapport de médianes."],
+     ["ce HR peut être obtenu par un modèle de Cox, qui suppose des risques proportionnels au cours du temps",1,"Hypothèse que les auteurs doivent vérifier."],
+     ["un HR de 0,8 (IC 95 % : 0,6 ; 1,1) aurait démontré un facteur protecteur",0,"L'IC contient 1 : rien n'est démontré."]]},
+ {stem:"Concernant l'analyse multivariée et le score de propension dans une étude de cohorte :",
+  o:[["l'analyse multivariée permet d'ajuster sur les facteurs de confusion mesurés",1,"C'est l'analyse principale des études observationnelles."],
+     ["un facteur significatif en analyse multivariée est dit indépendamment associé à l'événement",1,"Associé à l'événement, à niveau égal des autres variables du modèle."],
+     ["le score de propension est la probabilité de recevoir l'intervention compte tenu des caractéristiques initiales",1,"Une valeur entre 0 et 1, obtenue le plus souvent par régression logistique."],
+     ["l'appariement sur le score de propension prend en compte les facteurs de confusion non mesurés",0,"Seulement ceux qui entrent dans le score. Seul le tirage au sort répartit aussi les autres."],
+     ["une étude de cohorte avec score de propension démontre l'efficacité du traitement",0,"Elle mesure une association ; son niveau de preuve ne suffit pas à démontrer la causalité."]]},
+];
+
+const PH1=[
+ ["« Dans cette cohorte de 400 patientes au diagnostic d'un cancer du sein, l'envahissement ganglionnaire (N+) est associé à une survie plus courte (log-rank : p < 0,001).",0,"C'est la bonne lecture du log-rank."],
+ ["Par prudence, les 38 patientes perdues de vue ont été comptées comme décédées à la date de leurs dernières nouvelles.",1,"Non : une censure n'est pas un décès. Les perdues de vue sont censurées à la date des dernières nouvelles, sinon on sous-estime la survie."],
+ ["La médiane de survie est de 7 ans chez les N+ ; elle n'est pas atteinte chez les N−, dont la survie reste au-dessus de 50 % sur tout le suivi.",0,"Exact : si la courbe ne passe pas sous 50 %, la médiane ne peut pas être estimée."],
+ ["Le log-rank devient significatif à partir de la deuxième année, quand les courbes se séparent.",1,"Le log-rank compare les courbes globalement, sur tout le suivi : il ne dit pas à partir de quand elles diffèrent."],
+ ["Après ajustement sur l'âge et la taille tumorale (modèle de Cox), le HR du N+ est de 1,7 (IC 95 % : 1,2 ; 2,4) : le N+ est un facteur pronostique indépendant.",0,"Exact : significatif en analyse multivariée, donc indépendamment associé au décès."],
+ ["Le N+ est donc la cause de la surmortalité. »",1,"Une étude pronostique ne cherche pas, et ne peut pas démontrer, un lien causal : elle identifie des patientes à mauvais pronostic pour les informer et adapter leur suivi."]];
+
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+const CL={act:0};
+
+const STEPS=[
+ {title:"Rappel",aria:"Une courbe de survie de Kaplan-Meier, en escalier, qui descend de 100 % vers 20 % en 18 mois.",scene:()=>{const g=geoK(20);axisK(g,2,"Durée de suivi (mois)");drawKM(g,KM12,C.light)},
+  html:()=>`<h2>D'abord, trois questions sur la leçon 2</h2>
+   <p>Réponds sans regarder, et mise sur ta réponse.</p>
+   ${pred("r1","Une étude observationnelle trouve plus d'infarctus chez les buveurs de café. Or les buveurs de café fument davantage. Le tabac est ici…",["Un facteur de confusion","Le critère de jugement","Une conséquence du café"])}
+   ${pred("r2","Après ajustement sur le tabac, l'association entre café et infarctus persiste. On peut conclure…",["Que le café cause des infarctus","À une association, pas à une cause","Que l'ajustement a échoué"])}
+   ${pred("r3","Quelle méthode équilibre aussi les facteurs de confusion qu'on n'a pas mesurés ?",["L'ajustement en analyse multivariée","Le tirage au sort","L'appariement sur l'âge et le sexe"])}
+   <div class="later" id="lr"><p>On reste aujourd'hui dans les études observationnelles, avec leurs facteurs de confusion. Mais on ajoute une dimension : <b>le temps</b>. Mourir au bout d'un mois ou au bout de cinq ans, ce n'est pas la même chose.</p>
+   <p>La courbe du tableau en escalier s'appelle une courbe de Kaplan-Meier. À la fin de la leçon, tu sauras la construire, la lire, et comparer deux courbes.</p></div>`,
+  enter(){const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",0,["Lié à l'exposition (le café) et à la maladie (l'infarctus), sans être sur le chemin entre les deux.","Le critère de jugement, c'est l'infarctus.","Rien ne dit que le café fasse fumer : le tabac est lié aux deux sans être sur le chemin entre les deux."],gate);
+   wirePred("r2",1,["Même ajustée, une étude observationnelle laisse une confusion résiduelle : on conclut à une association.","Exact : il reste toujours un risque de confusion résiduelle.","L'ajustement a fait son travail sur le tabac. Mais il ne corrige que ce qu'on a mesuré."],gate);
+   wirePred("r3",1,["L'ajustement ne corrige que les facteurs mesurés.","Le tirage au sort répartit aussi ce qu'on ne mesure pas.","L'appariement n'équilibre que les variables sur lesquelles on apparie."],gate)}},
+
+ {title:"Le pronostic",aria:"Le suivi de 12 patients dans le calendrier de l'étude : chacun entre à une date différente, et finit par un décès, une perte de vue ou la date de point.",scene:sceneFU,
+  html:()=>`<h2>Qu'est-ce qui prédit le devenir ?</h2>
+   <p>Des patientes viennent d'apprendre qu'elles ont un cancer du sein. On les suit pendant des années, et on se demande si certaines caractéristiques au diagnostic, comme l'envahissement des ganglions (on dit N+), annoncent une survie plus courte.</p>
+   ${pred("p1","Chez ces patientes déjà malades, l'envahissement ganglionnaire associé au décès est…",["Un facteur de risque","Un facteur pronostique","Un facteur de confusion"])}
+   <div class="later" id="l2a">${pred("p2","Le but d'une étude pronostique, c'est…",["Démontrer que le N+ cause les décès","Repérer les patientes de mauvais pronostic, pour les informer et adapter leur prise en charge"])}</div>
+   <div class="later" id="l2"><p>L'étude pronostique est le plus souvent une <b>cohorte</b>, prospective ou rétrospective : on inclut des malades, puis on les suit. Elle a ses points faibles, que tu connais déjà :</p>
+   <ul><li><b>Sélection</b> : tous les patients doivent avoir la maladie, au même stade de son histoire (par exemple un cancer nouvellement diagnostiqué).</li>
+   <li><b>Classement</b> : le décès se constate objectivement ; une rechute, elle, doit être jugée en aveugle du facteur pronostique.</li>
+   <li><b>Attrition</b> : sur un long suivi, des patients sont perdus de vue.</li>
+   <li><b>Confusion</b> : on la prend en compte par une analyse multivariée.</li></ul>
+   <p>Le tableau montre nos 12 premiers patients, inclus chacun à une date différente.</p>
+   <div class="key">Facteur de risque : associé à la survenue de la maladie. Facteur pronostique : associé au devenir des patients déjà malades.</div></div>`,
+  enter(){FU.r=0;need("Parie d'abord");
+   wirePred("p1",1,["Le facteur de risque est associé à la survenue de la maladie, chez des sujets qui ne l'ont pas encore.","Exact : on étudie le devenir de patientes déjà malades.","Il pourrait en être un pour une autre question ; ici, c'est lui le facteur étudié."],()=>{later("l2a");need("Parie encore");
+     wirePred("p2",1,["Contrairement à l'étude étiologique, l'étude pronostique ne cherche pas de lien causal.","Exact : par exemple, rapprocher la surveillance si le pronostic est mauvais.",""],()=>{later("l2");ok()})})}},
+
+ {title:"Les censures",aria:"Le suivi des 12 patients, recalé pour que chacun commence au temps 0 de son inclusion.",scene:sceneFU,
+  html:()=>`<h2>Une censure n'est pas un décès</h2>
+   <p>L'étude s'arrête au 24e mois du calendrier : c'est la <b>date de point</b>. À cette date, certains patients sont morts, d'autres sont vivants, et deux ont été perdus de vue en cours de route.</p>
+   ${pred("p3","P5 a été inclus au 18e mois du calendrier, et il est vivant à la date de point. Sa durée de survie est…",["6 mois","Au moins 6 mois : on ne connaît que sa durée de participation","Inconnue : on l'exclut de l'analyse"])}
+   <div class="later" id="cw"><p>Pour comparer les patients, on compte le temps depuis l'<b>inclusion</b> de chacun, et non depuis l'ouverture de l'étude.</p>
+   <div class="act"><button class="btn" id="rc">Recaler sur l'inclusion</button></div></div>
+   <div class="later" id="l3"><p>Chaque patient a maintenant une <b>durée de participation</b> et un <b>statut</b> :</p>
+   <ul><li>décédé avant la date de point : de l'inclusion au décès ;</li><li>vivant à la date de point : de l'inclusion à la date de point, puis <b>censuré</b> ;</li><li>perdu de vue : de l'inclusion aux dernières nouvelles, puis <b>censuré</b>.</li></ul>
+   <p>Une variable censurée n'est ni qualitative ni quantitative : c'est un type à part, un couple durée et statut. On parle d'analyse de survie, même si l'événement n'est pas forcément le décès (une rechute, un infarctus…).</p>
+   <div class="key">Une censure n'est pas un décès : le patient a survécu au moins jusque-là, et on ne sait rien après.</div></div>`,
+  enter(tok){FU.r=S.recal?1:0;need("Parie d'abord");
+   const go2=async()=>{S.recal=true;$("#rc",txt)?.remove();await tween(FU,{r:1},1400);if(tok!==TOK)return;later("l3");ok()};
+   wirePred("p3",1,["On sait seulement qu'il a survécu au moins 6 mois : rien ne dit qu'il meurt au 6e mois.","Exact : il sera censuré à 6 mois.","L'exclure gâcherait 6 mois d'information : il a bel et bien survécu jusque-là."],()=>{later("cw");
+     if(S.recal){$("#rc",txt)?.remove();later("l3");ok()}else{need("Recale les patients");$("#rc",txt).onclick=go2}})}},
+
+ {title:"Kaplan-Meier",aria:"La courbe de Kaplan-Meier des 12 patients, construite patient par patient : une marche à chaque décès, un petit trait à chaque censure.",scene:sceneKM,
+  html:()=>`<h2>La courbe, patient par patient</h2>
+   <p>La méthode de Kaplan-Meier estime, à chaque temps d'événement, la proportion de patients qui n'ont pas encore présenté l'événement. On prend les patients dans l'ordre de leur durée de participation. Au départ, les 12 sont à risque et la survie vaut 100 %.</p>
+   ${pred("p4","Au 4e mois, P3 est perdu de vue. Que fait la courbe ?",["Elle descend, comme pour un décès","Elle ne bouge pas, mais P3 quitte les patients à risque","Elle remonte, puisqu'un patient de moins est compté"])}
+   <div class="later" id="kw"><div id="kl"></div><div class="act"><button class="btn" id="kn">Patient suivant</button></div></div>
+   <div class="later" id="l4"><p>À chaque décès, la survie est multipliée par la part de patients à risque qui passent ce cap. Les censurés comptent tant qu'ils sont suivis, puis sortent du calcul : leurs mois de survie ne sont pas perdus.</p>
+   <p>Regarde les deux grandes marches de 12 et 16 mois : il ne reste alors que 4, puis 2 patients à risque. En fin de courbe, chaque marche repose sur très peu de patients, et l'estimation est imprécise.</p>
+   <div class="key">Les marches sont les événements, les petits traits les censures. La courbe part de 100 % et ne fait que descendre.</div></div>`,
+  enter(tok){need("Parie d'abord");const k0=S.kmK||0;KB.k=0;KB.t=0;
+   wirePred("p4",1,["Si elle descendait, on compterait P3 comme mort : on sous-estimerait la survie.","Exact. Vérifie au 4e mois.","Non : un patient en moins à risque ne change pas S au moment où il part."],(r,replay)=>{later("kw");const kl=$("#kl",txt),kn=$("#kn",txt);
+     const line_=(e,prev)=>e.d?`<b>P${e.id}, ${e.t} mois : décès.</b> ${e.n} à risque : S = ${pc(prev)} × ${e.n-1} / ${e.n} = ${pc(e.s)}`
+       :`<b>P${e.id}, ${e.t} mois : ${e.lost?"perdu de vue":"vivant à la date de point"}.</b> Censuré : S reste à ${pc(e.s)}, il reste ${e.n-1} patient${e.n-1>1?"s":""} à risque.`;
+     const step=(anim)=>{const e=KM12[KB.k],prev=KB.k?KM12[KB.k-1].s:1;KB.k++;S.kmK=Math.max(S.kmK||0,KB.k);kl.insertAdjacentHTML("beforeend",`<p class="mxl">${line_(e,prev)}</p>`);
+       if(anim)tween(KB,{t:e.t},500);else KB.t=e.t;
+       if(KB.k===KM12.length){kn.remove();later("l4");ok()}else{need(`Encore ${KM12.length-KB.k} patient${KM12.length-KB.k>1?"s":""}`);if(anim)reveal(kn)}};
+     kn.onclick=()=>step(true);while(KB.k<k0)step(false);if(KB.k<KM12.length)need(`Encore ${KM12.length-KB.k} patients`)})}},
+
+ {title:"La médiane",aria:"La courbe de Kaplan-Meier des 12 patients avec la ligne des 50 % ; puis une seconde courbe, cohorte B, qui reste au-dessus de 50 %.",scene:sceneMed,
+  html:()=>`<h2>La médiane de survie</h2>
+   <p>La médiane de survie est la durée de suivi à laquelle la moitié des patients ont présenté l'événement : la survie estimée passe à 50 %.</p>
+   ${pred("p5","Sur la courbe de nos 12 patients, suivis jusqu'à 18 mois, la médiane de survie vaut…",["9 mois : la moitié des 18 mois de suivi","12 mois : là où la courbe passe sous 50 %","Rien : 5 patients sont censurés, on ne peut pas l'estimer"])}
+   <div class="later" id="l5a">${pred("p5b",`La cohorte B (en jaune) a encore ${pc(KMB.at(-1).s)} de survivants à 18 mois, fin de son suivi. Sa médiane de survie…`,["Vaut 18 mois","Ne peut pas être estimée","Vaut 9 mois"])}</div>
+   <div class="later" id="l5"><p>Et ce qu'il ne faut pas faire : dire « 7 décès sur 12, donc 58 % de mortalité ». Cette proportion brute ignore que les censurés n'ont pas tous été suivis aussi longtemps. Seule la courbe de Kaplan-Meier tient compte de la durée de participation de chacun.</p>
+   <div class="key">Médiane de survie : temps où la courbe passe à 50 %. Si moins de la moitié des patients ont présenté l'événement, elle n'est pas estimable.</div></div>`,
+  enter(tok){need("Parie d'abord");MD.a=S.med?1:0;MD.b=S.medB?1:0;
+   wirePred("p5",1,["La médiane se lit sur la courbe, pas sur la durée du suivi.","Exact : S(9) = 52,9 %, S(12) = 39,7 %.","Les censures n'empêchent rien : la courbe passe bien sous 50 %."],(r,replay)=>{S.med=true;tween(MD,{a:1},600);later("l5a");need("Parie encore");
+     wirePred("p5b",1,["18 mois est la fin du suivi, pas la médiane.","Exact : la courbe ne passe jamais sous 50 %.","Rien à voir avec la moitié du suivi."],(r2,rep2)=>{S.medB=true;tween(MD,{b:1},600);later("l5");ok()})})}},
+
+ {title:"Sous le capot",aria:"Le calcul de Kaplan-Meier, ligne par ligne, et la médiane qui change si l'on compte une censure comme un décès.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : un produit de probabilités</h2>
+   <p class="aside">Section mathématique. Le calcul ne tombe pas à l'EDN, mais il montre pourquoi une censure ne compte pas comme un décès.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Et si on avait compté P3, perdu de vue au 4e mois, comme décédé ? La médiane de survie serait…",["Plus courte","Identique","Plus longue"])}</div>
+   <div class="later" id="m7"><p>Avec P3 compté comme mort, la courbe tombe à 75 % dès le 4e mois, passe sous 50 % au 9e mois (47,6 %), et la médiane recule de 12 à 9 mois. Un seul patient mal classé suffit. Avec des dizaines de perdus de vue, l'erreur devient énorme.</p>
+   <div class="key">La survie de Kaplan-Meier est un produit : à chaque décès, on multiplie par (n − 1) / n, n étant le nombre de patients encore à risque.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);const MX=[
+   "<b>2 mois, P1 décède.</b> 12 patients étaient à risque : 11 passent le cap. S = 11 / 12.",
+   "<b>3 mois, P2 décède.</b> Parmi les 11 encore là, 10 passent : on multiplie. C'est une probabilité conditionnelle : survivre au 3e mois sachant qu'on a survécu au 2e.",
+   "<b>4 mois, P3 est perdu de vue.</b> Pas de décès, donc pas de facteur : S ne bouge pas. Seul le dénominateur suivant change : 9 au lieu de 10.",
+   "<b>5 mois, P4 décède.</b> 8 sur 9 passent le cap.",
+   "<b>7 et 9 mois.</b> Après la censure de P5 au 6e mois, 7 puis 6 patients sont à risque.",
+   "<b>12 mois.</b> La courbe passe de 52,9 % à 39,7 % : c'est la médiane de survie."];
+   need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",0,["Exact : en ajoutant un décès précoce, on fait descendre la courbe plus tôt. Médiane : 9 mois.","Non : un décès de plus fait descendre la courbe. Médiane : 9 mois au lieu de 12.","C'est l'inverse : un décès de plus fait descendre la courbe plus tôt."],()=>{tween(MA[MX.length],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Le log-rank",aria:`Deux courbes de Kaplan-Meier, 100 patientes N− et 100 patientes N+ : la courbe N+ descend plus vite. Log-rank : ${fp(LRR.p)}.`,scene:sceneLR,
+  html:()=>`<h2>Comparer deux courbes : le log-rank</h2>
+   <p>Reprenons notre cohorte, avec 200 patientes : 100 sans envahissement ganglionnaire (N−), 100 avec (N+). Les deux courbes s'écartent. Le hasard pourrait-il expliquer cet écart ?</p>
+   <p>Pour comparer deux courbes de survie, on utilise le <b>test du log-rank</b>. Ici : ${fp(LRR.p)}.</p>
+   ${pred("p7",`Log-rank : ${fp(LRR.p)}. On peut conclure que…`,["Les deux courbes de survie diffèrent significativement, globalement","La différence devient significative vers 12 mois, quand les courbes s'écartent","Les patientes N+ vivent en moyenne 2 fois moins longtemps"])}
+   <div class="later" id="l7"><p>Sous le capot : à chaque décès, le test compare le nombre de décès observés dans chaque groupe à celui qu'on attendrait si les deux groupes avaient la même survie, au prorata des patientes à risque. Ici, ${LRR.O1} décès observés chez les N+, pour ${fr(LRR.E1,1)} attendus.</p>
+   <p>Le tableau montre maintenant les médianes de survie : ${fr(median(G1),0)} mois chez les N+, ${fr(median(G0),0)} mois chez les N−. Une médiane décrit ; elle ne teste rien.</p>
+   <div class="key">Le log-rank compare globalement deux courbes de survie. On ne peut pas dire qu'il devient significatif quand les courbes se séparent.</div></div>`,
+  enter(){need("Parie d'abord");LR.a=S.lr?1:0;
+   wirePred("p7",0,["Exact : c'est une comparaison globale, sur tout le suivi.","Piège classique : le log-rank compare les courbes globalement, il ne date pas la différence.","Le log-rank ne mesure pas un rapport de durées de vie : il dit seulement si les courbes diffèrent."],()=>{S.lr=true;tween(LR,{a:1},700);later("l7");ok()})}},
+
+ {title:"Le hazard ratio",aria:"Deux courbes de survie théoriques : la référence, et un groupe dont le risque instantané est multiplié par le hazard ratio choisi.",scene:sceneHR,
+  html:()=>`<h2>Mesurer l'écart : le hazard ratio</h2>
+   <p>Le log-rank dit si les courbes diffèrent. Pour dire <b>de combien</b>, on utilise le <b>hazard ratio</b> (HR), l'équivalent du risque relatif pour les données censurées.</p>
+   <p>Il repose sur le <b>risque instantané</b> : la probabilité de présenter l'événement à un moment donné, sachant qu'on ne l'a pas présenté avant.</p>
+   ${pred("p8","Dans notre cohorte, le HR de décès des N+ par rapport aux N− est d'environ 2. Cela veut dire que…",["À chaque instant, une patiente N+ encore en vie a un risque de décéder 2 fois plus élevé","Les patientes N+ vivent 2 fois moins longtemps","À la fin du suivi, il y a 2 fois plus de décès chez les N+"])}
+   <div class="later" id="hw"><div class="rng"><label for="rh">Hazard ratio <span id="vh">2,00</span></label><input type="range" id="rh" min="30" max="300" step="5" value="200"></div></div>
+   <div class="later" id="l8"><p>Il se lit comme un risque relatif :</p>
+   <ul><li>HR = 1,8 : risque instantané augmenté de 80 % (1,8 − 1) ;</li><li>HR = 0,7 : risque instantané diminué de 30 % (1 − 0,7) ;</li><li>HR = 1 : pas de différence, les courbes se confondent.</li></ul>
+   <p>Le HR s'obtient par un <b>modèle de Cox</b>, qui suppose que les risques sont proportionnels au cours du temps : le rapport reste le même du début à la fin du suivi. Les auteurs doivent vérifier cette hypothèse. Dans notre cohorte : HR = ${fr(LRR.hr,2)} (IC 95 % : ${fr(LRR.lo,2)} ; ${fr(LRR.hi,2)}).</p>
+   <div class="key">HR = rapport des risques instantanés de l'événement entre deux groupes. Il se donne toujours avec son IC à 95 %.</div></div>`,
+  enter(){need("Parie d'abord");const seen=S.hrs||(S.hrs={lo:false,hi:false});HRS.v=S.hr??2;
+   wirePred("p8",0,["Exact : c'est un rapport de risques instantanés, valable à chaque instant si les risques sont proportionnels.","Non : le HR n'est pas un rapport de durées de vie.","Non : c'est un rapport de risques instantanés, pas de décès cumulés en fin d'étude."],()=>{later("hw");const r=$("#rh",txt);
+     const gate=()=>{if(seen.lo&&seen.hi){later("l8");ok()}else need(seen.hi?"Essaie un HR inférieur à 1":"Essaie un HR supérieur à 2,5")};
+     const upd=()=>{const v=r.value/100;S.hr=v;tween(HRS,{v},250);$("#vh",txt).textContent=fr(v,2);if(v<1)seen.lo=true;if(v>=2.5)seen.hi=true;gate()};
+     r.oninput=upd;r.value=Math.round((S.hr??2)*100);$("#vh",txt).textContent=fr(r.value/100,2);gate()})}},
+
+ {title:"Lire un HR",aria:"Quatre hazard ratios avec leur intervalle de confiance, sur une échelle logarithmique centrée sur 1.",scene:()=>sceneForest(HRC.map((c,i)=>({...c,col:(("h"+i) in S.pick)?(sig(c)?(c.hr>1?C.salmon:C.sky):C.light):i===CL.act?C.ink:C.light})),CL.act),
+  html:()=>{const O=["Facteur de mauvais pronostic","Facteur de bon pronostic","Pas d'association démontrée"];return `<h2>À toi de lire</h2>
+   <p>Une cohorte étudie quatre facteurs ; l'événement est le décès. Comme pour un risque relatif, l'association est significative si l'IC à 95 % du HR <b>ne contient pas 1</b>. Classe les quatre facteurs du tableau.</p>
+   ${HRC.map((c,i)=>pred("h"+i,`<b>${c.lab}</b>`,O,"Classe")).join("")}
+   <div class="later" id="l9"><div class="key">HR significativement &gt; 1 : facteur de mauvais pronostic. HR significativement &lt; 1 : facteur de bon pronostic (ou protecteur). IC qui contient 1 : on ne peut pas conclure.</div></div>`},
+  enter(){need("Classe les 4 facteurs");CL.act=HRC.findIndex((c,i)=>!(("h"+i) in S.pick));
+   const done=()=>{const n=HRC.filter((c,i)=>("h"+i) in S.pick).length;CL.act=HRC.findIndex((c,i)=>!(("h"+i) in S.pick));if(n===HRC.length){ok();later("l9")}else need(`Encore ${HRC.length-n} facteur${HRC.length-n>1?"s":""}`)};
+   HRC.forEach((c,i)=>wirePred("h"+i,c.k,c.fb,done,false))}},
+
+ {title:"Ajuster",aria:"Les hazard ratios d'un modèle de Cox : celui du N+ avant et après ajustement, puis l'âge, la taille tumorale et les récepteurs hormonaux.",scene:()=>sceneForest(COX.slice(0,CX.n).map((r,i)=>({...r,col:i===0?C.light:sig(r)?(r.hr>1?C.salmon:C.sky):C.yellow}))),
+  html:()=>`<h2>Indépendamment associé ?</h2>
+   <p>Les patientes N+ de notre cohorte sont aussi, en moyenne, plus âgées et ont des tumeurs plus grosses. Or l'âge et la taille tumorale sont eux-mêmes liés au décès : ce sont des facteurs de confusion potentiels.</p>
+   <p>On fait donc une <b>analyse multivariée</b> : un modèle de Cox qui prédit le décès à partir de plusieurs variables à la fois, et donne pour chacune un <b>HR ajusté</b> sur les autres.</p>
+   ${pred("p10","Le HR du N+ passe de 2,4 sans ajustement à 1,7 après ajustement. Pourquoi ?",["Une partie de l'association brute passait par l'âge et la taille tumorale","Le modèle de Cox s'est trompé","Le N+ n'est plus un facteur pronostique"])}
+   <div class="later" id="l10a"><p>Le tableau affiche maintenant tout le modèle.</p>
+   ${pred("p10b","Tumeur &gt; 2 cm : HR ajusté 1,3 (IC 95 % : 0,9 ; 1,9). La taille tumorale est-elle indépendamment associée au décès ?",["Oui : HR supérieur à 1","Pas démontré : l'IC contient 1"])}</div>
+   <div class="later" id="l10"><table><thead><tr><th>Variable</th><th>HR ajusté (IC 95 %)</th><th>Lecture</th></tr></thead><tbody>
+   <tr><td>N+</td><td>1,7 (1,2 ; 2,4)</td><td>risque instantané + 70 %</td></tr>
+   <tr><td>Âge, par année</td><td>1,03 (1,01 ; 1,05)</td><td>+ 3 % par année d'âge en plus</td></tr>
+   <tr><td>Tumeur &gt; 2 cm</td><td>1,3 (0,9 ; 1,9)</td><td>non significatif</td></tr>
+   <tr><td>Récepteurs hormonaux +</td><td>0,6 (0,4 ; 0,9)</td><td>risque instantané − 40 %</td></tr></tbody></table>
+   <p class="aside">Pour une variable quantitative comme l'âge, le HR s'interprète pour une augmentation d'une unité : ici une année. Étude fictive.</p>
+   <p>Les variables significatives dans ce modèle sont dites <b>indépendamment associées</b> au décès. En théorie, un essai randomisé n'en a pas besoin : le tirage au sort a déjà équilibré les groupes. Ici, c'est l'analyse la plus importante.</p>
+   <div class="key">Étude pronostique : analyse multivariée par un modèle de Cox si le critère est censuré (délai avant décès), par une régression logistique s'il est binaire (décès à 3 mois).</div></div>`,
+  enter(){need("Parie d'abord");CX.n=S.cox?COX.length:2;
+   wirePred("p10",0,["Exact : c'est la confusion de la leçon 2. Le N+ reste associé au décès, mais moins fort.","Le modèle fait exactement ce qu'on lui demande : séparer ce qui revient à chaque variable.","Son HR ajusté reste significatif : IC de 1,2 à 2,4. C'est un facteur pronostique indépendant."],()=>{S.cox=true;CX.n=COX.length;later("l10a");need("Parie encore");
+     wirePred("p10b",1,["Le HR seul ne suffit pas : l'IC va de 0,9 à 1,9 et contient 1.","Exact : association non démontrée, ce qui ne veut pas dire absente.",""],()=>{later("l10");ok()})})}},
+
+ {title:"Les jumeaux",aria:"Patientes traitées et non traitées placées selon leur score de propension ; les traitées de score proche d'une non traitée sont reliées en paires.",scene:scenePS,
+  html:()=>`<h2>Le score de propension : chercher des jumeaux</h2>
+   <p>Dans la même cohorte, certaines patientes ont reçu une chimiothérapie, d'autres non. Pas de tirage au sort : les médecins l'ont surtout proposée aux plus jeunes, en meilleur état général. Les traitées survivent mieux.</p>
+   ${pred("p11","Peut-on attribuer cette meilleure survie à la chimiothérapie ?",["Oui, la cohorte est grande","Non : les traitées étaient différentes dès le départ"])}
+   <div class="later" id="pw"><p>Idée : pour chaque patiente traitée, trouver une <b>jumelle</b> non traitée qui avait les mêmes chances d'être traitée. Ces chances, c'est le <b>score de propension</b> : la probabilité de recevoir le traitement compte tenu des caractéristiques initiales (âge, état général, stade…), qu'on l'ait reçu ou non. On l'obtient par une régression logistique où la variable à expliquer est « traité ou non ».</p>
+   <div class="act"><button class="btn" id="pm2">Apparier les jumeaux</button></div></div>
+   <div class="later" id="l11a"><p>Avant appariement : âge moyen ${fr(PSS.before[0],1)} ans chez les traitées, ${fr(PSS.before[1],1)} ans chez les non traitées (différence standardisée : ${fr(Math.abs(PSS.before[2]),2)}). Après : ${fr(PSS.after[0],1)} contre ${fr(PSS.after[1],1)} ans (différence standardisée : ${fr(Math.abs(PSS.after[2]),2)}, proche de 0).</p>
+   <p>Prix à payer : ${PST.length-PAIRS.length} traitées sans jumelle et ${PSN.length-PAIRS.length} non traitées sont laissées de côté. L'effectif analysable diminue.</p>
+   ${pred("p11b","Après appariement, les jumelles sont-elles comparables sur tout, comme après un tirage au sort ?",["Oui : c'est l'équivalent d'un tirage au sort","Non : seulement sur les caractéristiques mesurées qui entrent dans le score"])}</div>
+   <div class="later" id="l11"><p>Le score de propension est une alternative à l'analyse multivariée pour limiter le <b>biais d'indication</b>. On peut apparier (le plus courant) ou pondérer chaque patient selon son score. On vérifie ensuite la comparabilité des groupes, par la différence standardisée, qui doit être proche de 0.</p>
+   <div class="key">Score de propension : probabilité d'être traité vu ses caractéristiques initiales. Il rend les groupes comparables sur ce qui est mesuré, pas sur le reste : on conclut à une association, pas à l'efficacité.</div></div>`,
+  enter(tok){need("Parie d'abord");PSM.a=S.psm?1:0;
+   wirePred("p11",1,["Une grande cohorte ne protège pas de la confusion : elle la rend juste plus précise. Les plus jeunes auraient vécu plus longtemps de toute façon.","Exact : c'est le biais d'indication. L'âge est lié au traitement et au décès.",""],()=>{later("pw");
+     const after=()=>{later("l11a");need("Parie encore");wirePred("p11b",1,["Non : un tirage au sort équilibre aussi ce qu'on n'a pas mesuré, le score non.","Exact : la confusion résiduelle reste possible.",""],()=>{later("l11");ok()})};
+     if(S.psm){$("#pm2",txt)?.remove();after()}else{need("Apparie les jumeaux");$("#pm2",txt).onclick=async()=>{S.psm=true;$("#pm2",txt).remove();await tween(PSM,{a:1},1200);if(tok===TOK)after()}}})}},
+
+ {title:"Trouve l'erreur",aria:"Les courbes de survie des patientes N− et N+.",scene:sceneLR,
+  html:()=>`<h2>Une conclusion à corriger</h2>
+   <p>Une cohorte pronostique de 400 patientes atteintes d'un cancer du sein, suivies 10 ans. Voici la discussion des auteurs.</p>
+   ${fte("e1","Elle contient trois erreurs. Touche-les.",PH1)}
+   <div class="later" id="l12"><div class="key">Censurer les perdus de vue, lire le log-rank globalement, conclure à une association : trois réflexes de l'étude pronostique.</div></div>`,
+  enter(){LR.a=1;wireFte("e1",PH1,()=>{ok();later("l12")})}},
+
+ {title:"Vérifie",aria:"Les courbes de survie des patientes N− et N+.",scene:sceneLR,
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){LR.a=1;S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"La courbe de Kaplan-Meier des 12 patients, avec sa médiane à 12 mois.",scene:sceneMed,
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Réponses justes : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li>Un <b>facteur pronostique</b> est associé au devenir de patients déjà malades. L'étude pronostique, souvent une cohorte, ne cherche pas de lien causal.</li>
+   <li>Une <b>censure n'est pas un décès</b> : vivant à la date de point ou perdu de vue, le patient est censuré à la fin de sa participation.</li>
+   <li><b>Kaplan-Meier</b> : une marche par événement, un petit trait par censure. La <b>médiane</b> de survie se lit à 50 % ; si la courbe n'y descend pas, elle n'est pas estimable.</li>
+   <li>Le <b>log-rank</b> compare globalement deux courbes ; il ne dit pas à partir de quand elles diffèrent.</li>
+   <li>Le <b>hazard ratio</b>, rapport des risques instantanés, se lit comme un risque relatif, toujours avec son IC à 95 %. Modèle de Cox : risques proportionnels.</li>
+   <li><b>Analyse multivariée</b> ou <b>score de propension</b> (des jumeaux traités et non traités) : comparables sur ce qui est mesuré seulement. On conclut à une association.</li></ol>
+   <div class="next"><b><a href="cours-9-depistage.html">Leçon 9 : le dépistage</a></b><br>Le dépistage, ses critères et ses biais.</div>`},
+  enter(){MD.a=1;MD.b=0;ok()}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});FU.r=0;KB.t=0;KB.k=0;MD.a=0;MD.b=0;LR.a=0;HRS.v=2;PSM.a=0;CX.n=2;go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

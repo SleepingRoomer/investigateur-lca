@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 6 : l'étude diagnostique</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 6 : l'étude diagnostique<small>Sensibilité, spécificité, valeurs prédictives, seuil et courbe ROC, biais</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 à 5 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   l'étude diagnostique : compter en fréquences naturelles, lire le tableau en colonne (Se, Sp) puis en ligne (VPP, VPN), bouger la prévalence et le seuil, puis les biais (référence, vérification, spectre) */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w:o.align==="center"?x-w/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,align:"left",color:col});ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent : animer des propriétés indépendantes sur des objets séparés */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------------------------------------------------------------- 1 000 personnes : malades en rose, non-malades en bleu ; plein = test positif, cerclé = test négatif */
+const N=1000;
+function counts(prev,se,sp){const M=Math.round(N*prev),VP=Math.round(M*se),FN=M-VP,NM=N-M,VN=Math.round(NM*sp),FP=NM-VN;return {M,NM,VP,FN,FP,VN,se:VP/M,sp:VN/NM,vpp:VP/(VP+FP),vpn:VN/(VN+FN)}}
+const GR={prev:.1,se:.9,sp:.9,hl:null,show:true};
+const HL={se:["VP","FN"],sp:["FP","VN"],vpp:["VP","FP"],vpn:["FN","VN"],pos:["VP","FP"]};
+const pc=(x,d=0)=>`${fr(100*x,d)} %`;
+const pcs=x=>{const v=100*x;return v>99.95?"≈ 100 %":v<.05?"≈ 0 %":`${fr(v,v<10||v>99?1:0)} %`};
+function drawTable(x,y,w,h,K,o={}){
+  const sm=small(),c0=x+w*(sm?.26:.24),cw=(x+w-c0)/2,rh=h/3,fs=sm?11:13,big=sm?15:19,hl=o.hl?HL[o.hl]:null;
+  if(o.title)text(o.title,x+w/2,y-8,{size:sm?12:14,weight:700,align:"center",color:o.tcol||C.ink});
+  text("Malades",c0+cw/2,y+rh*.62,{size:fs,weight:700,align:"center",color:C.salmon});
+  text("Non-malades",c0+cw*1.5,y+rh*.62,{size:fs,weight:700,align:"center",color:C.sky});
+  text("Test +",x+4,y+rh*1.62,{size:fs,weight:700,color:C.ink});text("Test −",x+4,y+rh*2.62,{size:fs,weight:700,color:C.ink});
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(x,y+rh,x+w,y+rh);line(x,y+rh*2,x+w,y+rh*2);line(c0,y+rh*.15,c0,y+h);line(c0+cw,y+rh*.15,c0+cw,y+h);
+  [["VP",0,1],["FP",1,1],["FN",0,2],["VN",1,2]].forEach(([k,i,j])=>{const on=!hl||hl.includes(k),cx=c0+cw*(i+.5),cy=y+rh*(j+.5);
+    if(hl&&on){ctx.fillStyle="rgba(255,209,102,.13)";ctx.fillRect(c0+cw*i+1,y+rh*j+1,cw-2,rh-2)}
+    ctx.save();ctx.globalAlpha*=on?1:.3;texts([[nf(K[k]),o.mark&&o.mark[k]?C.yellow:C.ink],[`  ${k}`,C.mute]],cx,cy+big*.36,{size:big,align:"center"});ctx.restore()})}
+function sceneGrid(){
+  const sm=small(),K=counts(GR.prev,GR.se,GR.sp),cols=sm?40:50,rows=N/cols,pad=sm?10:22,tblH=sm?96:128;
+  const gh=H-tblH-pad*2-(sm?20:30),cell=Math.min((W-2*pad)/cols,gh/rows),x0=(W-cell*cols)/2,y0=pad,r=Math.max(1.2,cell*.36);
+  const cats=[["VP",C.salmon,true],["FN",C.salmon,false],["FP",C.sky,true],["VN",C.sky,false]],hl=GR.hl?HL[GR.hl]:null;let i=0;
+  ctx.lineWidth=Math.max(.8,cell*.1);
+  for(const [k,col,fill] of cats){const on=!hl||hl.includes(k);ctx.save();ctx.globalAlpha*=on?1:.14;
+    for(let n=0;n<K[k];n++,i++){const cx=x0+(i%cols+.5)*cell,cy=y0+(Math.floor(i/cols)+.5)*cell;ctx.beginPath();ctx.arc(cx,cy,r,0,7);if(fill){ctx.fillStyle=col;ctx.fill()}else{ctx.strokeStyle=col;ctx.stroke()}}
+    ctx.restore()}
+  const ty=y0+cell*rows+(sm?16:24);
+  text(`Prévalence ${pc(GR.prev)}   Se ${pc(GR.se)}   Sp ${pc(GR.sp)}`,W/2,ty,{size:sm?12:14,weight:600,align:"center",color:C.mute});
+  const tw=Math.min(W-2*pad,sm?W:560),tx=(W-tw)/2,th=tblH-(sm?32:40);
+  drawTable(tx,ty+12,tw*.62,th,K,{hl:GR.hl});
+  const ix=tx+tw*.66,ind=[["vpp","VPP",K.vpp],["vpn","VPN",K.vpn]];
+  ind.forEach(([k,l,v],j)=>texts([[l+"  ",GR.hl===k||(GR.hl==="pos"&&k==="vpp")?C.yellow:C.mute],[pcs(v),GR.hl===k||(GR.hl==="pos"&&k==="vpp")?C.yellow:C.ink]],ix,ty+12+th*(.45+j*.4),{size:sm?14:18}))}
+
+/* ---------------------------------------------------------------- un marqueur continu (CRP) : deux distributions et un seuil */
+const TESTS={A:{m0:30,s0:15,m1:70,s1:20,lab:"Test A"},B:{m0:30,s0:15,m1:45,s1:20,lab:"Test B"},S:{m0:12,s0:6,m1:110,s1:20,lab:"Sévères et sains"}};
+const DS={thr:50,t:"A",roc:false,both:false};
+const seAt=(D,t)=>1-Phi((t-D.m1)/D.s1),spAt=(D,t)=>Phi((t-D.m0)/D.s0),auc=D=>Phi((D.m1-D.m0)/Math.sqrt(D.s0*D.s0+D.s1*D.s1));
+const pdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/s;
+function drawDist(x,y,w,h,D,thr){
+  const sm=small(),X0=0,X1=160,sx=v=>x+(v-X0)/(X1-X0)*w,base=y+h-(sm?20:26),top=y+(sm?34:44),pk=Math.max(pdf(D.m0,D.m0,D.s0),pdf(D.m1,D.m1,D.s1)),sy=p=>base-(base-top)*p/pk;
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(x,base,x+w,base);
+  for(let v=0;v<=X1;v+=40){line(sx(v),base,sx(v),base+4);if(v<X1)text(String(v),sx(v),base+(sm?14:17),{size:sm?10:12,align:"center",color:C.mute})}
+  text("CRP (mg/L)",x+w,base+(sm?14:17),{size:sm?10:12,align:"right",color:C.mute});
+  const curve=(m,s,col,fillFrom,fillTo)=>{ctx.beginPath();ctx.moveTo(sx(fillFrom),base);for(let v=fillFrom;v<=fillTo;v+=1)ctx.lineTo(sx(v),sy(pdf(v,m,s)));ctx.lineTo(sx(fillTo),base);ctx.closePath();ctx.fillStyle=col;ctx.fill()};
+  const t=Math.max(X0,Math.min(X1,thr));
+  curve(D.m0,D.s0,"rgba(127,176,255,.38)",t,X1);curve(D.m1,D.s1,"rgba(236,155,161,.42)",X0,t);
+  [[D.m0,D.s0,C.sky],[D.m1,D.s1,C.salmon]].forEach(([m,s,col])=>{ctx.beginPath();for(let v=X0;v<=X1;v+=1){const py=sy(pdf(v,m,s));v?ctx.lineTo(sx(v),py):ctx.moveTo(sx(v),py)}ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.stroke()});
+  text("non-malades",sx(D.m0),sy(pdf(D.m0,D.m0,D.s0))-8,{size:sm?11:13,weight:700,align:"center",color:C.sky});
+  text("malades",sx(D.m1),sy(pdf(D.m1,D.m1,D.s1))-8,{size:sm?11:13,weight:700,align:"center",color:C.salmon});
+  ctx.strokeStyle=C.yellow;ctx.lineWidth=2;line(sx(t),top-14,sx(t),base);
+  text(`seuil ${t}`,sx(t)+(t>120?-6:6),top-4,{size:sm?11:13,weight:700,align:t>120?"right":"left",color:C.yellow});
+  texts([["Se ",C.mute],[pcs(seAt(D,t)),C.salmon],["    Sp ",C.mute],[pcs(spAt(D,t)),C.sky]],x+w/2,y+(sm?14:18),{size:sm?13:16,align:"center"})}
+function drawROC(x,y,w,h,list,thr){
+  const sm=small(),s=Math.min(w-(sm?34:48),h-(sm?40:52)),ox=x+(w-s)/2+(sm?10:14),oy=y+(h-s)/2+s-(sm?8:10),px=v=>ox+v*s,py=v=>oy-v*s;
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;ctx.strokeRect(ox,oy-s,s,s);dashed(ox,oy,ox+s,oy-s,C.dim);
+  text("1 − spécificité",ox+s/2,oy+(sm?18:24),{size:sm?10:12,align:"center",color:C.mute});
+  ctx.save();ctx.translate(ox-(sm?10:14),oy-s/2);ctx.rotate(-Math.PI/2);text("sensibilité",0,0,{size:sm?10:12,align:"center",color:C.mute});ctx.restore();
+  text("0",ox-4,oy+12,{size:10,align:"right",color:C.mute});text("1",ox+s,oy+12,{size:10,align:"center",color:C.mute});text("1",ox-4,oy-s+4,{size:10,align:"right",color:C.mute});
+  list.forEach(([k,col],j)=>{const D=TESTS[k];ctx.beginPath();for(let t=-60;t<=260;t+=2){const X=px(1-spAt(D,t)),Y=py(seAt(D,t));t>-60?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.stroke();
+    text(`${D.lab} : aire ${fr(auc(D),2)}`,ox+s-6,oy-12-j*(sm?15:18),{size:sm?11:13,weight:700,align:"right",color:col})});
+  const D=TESTS[list[0][0]];dot(px(1-spAt(D,thr)),py(seAt(D,thr)),sm?5:6.5,C.yellow)}
+function sceneDist(){const D=TESTS[DS.t],sm=small(),pad=sm?10:24;
+  if(!DS.roc)return drawDist(pad,pad,W-2*pad,H-2*pad,D,DS.thr);
+  const list=DS.both?[[DS.t,DS.t==="A"?C.salmon:C.sky],[DS.t==="A"?"B":"A",C.dim]]:[[DS.t,C.salmon]];
+  if(W>=H*1.15){const w=(W-3*pad)/2;drawDist(pad,pad,w,H-2*pad,D,DS.thr);drawROC(pad*2+w,pad,w,H-2*pad,list,DS.thr)}
+  else{const h=(H-3*pad)/2;drawDist(pad,pad,W-2*pad,h,D,DS.thr);drawROC(pad,pad*2+h,W-2*pad,h,list,DS.thr)}}
+
+/* ---------------------------------------------------------------- le test de référence */
+const RF={blind:true};
+function rbox(cx,y,w,h,lines,col,fill){ctx.beginPath();ctx.roundRect(cx-w/2,y,w,h,8);if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();
+  const lh=h/(lines.length+.6);lines.forEach((s,i)=>text(s,cx,y+lh*(i+1)+2,{size:small()?11:13,weight:i?500:700,align:"center",color:i?C.mute:col}))}
+function sceneRef(){const sm=small(),bw=Math.min(240,W*.42),bh=sm?44:54,cx=[W*.27,W*.73],ys=[H*.08,H*.38,H*.72];
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1.5;line(W/2,ys[0]+bh,W/2,ys[1]-14);line(cx[0],ys[1]-14,cx[1],ys[1]-14);[0,1].forEach(i=>{line(cx[i],ys[1]-14,cx[i],ys[1]);line(cx[i],ys[1]+bh,cx[i],ys[2]-14)});line(cx[0],ys[2]-14,cx[1],ys[2]-14);line(W/2,ys[2]-14,W/2,ys[2]);
+  rbox(W/2,ys[0],Math.min(300,W*.7),bh,["Tous les patients suspects (P)","le spectre complet de la maladie"],C.ink);
+  rbox(cx[0],ys[1],bw,bh,["Test évalué (E)",RF.blind?"lu sans connaître C":"lu en connaissant C"],RF.blind?C.salmon:C.red,C.bg);
+  rbox(cx[1],ys[1],bw,bh,["Test de référence (C)","chez tous, lu sans connaître E"],C.sky,C.bg);
+  rbox(W/2,ys[2],Math.min(300,W*.7),bh,["Tableau de contingence (O)","VP, FP, FN, VN"],C.yellow,C.bg);
+  if(!RF.blind){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;line(cx[1]-bw/2,ys[1]+bh/2,cx[0]+bw/2,ys[1]+bh/2);ctx.restore();text("biais de classement",W/2,ys[1]+bh/2-8,{size:sm?10:12,weight:700,align:"center",color:C.red})}}
+
+/* ---------------------------------------------------------------- le biais de vérification */
+const TRUE_V={VP:160,FN:40,FP:80,VN:720};
+const VR={mode:"t"};
+const verObs=()=>VR.mode==="t"?TRUE_V:{VP:160,FN:0,FP:80,VN:760};
+function sceneVer(){const sm=small(),O=verObs(),pad=sm?12:28,gap=sm?40:56,stack=W<H*1.2,
+  w=stack?Math.min(W-2*pad,420):(W-2*pad-gap)/2,h=stack?(H-2*pad-gap*2)/2-30:Math.min(H*.45,200);
+  const pos=stack?[[(W-w)/2,pad+24],[(W-w)/2,pad+24+h+gap+30]]:[[pad,H/2-h/2-10],[pad+w+gap,H/2-h/2-10]];
+  const ind=(K,x,y,col)=>texts([["Se ",C.mute],[pcs(K.VP/(K.VP+K.FN)),col],["    Sp ",C.mute],[pcs(K.VN/(K.VN+K.FP)),col]],x,y,{size:sm?13:16,align:"center"});
+  drawTable(pos[0][0],pos[0][1],w,h,TRUE_V,{title:"Ce qui est vrai (1 000 patients)",tcol:C.mute});ind(TRUE_V,pos[0][0]+w/2,pos[0][1]+h+(sm?20:26),C.ink);
+  const bad=VR.mode!=="t";drawTable(pos[1][0],pos[1][1],w,h,O,{title:bad?"Ce que l'étude observe":"Ce que l'étude observe : tout le monde vérifié",tcol:bad?C.salmon:C.mute,mark:bad?{FN:1,VN:1}:null});
+  ind(O,pos[1][0]+w/2,pos[1][1]+h+(sm?20:26),bad?C.yellow:C.ink)}
+
+/* ---------------------------------------------------------------- sous le capot */
+const MLINES=["Se = 90 %   Sp = 80 %   prévalence 10 %","RV+ = Se / (1 − Sp) = 0,90 / 0,20 = 4,5","cote avant le test = 10 / 90 = 0,11","cote après un test positif = 0,11 × 4,5 = 0,5, soit 0,5 / 1,5 = 33 %","sur 1 000 : VPP = 90 / (90 + 180) = 33 %","RV− = (1 − Se) / Sp = 0,10 / 0,80 = 0,125"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){const sm=small(),n=MLINES.length,lh=Math.min(sm?40:62,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(22,W/32);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===3||i===4?C.yellow:i===1?C.sky:C.ink});ctx.restore()})}
+
+/* ---------------------------------------------------------------- l'étude à corriger : test rapide de l'angine */
+const ANG={VP:88,FN:12,FP:15,VN:285};
+function sceneAng(){const sm=small(),w=Math.min(W-24,460),h=Math.min(H*.5,200);drawTable((W-w)/2,H/2-h/2,w,h,ANG,{title:"Test rapide contre culture de gorge, 400 enfants",tcol:C.mute})}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+
+const QRM=[
+ {stem:"Concernant la sensibilité et la spécificité d'un test diagnostique :",
+  o:[["la sensibilité est la probabilité d'avoir un test positif quand on est malade",1,"P(T+ / M+) = VP / (VP + FN)."],
+     ["la spécificité se calcule VN / (VN + FN)",0,"VN / (VN + FP) : on se place chez les non-malades."],
+     ["elles ne dépendent pas de la prévalence de la maladie",1,"Ce sont des indicateurs intrinsèques du test."],
+     ["un test très sensible donne peu de faux négatifs",1,"Il rate rarement un malade : c'est le test du dépistage."],
+     ["pour confirmer un diagnostic, on privilégie un test très sensible",0,"Pour confirmer, on veut peu de faux positifs : un test très spécifique."]]},
+ {stem:"Concernant les valeurs prédictives et les rapports de vraisemblance :",
+  o:[["la VPP est la probabilité d'être malade quand le test est positif",1,"P(M+ / T+) = VP / (VP + FP)."],
+     ["pour un même test, la VPP augmente quand la prévalence augmente",1,"Plus la maladie est fréquente, plus un positif a de chances d'être un vrai positif."],
+     ["la VPN augmente quand la prévalence augmente",0,"Elle diminue : il y a plus de malades parmi les négatifs."],
+     ["un test dont la sensibilité et la spécificité valent 99 % a forcément une VPP élevée",0,"Pas pour une maladie rare : à 1 pour 10 000, presque tous les positifs sont des faux positifs."],
+     ["le rapport de vraisemblance positif vaut Se / (1 − Sp)",1,"Et un RV+ au-dessus de 10 signe une propriété discriminante importante."]]},
+ {stem:"Pour un test dont le résultat est une valeur continue :",
+  o:[["abaisser le seuil de positivité augmente la sensibilité",1,"Moins de faux négatifs."],
+     ["abaisser le seuil de positivité augmente la spécificité",0,"Elle baisse : plus de faux positifs."],
+     ["la courbe ROC représente la sensibilité en fonction de 1 − spécificité, pour tous les seuils",1,"C'est sa définition."],
+     ["une aire sous la courbe ROC de 0,5 correspond à un test parfait",0,"0,5, c'est le hasard ; un test parfait a une aire de 1."],
+     ["comparer les aires sous les courbes ROC permet de comparer deux tests sans choisir de seuil",1,"C'est son grand intérêt."]]},
+ {stem:"Concernant les biais des études diagnostiques :",
+  o:[["le test de référence doit être réalisé chez tous les patients, quel que soit le résultat du test évalué",1,"Sinon, biais de vérification."],
+     ["ne faire le test de référence qu'aux patients dont le test évalué est positif surestime les performances du test",1,"Les faux négatifs ne sont jamais découverts."],
+     ["le biais de spectre est un biais de classement",0,"C'est un biais de sélection : la population étudiée ne reflète pas celle à qui le test s'adressera."],
+     ["comparer des malades sévères à des volontaires sains tend à surestimer la sensibilité et la spécificité",1,"Les deux groupes sont faciles à séparer, bien plus qu'en pratique."],
+     ["celui qui interprète le test évalué doit connaître le résultat du test de référence",0,"Il doit l'ignorer, sinon biais de classement."]]},
+];
+
+const PH1=[
+ ["« 400 enfants consultant pour une angine ont tous eu le test rapide et la culture de gorge, lue par un biologiste qui ignorait le résultat du test rapide.",0,"Juste : les deux tests chez tous, interprétés indépendamment."],
+ ["Sur les 100 cultures positives, 88 tests rapides étaient positifs : la sensibilité est de 88 %.",0,"Juste : 88 / (88 + 12)."],
+ ["Sur les 103 tests rapides positifs, 88 avaient une culture positive : la spécificité est de 85 %.",1,"Non : 88 / 103, c'est la VPP. La spécificité se lit chez les non-malades : 285 / 300 = 95 %."],
+ ["La sensibilité et la spécificité ne dépendant pas de la prévalence, cette VPP de 85 % vaudra aussi en ville, où la prévalence est plus basse.",1,"Non : la VPP, elle, dépend de la prévalence. Plus basse en ville, la VPP y sera plus faible."],
+ ["Pour éliminer une angine streptococcique, on privilégie un test très spécifique.",1,"Non : pour éliminer, il faut un test qui rate peu de malades, donc très sensible."],
+ ["RV+ = 0,88 / 0,05 = 17,6 : un test positif est environ 18 fois plus fréquent chez les malades que chez les non-malades. »",0,"Juste, et au-dessus de 10, la propriété discriminante est importante."]];
+
+const MX=[
+ "<b>Les données.</b> Un test : Se 90 %, Sp 80 %. Une maladie présente chez 10 % des patients qu'on teste.",
+ "<b>Le rapport de vraisemblance positif.</b> Un test positif est 4,5 fois plus fréquent chez les malades que chez les non-malades. Il ne dépend pas de la prévalence.",
+ "<b>La cote avant le test.</b> Pour 10 malades, 90 non-malades : une cote de 1 contre 9.",
+ "<b>Après un test positif.</b> On multiplie la cote par le RV+. Revenue en probabilité : 33 %.",
+ "<b>Vérification en fréquences naturelles.</b> Sur 1 000 patients : 100 malades, dont 90 positifs ; 900 non-malades, dont 180 positifs. 90 vrais positifs sur 270 positifs : la VPP retrouve le même 33 %.",
+];
+
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+const setGrid=(prev,hl=null)=>{GR.prev=prev;GR.se=.9;GR.sp=.9;GR.hl=hl};
+const segOn=(sel,attr,v)=>txt.querySelectorAll(sel+" button").forEach(b=>b.classList.toggle("on",b.dataset[attr]===String(v)));
+
+const STEPS=[
+ {title:"Rappel",aria:"Mille personnes représentées par des points : malades en rose, non-malades en bleu ; points pleins pour un test positif, cerclés pour un test négatif.",scene:sceneGrid,
+  html:()=>`<h2>D'abord, trois questions sur la leçon 5</h2>
+   <p>Réponds sans regarder, et mise sur ta réponse.</p>
+   ${pred("r1","Des enveloppes de randomisation transparentes exposent surtout à…",["un biais de sélection","un biais de classement","un biais d'attrition"])}
+   ${pred("r2","Tiré au sort dans le groupe chirurgie, un patient refuse l'opération. En intention de traiter, il est analysé…",["dans le groupe chirurgie","dans le groupe traitement médical","nulle part : il est exclu"])}
+   ${pred("r3","Lequel de ces critères a une évaluation objective ?",["La mortalité cardiovasculaire","La mortalité toutes causes","Un score de douleur"])}
+   <div class="later" id="lr"><p>Jusqu'ici, on comparait des traitements. Cette leçon pose une autre question : un <b>test diagnostique</b> sépare-t-il bien les malades des non-malades ?</p>
+   <p>L'objectif se formule, comme pour un essai, en PECO : une <b>population</b> (P), le <b>test évalué</b> (E), le <b>test de référence</b> qui dit qui est vraiment malade (C), et la maladie à diagnostiquer (O). On fait les deux tests au même moment, chez les mêmes patients : l'étude est le plus souvent transversale.</p>
+   <p>Sur le tableau, 1 000 personnes. Rose : malades. Bleu : non-malades. Un point plein a un test positif ; un point cerclé, un test négatif.</p></div>`,
+  enter(){setGrid(.1);const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",0,["Exact : l'investigateur choisit qui inclure selon l'enveloppe suivante.","Le classement concerne la mesure du critère ; ici, c'est la constitution des groupes qui est faussée.","L'attrition concerne les patients perdus en route, pas l'inclusion."],gate);
+   wirePred("r2",0,["Exact : on l'analyse comme il aurait dû être traité.","Ce serait une analyse selon le traitement reçu.","En intention de traiter, personne n'est exclu."],gate);
+   wirePred("r3",1,["Attribuer une cause au décès est une interprétation : critère subjectif.","Exact : un décès ne s'interprète pas.","Le patient le note lui-même : c'est subjectif."],gate)}},
+
+ {title:"Un test positif",aria:"Mille personnes, dont 10 malades. Le test est positif chez 9 malades et 99 non-malades.",scene:sceneGrid,
+  html:()=>`<h2>Ton test est positif</h2>
+   ${pred("p1","Une maladie touche 1 personne sur 100. Un test est positif chez 90 % des malades, et négatif chez 90 % des non-malades. Ton test est positif. Quelle est la probabilité que tu sois malade ?",["Environ 90 %","Environ 50 %","Moins de 10 %"])}
+   <div class="later" id="l1"><p>Compte sur le tableau. Sur 1 000 personnes, 10 sont malades, et 9 d'entre elles ont un test positif. Mais parmi les 990 non-malades, 10 % ont aussi un test positif : 99 personnes.</p>
+   <p class="formula">9 malades sur 9 + 99 = 108 positifs, soit 8 %</p>
+   <p>Les 90 % de l'énoncé répondaient à une autre question : « si je suis malade, quelle chance d'avoir un test positif ? ». Toi, tu demandes : « si mon test est positif, quelle chance d'être malade ? ». Inverser les deux est l'erreur la plus fréquente sur les tests, y compris chez les médecins.</p>
+   <div class="key">Raisonne en fréquences naturelles : « sur 1 000 personnes, combien de malades, combien de positifs ? ». Les pourcentages conditionnels trompent ; les effectifs, beaucoup moins.</div></div>`,
+  enter(){setGrid(.01,("p1" in S.pick)?"pos":null);need("Parie d'abord");
+   wirePred("p1",2,["C'est la confusion classique : 90 %, c'est la sensibilité, la probabilité d'un test positif chez un malade. Compte.","Plus bas encore. Compte les points pleins.","Exact : 9 malades sur 108 positifs."],()=>{GR.hl="pos";later("l1");ok()})}},
+
+ {title:"Le tableau",aria:"Le tableau de contingence d'un test : vrais positifs, faux positifs, faux négatifs, vrais négatifs, et les points correspondants surlignés.",scene:sceneGrid,
+  html:()=>`<h2>Quatre cases, quatre questions</h2>
+   <p>Toute étude diagnostique se résume dans un <b>tableau de contingence</b> : le test évalué en lignes, le test de référence (malades ou non) en colonnes. Prends l'habitude de le refaire toi-même à partir de l'énoncé.</p>
+   <table><thead><tr><th></th><th>Malades</th><th>Non-malades</th></tr></thead><tbody><tr><td><b>Test +</b></td><td>vrais positifs (VP)</td><td>faux positifs (FP)</td></tr><tr><td><b>Test −</b></td><td>faux négatifs (FN)</td><td>vrais négatifs (VN)</td></tr></tbody></table>
+   ${pred("p2","La sensibilité se calcule…",["parmi les malades : VP / (VP + FN)","parmi les tests positifs : VP / (VP + FP)","parmi tout le monde : (VP + VN) / total"])}
+   <div class="later" id="w2"><p>Touche chaque indicateur pour voir sur quelles cases il se calcule. Prévalence : 10 %.</p>
+   <div class="seg" id="ix"><button data-k="se">Sensibilité</button><button data-k="sp">Spécificité</button><button data-k="vpp">VPP</button><button data-k="vpn">VPN</button></div></div>
+   <div class="later" id="l2"><table><thead><tr><th>Indicateur</th><th>Probabilité…</th><th>Calcul</th></tr></thead><tbody>
+   <tr><td><b>Sensibilité</b></td><td>d'un test positif quand on est malade</td><td>VP / (VP + FN)</td></tr>
+   <tr><td><b>Spécificité</b></td><td>d'un test négatif quand on n'est pas malade</td><td>VN / (VN + FP)</td></tr>
+   <tr><td><b>VPP</b></td><td>d'être malade quand le test est positif</td><td>VP / (VP + FP)</td></tr>
+   <tr><td><b>VPN</b></td><td>de ne pas être malade quand le test est négatif</td><td>VN / (VN + FN)</td></tr></tbody></table>
+   <div class="key">Sensibilité et spécificité se lisent en colonne (on part de la maladie). Les valeurs prédictives se lisent en ligne (on part du résultat du test).</div></div>`,
+  enter(){setGrid(.1);need("Parie d'abord");const seen=S.ix||(S.ix=new Set());
+   const pick=k=>{seen.add(k);GR.hl=k;segOn("#ix","k",k);if(seen.size===4){later("l2");ok()}else need(`Encore ${4-seen.size} indicateur${4-seen.size>1?"s":""}`)};
+   wirePred("p2",0,["Exact : parmi les malades, quelle part le test repère.","Ça, c'est la valeur prédictive positive.","Ça, c'est la proportion de résultats justes, qu'on ne retient pas comme indicateur."],()=>{later("w2");txt.querySelectorAll("#ix button").forEach(b=>b.onclick=()=>pick(b.dataset.k));if(seen.size)[...seen].forEach(pick);else{GR.hl="se";need("Touche les 4 indicateurs")}})}},
+
+ {title:"La prévalence",aria:"Mille personnes et le tableau de contingence, selon la prévalence choisie au curseur ; la VPP et la VPN sont affichées.",scene:sceneGrid,
+  html:()=>`<h2>Le même test, ailleurs</h2>
+   <p>Le même test, Se 90 % et Sp 90 %, utilisé dans des populations où la maladie est plus ou moins fréquente : en population générale, en consultation spécialisée, à l'hôpital.</p>
+   ${pred("p3","Quand la prévalence augmente, la sensibilité du test…",["augmente","ne change pas","diminue"])}
+   <div class="later" id="w3"><div class="rng"><label for="rp">Prévalence <span id="vp">1 %</span></label><input type="range" id="rp" min="1" max="50" step="1" value="1"></div>
+   <div class="chips" id="ch"></div></div>
+   <div class="later" id="l3"><p>La sensibilité et la spécificité ne bougent pas : ce sont des propriétés du test, des indicateurs <b>intrinsèques</b>. Les valeurs prédictives, elles, dépendent de la population où l'on teste : ce sont des indicateurs <b>extrinsèques</b>.</p>
+   <ul><li>Maladie fréquente : un patient a de fortes chances d'être malade quel que soit le test, la <b>VPP monte</b> et la VPN baisse.</li><li>Maladie rare : la plupart des positifs sont des faux positifs, la <b>VPP s'effondre</b>.</li></ul>
+   <p>D'où une règle de lecture : les valeurs prédictives d'une étude ne valent que pour une population de même prévalence.</p>
+   <div class="key">Se, Sp, RV+ et RV− : indépendants de la prévalence, à privilégier. VPP et VPN : dépendants de la prévalence ; la VPP augmente avec elle, la VPN diminue.</div></div>`,
+  enter(){setGrid(S.prev??.01);need("Parie d'abord");
+   wirePred("p3",1,["Non : elle se calcule parmi les malades seulement, combien qu'ils soient. Vérifie.","Exact. Et les valeurs prédictives ? Fais glisser le curseur.","Non : elle se calcule parmi les malades seulement. Vérifie."],()=>{later("w3");const r=$("#rp",txt);
+     const upd=()=>{const v=+r.value;GR.prev=v/100;S.prev=GR.prev;$("#vp",txt).textContent=`${v} %`;const K=counts(GR.prev,.9,.9);
+       $("#ch",txt).innerHTML=`<span>Se 90 %</span><span>Sp 90 %</span><span>VPP ${pcs(K.vpp)}</span><span>VPN ${pcs(K.vpn)}</span>`;
+       if(v>=30)S.prevHi=true;if(S.prevHi){later("l3");ok()}else need("Monte la prévalence au-delà de 30 %")};
+     r.oninput=upd;r.value=Math.round(GR.prev*100);upd()})}},
+
+ {title:"Sous le capot",aria:"Le calcul de la probabilité d'être malade après un test positif, par le rapport de vraisemblance puis en fréquences naturelles.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : le rapport de vraisemblance</h2>
+   <p>Le <b>rapport de vraisemblance positif</b> (RV+) dit combien de fois un test positif est plus fréquent chez les malades que chez les non-malades : RV+ = Se / (1 − Sp). Le <b>RV−</b> fait de même pour un test négatif : RV− = (1 − Se) / Sp. Comme Se et Sp, ils ne dépendent pas de la prévalence.</p>
+   <p class="aside">Le passage par les cotes ne tombe pas à l'EDN ; il montre seulement comment un test transforme une probabilité d'avant en une probabilité d'après.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Dernière ligne : RV− = 0,125. Selon le barème habituel, la propriété discriminante d'un test négatif est…",["importante","modérée","faible"])}</div>
+   <div class="later" id="m7"><table><thead><tr><th>RV+</th><th>RV−</th><th>Propriété discriminante</th></tr></thead><tbody>
+   <tr><td>&gt; 10</td><td>&lt; 0,1</td><td>importante</td></tr><tr><td>5 à 10</td><td>0,1 à 0,2</td><td>modérée</td></tr><tr><td>2 à 5</td><td>0,2 à 0,5</td><td>faible</td></tr><tr><td>1 à 2</td><td>0,5 à 1</td><td>très faible</td></tr></tbody></table>
+   <div class="key">Plus le RV+ est élevé, plus un test positif aide à confirmer. Plus le RV− est proche de 0, plus un test négatif aide à éliminer.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",1,["Il faudrait un RV− sous 0,1.","Exact : entre 0,1 et 0,2.","Il faudrait un RV− entre 0,2 et 0,5."],()=>{tween(MA[5],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Le seuil",aria:"Distribution de la CRP chez les malades et chez les non-malades, avec un seuil mobile ; faux négatifs en rose, faux positifs en bleu.",scene:sceneDist,
+  html:()=>`<h2>Où placer le seuil ?</h2>
+   <p>Beaucoup de tests donnent une valeur continue, comme la CRP. Malades et non-malades ont des valeurs qui se chevauchent. On choisit un <b>seuil</b> : au-dessus, le test est dit positif.</p>
+   <p>Zone rose : malades sous le seuil, les faux négatifs. Zone bleue : non-malades au-dessus, les faux positifs.</p>
+   ${pred("p5","Si on abaisse le seuil…",["la sensibilité augmente et la spécificité baisse","les deux augmentent","la sensibilité baisse et la spécificité augmente"])}
+   <div class="later" id="w5"><div class="rng"><label for="rt">Seuil de CRP <span id="vt">50 mg/L</span></label><input type="range" id="rt" min="10" max="130" step="5" value="50"></div></div>
+   <div class="later" id="l5"><p>On ne gagne pas sur les deux tableaux à la fois. Abaisser le seuil : <b>moins de faux négatifs</b>, la sensibilité monte, mais plus de faux positifs, la spécificité baisse. Le relever : l'inverse.</p>
+   <div class="key">Abaisser le seuil : Se ↑, Sp ↓. Relever le seuil : Se ↓, Sp ↑. Le bon seuil dépend de l'usage du test.</div></div>`,
+  enter(){Object.assign(DS,{t:"A",roc:false,both:false});need("Parie d'abord");
+   wirePred("p5",0,["Exact. Vérifie avec le curseur.","Un seuil ne fait pas de miracle : vérifie avec le curseur.","C'est ce qui se passe quand on le relève. Vérifie."],()=>{later("w5");const r=$("#rt",txt),seen=S.thrSeen||(S.thrSeen={lo:false,hi:false});
+     const upd=()=>{DS.thr=+r.value;$("#vt",txt).textContent=`${r.value} mg/L`;if(DS.thr<=30)seen.lo=true;if(DS.thr>=90)seen.hi=true;
+       if(seen.lo&&seen.hi){later("l5");ok()}else need(seen.lo?"Monte le seuil à 90 ou plus":seen.hi?"Descends le seuil à 30 ou moins":"Essaie un seuil bas, puis un seuil haut")};
+     r.oninput=upd;r.value=DS.thr;upd()})}},
+
+ {title:"Dépister ou confirmer",aria:"Distribution de la CRP chez les malades et les non-malades, avec le seuil choisi pour l'usage du test.",scene:sceneDist,
+  html:()=>`<h2>À quoi sert le test ?</h2>
+   ${pred("p6a","Dépistage d'une maladie grave et curable, où rater un malade coûte cher. Quel seuil ?",["Un seuil bas : test très sensible","Un seuil haut : test très spécifique"],"Choisis")}
+   <div class="later" id="w6">${pred("p6b","Confirmer un diagnostic avant un traitement lourd. Quel seuil ?",["Un seuil bas : test très sensible","Un seuil haut : test très spécifique"],"Choisis")}</div>
+   <div class="later" id="l6"><ul><li><b>Test très sensible</b> : il rate rarement un malade (peu de faux négatifs). C'est celui du dépistage, et un résultat négatif rassure.</li><li><b>Test très spécifique</b> : il déclare rarement positif un non-malade (peu de faux positifs). C'est celui de la confirmation.</li></ul>
+   <p class="aside">Même en dépistage, il faut un compromis avec la spécificité quand l'examen de confirmation est invasif ou risqué, ou quand l'attente du résultat est très anxiogène. Une campagne de dépistage organisé exige un test à la fois très sensible et très spécifique.</p>
+   <div class="key">Dépister, éliminer : sensibilité. Confirmer : spécificité.</div></div>`,
+  enter(){Object.assign(DS,{t:"A",roc:false,both:false,thr:50});need("Choisis d'abord");
+   wirePred("p6a",0,["Exact : on veut le moins possible de faux négatifs.","On raterait des malades : en dépistage, on veut peu de faux négatifs."],()=>{DS.thr=30;later("w6");if(!("p6b" in S.pick))need("Choisis d'abord")},false);
+   wirePred("p6b",1,["On traiterait lourdement des non-malades : il faut peu de faux positifs.","Exact : peu de faux positifs avant un traitement lourd."],()=>{DS.thr=90;later("l6");ok()},false)}},
+
+ {title:"La courbe ROC",aria:"À gauche la distribution de la CRP avec le seuil, à droite la courbe ROC du test, sensibilité en fonction de 1 moins la spécificité, avec le point du seuil actuel.",scene:sceneDist,
+  html:()=>`<h2>Tous les seuils d'un coup</h2>
+   <p>La <b>courbe ROC</b> trace, pour tous les seuils possibles, la sensibilité (en ordonnée) en fonction de 1 − spécificité, le taux de faux positifs (en abscisse). Le point jaune est le seuil du curseur.</p>
+   <div class="rng"><label for="rr">Seuil de CRP <span id="vr">50 mg/L</span></label><input type="range" id="rr" min="0" max="150" step="5" value="50"></div>
+   ${pred("p7","Un « test » qui tirerait à pile ou face aurait une aire sous la courbe ROC de…",["0","0,5","1"])}
+   <div class="later" id="w7"><p>Compare deux tests pour le même diagnostic.</p><div class="seg" id="tt"><button data-t="A">Test A</button><button data-t="B">Test B</button></div></div>
+   <div class="later" id="l7"><p>Plus les malades et les non-malades sont séparés, plus la courbe monte vite vers le coin en haut à gauche (Se 1, faux positifs 0), et plus l'<b>aire sous la courbe</b> (AUC) approche de 1. La diagonale, d'aire 0,5, est celle du hasard.</p>
+   <div class="key">L'aire sous la courbe ROC va de 0,5 (hasard) à 1 (test parfait). Comparer les aires de deux tests compare leurs performances sans choisir de seuil.</div></div>`,
+  enter(){Object.assign(DS,{roc:true,both:false,t:DS.t==="B"?"B":"A"});const r=$("#rr",txt),tried=S.rocT||(S.rocT=new Set());DS.thr=Math.min(150,DS.thr);r.value=DS.thr;$("#vr",txt).textContent=`${DS.thr} mg/L`;
+   r.oninput=()=>{DS.thr=+r.value;$("#vr",txt).textContent=`${r.value} mg/L`};need("Parie d'abord");
+   const sw=t=>{tried.add(t);DS.t=t;DS.both=tried.size===2;segOn("#tt","t",t);if(tried.size===2){later("l7");ok()}else need("Essaie l'autre test")};
+   wirePred("p7",1,["Une aire de 0 voudrait dire un test toujours à l'envers, ce qui serait en fait très informatif.","Exact : la diagonale.","1, c'est le test parfait."],()=>{later("w7");txt.querySelectorAll("#tt button").forEach(b=>b.onclick=()=>sw(b.dataset.t));if(tried.size)sw(DS.t);else{DS.t="A";need("Compare les deux tests")}})}},
+
+ {title:"La référence",aria:"Le schéma d'une étude diagnostique : tous les patients suspects reçoivent le test évalué et le test de référence, interprétés indépendamment.",scene:sceneRef,
+  html:()=>`<h2>Qui dit qui est malade ?</h2>
+   <p>Toutes les cases du tableau reposent sur le <b>test de référence</b> (gold standard) : c'est lui qui désigne les malades et les non-malades. Il doit être incontestable et déjà validé. Avec une référence imparfaite, on mesure l'accord entre deux tests, pas les performances du test évalué.</p>
+   <p>Le protocole idéal, sur le tableau : les deux tests chez <b>tous</b> les patients, réalisés de façon standardisée, et interprétés indépendamment l'un de l'autre.</p>
+   ${pred("p8","Un radiologue lit le scanner évalué en connaissant déjà le résultat de l'IRM de référence. Les performances du scanner seront…",["surestimées","sous-estimées","non modifiées"])}
+   <div class="later" id="l8"><p>Quand on sait qu'il y a une anomalie, on la trouve plus facilement : le test évalué « copie » la référence, et ses performances sont surestimées. C'est un <b>biais de classement</b>. Parade : celui qui lit le test évalué est en aveugle du test de référence, et inversement.</p>
+   <div class="key">Test de référence incontestable, réalisé chez tous ; les deux tests interprétés en aveugle l'un de l'autre.</div></div>`,
+  enter(){RF.blind=!("p8" in S.pick);need("Parie d'abord");
+   wirePred("p8",0,["Exact : biais de classement.","C'est l'inverse : il trouve plus facilement ce qu'il sait déjà présent.","Savoir modifie la lecture, surtout pour un examen d'interprétation subjective."],()=>{RF.blind=false;later("l8");ok()})}},
+
+ {title:"Vérification",aria:"Deux tableaux de contingence : ce qui est vrai, et ce que l'étude observe quand seuls les patients au test positif ont le test de référence.",scene:sceneVer,
+  html:()=>`<h2>Ne vérifier que les positifs</h2>
+   <p>Le test de référence est souvent invasif ou coûteux : une biopsie, une coronarographie. Tentation : ne le faire qu'aux patients dont le test évalué est positif. Les autres, au test négatif, sont comptés comme non-malades.</p>
+   ${pred("p9","Que devient la sensibilité mesurée ?",["Elle est surestimée","Elle est sous-estimée","Elle ne change pas"])}
+   <div class="later" id="w9"><div class="seg" id="vv"><button data-m="t">Tout le monde vérifié</button><button data-m="p">Seuls les positifs vérifiés</button></div></div>
+   <div class="later" id="l9"><p>Les 40 malades au test négatif ne passent jamais le test de référence : ils sont rangés parmi les vrais négatifs. Les faux négatifs disparaissent, et la sensibilité affichée atteint 100 %. C'est le <b>biais de vérification</b> (work-up bias) : il surestime les performances du test.</p>
+   <div class="key">Le test de référence doit être fait chez tous les patients, quel que soit le résultat du test évalué. Sinon : biais de vérification.</div></div>`,
+  enter(){need("Parie d'abord");const tried=S.vv||(S.vv=new Set());if(!tried.size)VR.mode="t";
+   const sw=m=>{tried.add(m);VR.mode=m;segOn("#vv","m",m);if(tried.size===2){later("l9");ok()}else need("Compare les deux protocoles")};
+   wirePred("p9",0,["Exact : les faux négatifs ne sont jamais découverts. Compare.","C'est l'inverse : compare.","Compare les deux protocoles."],()=>{later("w9");txt.querySelectorAll("#vv button").forEach(b=>b.onclick=()=>sw(b.dataset.m));if(tried.size)sw(VR.mode);else sw("p")})}},
+
+ {title:"Le spectre",aria:"Distribution de la CRP chez les malades et les non-malades, dans la population réelle ou chez des malades sévères comparés à des volontaires sains.",scene:sceneDist,
+  html:()=>`<h2>Des patients trop faciles</h2>
+   <p>Pour évaluer la CRP dans les infections bactériennes de l'enfant, une équipe compare des enfants hospitalisés pour une infection sévère à des enfants en bonne santé, vus en consultation de vaccination. Le test s'adressera ensuite aux enfants fébriles des urgences.</p>
+   ${pred("p10","Les performances mesurées seront…",["surestimées","justes","sous-estimées"])}
+   <div class="later" id="w10"><div class="seg" id="sv"><button data-t="A">Enfants fébriles des urgences</button><button data-t="S">Sévères et sains</button></div></div>
+   <div class="later" id="l10"><p>Malades très sévères d'un côté, sujets clairement sains de l'autre : les deux distributions ne se touchent plus, et le test paraît presque parfait. Aux urgences, avec les formes débutantes et les fièvres trompeuses, il fera nettement moins bien.</p>
+   <p>C'est le <b>biais de spectre</b>, un biais de sélection : les patients étudiés ne représentent pas tout le spectre de la maladie, ni ceux à qui le test s'appliquera. La population d'étude doit ressembler à la population cible : des patients chez qui on se pose vraiment la question diagnostique.</p>
+   <div class="key">Biais de spectre : biais de sélection. Inclure des formes typiques et des sujets sains surestime la sensibilité et la spécificité.</div></div>`,
+  enter(){Object.assign(DS,{roc:false,both:false,thr:50});const tried=S.sv||(S.sv=new Set());if(!tried.size)DS.t="A";need("Parie d'abord");
+   const sw=t=>{tried.add(t);DS.t=t;segOn("#sv","t",t);if(tried.size===2){later("l10");ok()}else need("Compare les deux populations")};
+   wirePred("p10",0,["Exact. Compare.","Compare les deux populations.","C'est l'inverse : compare."],()=>{later("w10");txt.querySelectorAll("#sv button").forEach(b=>b.onclick=()=>sw(b.dataset.t));if(tried.size)sw(DS.t);else sw("S")})}},
+
+ {title:"Trouve l'erreur",aria:"Tableau de contingence d'une étude : test rapide contre culture de gorge chez 400 enfants.",scene:sceneAng,
+  html:()=>`<h2>Un résumé à corriger</h2>
+   <p>Étude de la performance d'un test rapide de l'angine streptococcique, chez des enfants consultant aux urgences pédiatriques, contre la culture de gorge comme test de référence. Le tableau de contingence est sur le tableau.</p>
+   ${fte("e1","Le paragraphe des auteurs contient trois erreurs. Touche-les.",PH1)}
+   <div class="later" id="l11"><div class="key">Lire une étude diagnostique : population (spectre), test de référence (chez tous, en aveugle), tableau de contingence refait, indicateurs indépendants de la prévalence d'abord.</div></div>`,
+  enter(){wireFte("e1",PH1,()=>{ok();later("l11")})}},
+
+ {title:"Vérifie",aria:"Mille personnes, malades et non-malades, et le résultat d'un test.",scene:sceneGrid,
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){setGrid(.1);S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Mille personnes, malades et non-malades, et le résultat d'un test.",scene:sceneGrid,
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Réponses justes : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li>Refais toujours le <b>tableau de contingence</b>, en fréquences naturelles : sur 1 000 personnes, combien de malades, combien de positifs.</li>
+   <li><b>Sensibilité</b> = VP / (VP + FN), <b>spécificité</b> = VN / (VN + FP) : en colonne, intrinsèques, indépendantes de la prévalence, comme RV+ = Se / (1 − Sp) et RV− = (1 − Se) / Sp.</li>
+   <li><b>VPP</b> = VP / (VP + FP), <b>VPN</b> = VN / (VN + FN) : en ligne, dépendantes de la prévalence. Maladie rare : VPP basse, même avec un excellent test.</li>
+   <li><b>Seuil</b> : l'abaisser augmente la sensibilité et diminue la spécificité. Dépister : sensibilité ; confirmer : spécificité.</li>
+   <li><b>Courbe ROC</b> : Se en fonction de 1 − Sp ; aire de 0,5 (hasard) à 1 (parfait) ; compare deux tests sans choisir de seuil.</li>
+   <li><b>Biais</b> : de spectre (sélection, population non représentative), de vérification (référence pas faite chez tous), de classement (tests non interprétés en aveugle l'un de l'autre). Tous surestiment les performances.</li></ol>
+   <div class="next"><b><a href="cours-7-etiologie.html">Leçon 7 : l'étude étiologique</a></b><br>Cohorte et cas-témoins, risque relatif et odds ratio, biais de mémoire et choix des témoins, confusion et appariement, causalité.</div>`},
+  enter(){setGrid(.1);ok()}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});
+  setGrid(.1);Object.assign(DS,{thr:50,t:"A",roc:false,both:false});RF.blind=true;VR.mode="t";go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

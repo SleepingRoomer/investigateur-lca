@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 0 : les bases mathématiques de la LCA</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 0 : les bases mathématiques<small>Pourcentages, moyenne, écart-type, racine carrée, échelle log, probabilités</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 à 11 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   la boîte à outils des leçons : proportion et pourcentage, moyenne et médiane, écart-type, carré et racine (√n),
+          rapport, échelle logarithmique, probabilité d'« au moins un », tableau 2 × 2, lecture d'un IC sur un axe */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+/* nombre à la française, au plus d décimales, sans zéros inutiles */
+const fx=(x,d=2)=>{let s=x.toFixed(d);if(s.includes("."))s=s.replace(/0+$/,"").replace(/\.$/,"");return s.replace(".",",")};
+const SUP="⁰¹²³⁴⁵⁶⁷⁸⁹",sup=n=>String(n).split("").map(c=>SUP[+c]).join("");
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function qnorm(p){let lo=-6,hi=6;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(Phi(m)<p)lo=m;else hi=m}return (lo+hi)/2}
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* texte réduit pour tenir dans une largeur donnée */
+function textFit(s,x,y,maxW,o={}){let size=o.size||12;ctx.font=`${o.weight||500} ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>maxW)size*=maxW/w;text(s,x,y,{...o,size})}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);
+  let size=o.size||12;if(o.maxW&&w>o.maxW){size*=o.maxW/w;ctx.font=`${o.weight||700} ${size}px ${FONT}`}
+  const w2=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w2:o.align==="center"?x-w2/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,size,align:"left",color:col});ctx.font=`${o.weight||700} ${size}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent. Filet de sécurité : si requestAnimationFrame est gelé (panneau caché),
+   un minuteur pose la valeur finale ; rien dans la leçon n'attend un tween pour débloquer une étape */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+    setTimeout(()=>{if(TW.has(tw)){TW.delete(tw);Object.assign(o,to);o.__tw=null;res()}},delay+d+250);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------------------------------------------------------------- scène : la boîte à outils */
+const TOOLS=[["%","pourcentage"],["Me","médiane"],["σ","écart-type"],["x²","carré"],["√n","racine carrée"],["a / b","rapport"],["log","échelle log"],["P","probabilité"],["2 × 2","tableau"],["IC","lire un axe"]];
+const TILEQ={0:"pt1",1:"pt2",4:"pt3",6:"pt4"};
+function tileState(i){const id=TILEQ[i];if(!id||!(id in S.pick))return "none";return S.pick[id]===S.good[id]?"ok":"ko"}
+function sceneTools(all){const sm=small(),cols=5,rows=2,pad=sm?7:14,mx=sm?12:30,head=sm?34:60;
+  const tw=(W-2*mx-(cols-1)*pad)/cols,th=Math.min(tw*.95,(H-head-(sm?16:40)-(rows-1)*pad)/rows),y0=head+(H-head-(rows*th+(rows-1)*pad))/2;
+  textFit(all?"Ta boîte à outils est prête pour la leçon 1":"Ta boîte à outils pour la LCA",W/2,Math.max(sm?22:34,y0-(sm?12:22)),W-24,{size:sm?14:18,weight:700,align:"center"});
+  TOOLS.forEach(([s,c],i)=>{const r=Math.floor(i/cols),k=i%cols,x=mx+k*(tw+pad),y=y0+r*(th+pad),st=all?"ok":tileState(i),col=st==="ok"?C.sky:st==="ko"?C.salmon:C.dim;
+    ctx.save();rrect(x,y,tw,th,10);ctx.fillStyle=st==="ko"?"rgba(236,155,161,.14)":st==="ok"?"rgba(127,176,255,.12)":"rgba(255,255,255,.03)";ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    textFit(s,x+tw/2,y+th*.5,tw-10,{size:Math.min(sm?20:32,th*.34),weight:700,align:"center",color:st==="none"?C.ink:col});
+    textFit(c,x+tw/2,y+th*.5+Math.min(sm?16:26,th*.3),tw-8,{size:sm?10:13,weight:600,align:"center",color:C.mute})});
+  if(!all&&Object.values(TILEQ).some(id=>id in S.pick))text("rose : à regarder de près",W/2,H-(sm?8:18),{size:sm?11:13,color:C.salmon,weight:600,align:"center"})}
+
+/* ---------------------------------------------------------------- scène : 400 patients */
+const GR={k:12};
+function sceneGrid(){const sm=small(),cols=20,top=sm?52:96,bot=sm?10:28;const sz=Math.min((W-(sm?20:60))/cols,(H-top-bot)/20),x0=(W-sz*cols)/2;
+  for(let i=0;i<400;i++){const r=Math.floor(i/cols),c=i%cols;dot(x0+c*sz+sz/2,top+r*sz+sz/2,sz*.36,i<GR.k?C.salmon:C.dim)}
+  texts([[`${nf(GR.k)} malades`,C.salmon],[" sur ",C.ink],["400 patients",C.light]],W/2,sm?20:36,{size:sm?14:18,align:"center",maxW:W-20});
+  texts([[`${nf(GR.k)} / 400 = ${fx(GR.k/400,4)} = `,C.ink],[`${fx(GR.k/4)} %`,C.yellow]],W/2,sm?40:70,{size:sm?14:22,align:"center",maxW:W-20})}
+
+/* ---------------------------------------------------------------- scène : moyenne et médiane (durées de séjour) */
+const LOS=[2,3,3,4,4,5,5,6,40],MM={out:false};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const median=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+function geoX(xmin,xmax){const sm=small(),L=sm?18:44,R=W-(sm?18:44),base=H-(sm?46:62),top=sm?64:104;return {sm,L,R,base,top,px:v=>L+(v-xmin)/(xmax-xmin)*(R-L)}}
+function axisX(g,ticks,lab,fmt=String){ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  ticks.forEach(t=>{const x=g.px(t);line(x,g.base,x,g.base+4);text(fmt(t),x,g.base+17,{size:11,color:C.mute,align:"center"})});
+  textFit(lab,(g.L+g.R)/2,g.base+34,g.R-g.L,{size:11,color:C.mute,align:"center"})}
+function sceneMM(){const g=geoX(0,45);axisX(g,[0,5,10,15,20,25,30,35,40,45],"Durée de séjour (jours)");
+  const vals=MM.out?LOS.slice(0,8):LOS,cnt={},r=g.sm?6:9;
+  vals.forEach(v=>{const k=cnt[v]=(cnt[v]||0)+1;dot(g.px(v),g.base-r-2-(k-1)*(2*r+3),r,v===40?C.salmon:C.light)});
+  if(!MM.out)text("un patient compliqué",g.px(40),g.base-2*r-14,{size:11,color:C.salmon,weight:600,align:"center"});
+  const m=mean(vals),me=median(vals);
+  dashed(g.px(me),g.top+4,g.px(me),g.base,C.yellow,2);dashed(g.px(m),g.top+26,g.px(m),g.base,C.sky,2);
+  text(`médiane = ${fx(me,1)} jours`,g.px(me)+6,g.top,{size:g.sm?12:14,weight:700,color:C.yellow});
+  text(`moyenne = ${fx(m,1)} jours`,g.px(m)+6,g.top+22,{size:g.sm?12:14,weight:700,color:C.sky});
+  textFit(`${vals.length} patients : ${vals.join(", ")} jours`,g.L,g.sm?22:40,g.R-g.L,{size:g.sm?12:15,weight:600,color:C.ink})}
+
+/* ---------------------------------------------------------------- scène : l'écart-type (pression systolique de 120 patients) */
+const SD={s:15},ZQ=Array.from({length:120},(_,i)=>qnorm((i+.5)/120));
+function sceneSD(){const g=geoX(50,210);axisX(g,[60,80,100,120,140,160,180,200],"Pression artérielle systolique (mmHg)");
+  const m=130,s=SD.s,lo=m-1.96*s,hi=m+1.96*s;
+  ctx.save();ctx.globalAlpha*=.16;ctx.fillStyle=C.sky;ctx.fillRect(g.px(lo),g.top,g.px(hi)-g.px(lo),g.base-g.top);ctx.restore();
+  dashed(g.px(lo),g.top,g.px(lo),g.base,C.sky,1.5);dashed(g.px(hi),g.top,g.px(hi),g.base,C.sky,1.5);
+  const bins={};ZQ.forEach(z=>{const v=m+s*z;if(v<50||v>210)return;const b=Math.floor(v/5);(bins[b]=bins[b]||[]).push(v)});
+  const maxc=Math.max(...Object.values(bins).map(a=>a.length)),step=Math.min(g.sm?8:10,(g.base-g.top-26)/maxc),bw=g.px(5)-g.px(0),rad=Math.max(1.5,Math.min(step/2-.6,bw/2-1));
+  for(const b in bins)bins[b].forEach((v,k)=>dot(g.px(b*5+2.5),g.base-step/2-1-k*step,rad,C.light));
+  dashed(g.px(m),g.top-6,g.px(m),g.base,C.yellow,2);
+  text(`moyenne ${m}`,g.px(m),g.top-12,{size:12,weight:700,color:C.yellow,align:"center"});
+  texts([["écart-type = ",C.ink],[`${s} mmHg`,C.salmon]],g.L,g.sm?20:36,{size:g.sm?14:18});
+  textFit(`95 % des patients entre ${fr(lo,0)} et ${fr(hi,0)} mmHg (moyenne ± 1,96 écart-type)`,g.L,g.sm?40:64,g.R-g.L,{size:g.sm?12:14,weight:600,color:C.sky})}
+
+/* ---------------------------------------------------------------- scène : le calcul, ligne par ligne */
+const MLINES=["valeurs : 60   70   75   80   90","moyenne = 375 / 5 = 75","écarts : − 15   − 5   0   + 5   + 15   (somme = 0)","au carré : 225   25   0   25   225   (somme = 500)","variance = 500 / (5 − 1) = 125","écart-type = √125 = 11,2","moyenne de 100 patients : 11,2 / √100 = 1,1"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const sm=small(),n=MLINES.length,lh=Math.min(sm?34:60,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;ctx.save();ctx.globalAlpha*=MA[i].a;textFit(s,W/2,y0+i*lh,W-24,{size:sm?15:Math.min(24,W/30),weight:600,align:"center",color:i===n-1?C.salmon:i===5?C.sky:C.ink});ctx.restore()})}
+
+/* ---------------------------------------------------------------- scène : √n et la largeur de l'IC */
+const NS=[100,200,400,800,1600],SQ={i:2};
+const hw=n=>196*Math.sqrt(.3*.7/n);
+function sceneSqrt(){const g=geoX(10,50);axisX(g,[10,20,30,40,50],"Pourcentage de guérison estimé, avec son IC à 95 %",t=>t+" %");
+  const gy=Math.min(g.sm?40:84,(g.base-g.top-10)/NS.length);
+  NS.forEach((n,i)=>{const y=g.top+10+i*gy+gy*.6,on=i===SQ.i,col=on?C.sky:C.dim,h=hw(n);
+    ctx.strokeStyle=col;ctx.lineWidth=on?4:2;line(g.px(30-h),y,g.px(30+h),y);ctx.lineWidth=2;line(g.px(30-h),y-5,g.px(30-h),y+5);line(g.px(30+h),y-5,g.px(30+h),y+5);
+    ctx.fillStyle=col;ctx.fillRect(g.px(30)-4,y-4,8,8);
+    text(`n = ${nf(n)}`,g.L,y+4,{size:g.sm?11:13,weight:on?700:500,color:on?C.ink:C.mute});
+    if(on)text(`± ${fr(h,1)} points`,g.px(30+h)+10,y+4,{size:g.sm?11:13,weight:700,color:C.sky})});
+  const n=NS[SQ.i];texts([[`${nf(n)} patients : `,C.ink],[`30 % ± ${fr(hw(n),1)} points`,C.sky]],g.L,g.sm?20:36,{size:g.sm?14:18,maxW:g.R-g.L});
+  textFit(`± 1,96 × √( 0,3 × 0,7 / ${nf(n)} ) : n sous la racine`,g.L,g.sm?40:64,g.R-g.L,{size:g.sm?12:14,weight:600,color:C.mute})}
+
+/* ---------------------------------------------------------------- scène : différence et rapport */
+const RT={st:0};
+function sceneRatio(){const sm=small(),base=H-(sm?40:60),top=sm?70:120,ymax=8,py=v=>base-(v/ymax)*(base-top),bw=Math.min(sm?70:120,W*.18),cx=[W*.32,W*.62];
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(W*.12,base,W*.88,base);
+  [[6.6,"contrôle",C.light],[4.5,"traitement",C.sky]].forEach(([v,lab,col],i)=>{ctx.fillStyle=col;ctx.fillRect(cx[i]-bw/2,py(v),bw,base-py(v));
+    text(`${fr(v,1)} %`,cx[i],py(v)-10,{size:sm?15:20,weight:700,color:col,align:"center"});text(lab,cx[i],base+20,{size:sm?12:14,color:C.mute,weight:600,align:"center"})});
+  if(RT.st>=1){const x=cx[1]+bw/2+14;dashed(cx[0]+bw/2,py(6.6),x+8,py(6.6),C.yellow,1.5);ctx.strokeStyle=C.yellow;ctx.lineWidth=2;line(x,py(6.6),x,py(4.5));
+    text("différence :",x+8,(py(6.6)+py(4.5))/2-2,{size:sm?11:13,color:C.yellow,weight:600});text("2,1 points",x+8,(py(6.6)+py(4.5))/2+14,{size:sm?12:14,color:C.yellow,weight:700})}
+  texts(RT.st>=1?[["RR = ",C.ink],["4,5 %",C.sky],[" / ",C.ink],["6,6 %",C.light],[" = 0,68",C.salmon]]:[["4,5 %",C.sky],[" / ",C.ink],["6,6 %",C.light],[" = ?",C.ink]],W/2,sm?24:44,{size:sm?17:24,align:"center",maxW:W-20});
+  if(RT.st>=2)textFit("1 − 0,68 = 0,32 : 32 % d'événements en moins, en relatif",W/2,sm?48:80,W-20,{size:sm?12:15,weight:700,color:C.salmon,align:"center"})}
+
+/* ---------------------------------------------------------------- scène : règle ordinaire ou échelle logarithmique */
+const LG={k:0};const LP=[[.25,"÷ 4"],[.5,"÷ 2"],[1,"1"],[2,"× 2"],[4,"× 4"]];
+function sceneLog(){const sm=small(),L=sm?22:50,R=W-(sm?22:50),y=H*.42,lin=v=>L+v/4.4*(R-L),lg=v=>L+(Math.log(v)-Math.log(.2))/(Math.log(5)-Math.log(.2))*(R-L),px=v=>lin(v)+(lg(v)-lin(v))*LG.k;
+  textFit(LG.k<.5?"Règle ordinaire : de 0 à 1, tout est tassé":"Échelle logarithmique : ÷ 2 et × 2 à la même distance de 1",W/2,sm?24:44,W-20,{size:sm?13:17,weight:700,color:LG.k<.5?C.salmon:C.sky,align:"center"});
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,y,R,y);
+  dashed(px(1),y-70,px(1),y+6,C.yellow,1.5);
+  LP.forEach(([v,lab])=>{const x=px(v);ctx.strokeStyle=C.dim;line(x,y,x,y+5);text(fr(v,v<1?2:0).replace(",50",",5"),x,y+20,{size:12,color:C.mute,align:"center"});
+    dot(x,y,7,v<1?C.sky:v>1?C.salmon:C.yellow);text(lab,x,y-14,{size:sm?12:14,weight:700,color:v<1?C.sky:v>1?C.salmon:C.yellow,align:"center"})});
+  const by=y-44;ctx.lineWidth=3;ctx.strokeStyle=C.sky;line(px(.5),by,px(1),by);ctx.strokeStyle=C.salmon;line(px(1),by-8,px(2),by-8);
+  text("Risque relatif",(L+R)/2,y+38,{size:11,color:C.mute,align:"center"});
+  /* un IC de RR, asymétrique sur la règle, symétrique sur l'échelle log */
+  const yi=H*.78,a=px(.52),b=px(.68),c=px(.89);ctx.strokeStyle=C.light;ctx.lineWidth=3;line(a,yi,c,yi);ctx.lineWidth=2;line(a,yi-5,a,yi+5);line(c,yi-5,c,yi+5);ctx.fillStyle=C.ink;ctx.fillRect(b-5,yi-5,10,10);
+  textFit("RR 0,68 (IC 0,52 ; 0,89)",L,yi-14,W-2*L,{size:sm?11:13,weight:700,color:C.light});
+  textFit(LG.k<.5?"bras gauche 0,16, bras droit 0,21 : IC tordu":"deux bras égaux : IC symétrique",L,yi+24,W-2*L,{size:sm?11:13,weight:600,color:C.mute})}
+
+/* ---------------------------------------------------------------- scène : probabilité d'au moins un faux positif */
+const PB={k:2};
+const atl=k=>1-Math.pow(.95,k);
+function sceneProb(){const sm=small(),L=sm?34:60,R=W-(sm?14:40),base=H-(sm?40:56),top=sm?70:116,py=v=>base-v*(base-top),n=30,bw=(R-L)/n;
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,base,R,base);[0,.25,.5,.75,1].forEach(t=>text(`${t*100} %`,L-6,py(t)+4,{size:11,color:C.mute,align:"right"}));
+  dashed(L,py(.5),R,py(.5),C.yellow,1.2);
+  for(let k=1;k<=n;k++){const v=atl(k),on=k===PB.k;ctx.fillStyle=on?C.salmon:k<PB.k?C.light:C.dim;ctx.fillRect(L+(k-1)*bw+1,py(v),bw-2,base-py(v));
+    if(k===1||k%5===0)text(String(k),L+(k-.5)*bw,base+16,{size:11,color:C.mute,align:"center"})}
+  text("Nombre de tests",(L+R)/2,base+32,{size:11,color:C.mute,align:"center"});
+  const k=PB.k;texts([[`${k} test${k>1?"s":""} : 1 − 0,95${sup(k)} = `,C.ink],[`${fr(atl(k)*100,1)} %`,C.salmon]],W/2,sm?24:44,{size:sm?16:22,align:"center",maxW:W-20});
+  textFit("probabilité d'au moins un faux positif, à 5 % chacun",W/2,sm?46:76,W-20,{size:sm?12:14,weight:600,color:C.mute,align:"center"})}
+
+/* ---------------------------------------------------------------- scène : le tableau 2 × 2 */
+const TB={hl:0};
+const TBL=[["","Événement","Pas d'événement","Total"],["Traitement","45","955","1 000"],["Contrôle","66","934","1 000"],["Total","111","1 889","2 000"]];
+function sceneTable(){const sm=small(),mx=sm?10:36,w0=(W-2*mx)*.27,cw=(W-2*mx-w0)/3,top=sm?20:70,rh=Math.min(sm?42:66,(H-top-(sm?60:110))/4);
+  const X=c=>c===0?mx:mx+w0+(c-1)*cw,Wd=c=>c===0?w0:cw;
+  const NUM=TB.hl?"1,1":"",DEN=TB.hl===1?"1,3":TB.hl===2?"3,1":"";
+  TBL.forEach((row,r)=>row.forEach((s,c)=>{const x=X(c),y=top+r*rh,key=r+","+c;
+    let bg=null;if(key===NUM)bg="rgba(236,155,161,.30)";else if(key===DEN)bg="rgba(127,176,255,.28)";else if((TB.hl===1&&r===1&&c>0)||(TB.hl===2&&c===1&&r>0))bg="rgba(255,255,255,.06)";
+    if(bg){ctx.fillStyle=bg;ctx.fillRect(x+1,y+1,Wd(c)-2,rh-2)}
+    ctx.strokeStyle=C.dim;ctx.lineWidth=1;ctx.strokeRect(x,y,Wd(c),rh);
+    const col=key===NUM?C.salmon:key===DEN?C.sky:r===0||c===0?C.mute:C.ink;
+    textFit(s,x+Wd(c)/2,y+rh/2+(r===0||c===0?4:6),Wd(c)-8,{size:r===0||c===0?(sm?11:14):(sm?15:21),weight:r===0||c===0?600:700,color:col,align:"center"})}));
+  const yb=top+4*rh+(sm?28:46);
+  if(TB.hl===1)texts([["45",C.salmon],[" / ",C.ink],["1 000",C.sky],[" = 4,5 % : le risque chez les traités",C.ink]],W/2,yb,{size:sm?13:17,align:"center",maxW:W-20});
+  else if(TB.hl===2)texts([["45",C.salmon],[" / ",C.ink],["111",C.sky],[" = 40,5 % des événements sont chez les traités",C.ink]],W/2,yb,{size:sm?13:17,align:"center",maxW:W-20});
+  else textFit("En ligne : les groupes. En colonne : ce qui leur arrive.",W/2,yb,W-20,{size:sm?13:16,weight:600,color:C.mute,align:"center"})}
+
+/* ---------------------------------------------------------------- scène : des IC de RR sur un axe logarithmique */
+const RMIN=.15,RMAX=6;
+function geoR(){const sm=small(),L=sm?16:36,R=W-(sm?16:36),base=H-(sm?46:52),top=sm?52:72;return {sm,L,R,base,top,px:v=>L+(Math.log(Math.max(RMIN,Math.min(RMAX,v)))-Math.log(RMIN))/(Math.log(RMAX)-Math.log(RMIN))*(R-L)}}
+function sceneIC(rows,act){const g=geoR();ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  [.25,.5,1,2,4].forEach(t=>{const x=g.px(t);line(x,g.base,x,g.base+4);text(fr(t,t<1?2:0).replace(",50",",5"),x,g.base+17,{size:11,color:C.mute,align:"center"})});
+  text("Risque relatif, traitement / contrôle (échelle logarithmique)",(g.L+g.R)/2,g.base+33,{size:11,color:C.mute,align:"center"});
+  text("← moins d'événements",g.L,g.top-30,{size:11,color:C.sky,weight:600});text("plus d'événements →",g.R,g.top-30,{size:11,color:C.salmon,weight:600,align:"right"});
+  dashed(g.px(1),g.top-8,g.px(1),g.base,C.yellow);text("1 : pas de différence",g.px(1),g.top-13,{align:"center",size:12,color:C.yellow,weight:700});
+  const t0=g.top+6,gy=Math.min(g.sm?46:62,(g.base-t0-4)/Math.max(1,rows.length));
+  rows.forEach((r,i)=>{const y=t0+i*gy+gy*.64,col=r.col||C.light,hl=i===act;
+    ctx.strokeStyle=col;ctx.lineWidth=hl?4:3;line(g.px(r.lo),y,g.px(r.hi),y);ctx.lineWidth=2;line(g.px(r.lo),y-5,g.px(r.lo),y+5);line(g.px(r.hi),y-5,g.px(r.hi),y+5);
+    ctx.fillStyle=col;ctx.fillRect(g.px(r.d)-5,y-5,10,10);text(r.lab,g.L,y-11,{size:g.sm?11:12,color:col,weight:hl?700:600})})}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+
+const QRM=[
+ {stem:"Dans un essai, 30 patients sur 600 décèdent dans le groupe contrôle, et 18 sur 600 dans le groupe traité.",
+  o:[["la mortalité du groupe contrôle est de 5 %",1,"30 / 600 = 0,05."],
+     ["la différence absolue de mortalité est de 2 points de pourcentage",1,"5 % − 3 % = 2 points."],
+     ["le traitement réduit la mortalité de 2 %",0,"De 2 points. En relatif, la baisse est de 40 % : 2 sur 5."],
+     ["le risque relatif vaut 3 % / 5 % = 0,6",1,"Le rapport des deux risques."],
+     ["le traitement réduit la mortalité de 60 % en relatif",0,"1 − 0,6 = 0,4 : 40 % en relatif. 0,6 est ce qui reste, pas ce qui est retiré."]]},
+ {stem:"Les durées de séjour de 7 patients sont de 2, 3, 3, 4, 5, 6 et 26 jours.",
+  o:[["la médiane est de 4 jours",1,"La 4ᵉ valeur sur 7, une fois rangées."],
+     ["la moyenne est de 7 jours",1,"49 / 7 = 7."],
+     ["la moyenne est plus sensible que la médiane aux valeurs extrêmes",1,"Le patient à 26 jours tire la moyenne vers le haut, pas la médiane."],
+     ["l'écart-type mesure la dispersion des valeurs autour de la moyenne",1,"C'est sa définition : un écart typique à la moyenne."],
+     ["retirer le patient à 26 jours ne changerait pas la moyenne",0,"Elle tomberait à 23 / 6 = 3,8 jours."]]},
+ {stem:"Une étude de 200 patients estime un pourcentage avec un IC à 95 % de 10 points de large. Toutes choses égales par ailleurs :",
+  o:[["avec 800 patients, l'IC ferait environ 5 points de large",1,"4 fois plus de patients, √4 = 2 : largeur divisée par 2."],
+     ["avec 400 patients, l'IC ferait 5 points de large",0,"2 fois plus de patients divise la largeur par √2 ≈ 1,41 : environ 7,1 points."],
+     ["pour diviser la largeur par 3, il faut 9 fois plus de patients",1,"3² = 9 : 1 800 patients."],
+     ["la largeur de l'IC varie comme 1 / √n",1,"n est sous une racine, au dénominateur."],
+     ["doubler le nombre de patients divise la largeur de l'IC par 2",0,"Par √2 seulement. Pour diviser par 2, il faut 4 fois plus de patients."]]},
+ {stem:"Concernant les rapports, les probabilités et la lecture d'un IC :",
+  o:[["sur une échelle logarithmique, un RR de 0,5 et un RR de 2 sont à la même distance de 1",1,"Risque divisé par 2 ou multiplié par 2 : même ampleur."],
+     ["un RR égal à 1 signifie que le risque est le même dans les deux groupes",1,"Numérateur et dénominateur égaux."],
+     ["avec 10 tests indépendants au risque de 5 % chacun, la probabilité d'au moins un faux positif est 1 − 0,95¹⁰, environ 40 %",1,"1 − 0,599 = 0,401."],
+     ["un RR de 0,80 (IC 95 % : 0,60 ; 1,07) montre que le traitement réduit le risque",0,"L'IC contient 1 : il est compatible avec une baisse comme avec une petite hausse."],
+     ["avec 10 tests au risque de 5 %, la probabilité d'au moins un faux positif est 10 × 5 % = 50 %",0,"On ne multiplie pas : avec 20 tests, cela donnerait 100 %, ce qui est faux. On passe par « aucun »."]]},
+];
+
+const MX=[
+ "<b>Les données.</b> La fréquence cardiaque de 5 patients, en battements par minute.",
+ "<b>La moyenne.</b> On additionne tout, puis on divise par le nombre de valeurs.",
+ "<b>Les écarts.</b> Chaque valeur moins la moyenne. Leur somme fait toujours 0 : les écarts négatifs compensent les positifs. Leur moyenne ne dirait donc rien.",
+ "<b>Le carré.</b> Mettre au carré, c'est multiplier un nombre par lui-même : (− 15) × (− 15) = 225. Un carré est toujours positif : plus rien ne s'annule. Et les grands écarts pèsent plus lourd.",
+ "<b>La variance.</b> C'est la moyenne de ces carrés. Petite subtilité : on divise par n − 1 plutôt que par n, une correction pour les petits échantillons. Retiens surtout l'idée de moyenne.",
+ "<b>La racine carrée.</b> Elle défait le carré : √125 = 11,2, car 11,2 × 11,2 ≈ 125. On revient à l'unité de départ, des battements par minute. C'est l'écart-type : un patient s'écarte typiquement de 11 battements de la moyenne.",
+];
+
+const ICR=[
+ {lab:"Essai A : RR 0,68 (IC 0,52 ; 0,89)",d:.68,lo:.52,hi:.89,c:0,fb:"Tout l'IC est à gauche de 1 : toutes les valeurs plausibles vont dans le sens de moins d'événements avec le traitement."},
+ {lab:"Essai B : RR 0,90 (IC 0,70 ; 1,16)",d:.90,lo:.70,hi:1.16,c:1,fb:"L'IC chevauche 1 : il va de 30 % d'événements en moins à 16 % en plus. Rien n'est démontré."},
+ {lab:"Essai C : RR 1,40 (IC 1,10 ; 1,78)",d:1.40,lo:1.10,hi:1.78,c:2,fb:"Tout l'IC est à droite de 1 : plus d'événements avec le traitement."},
+ {lab:"Essai D : RR 0,50 (IC 0,20 ; 1,25)",d:.50,lo:.20,hi:1.25,c:1,fb:"Le piège : le carré est spectaculaire, mais la barre est très large et contient 1. On ne peut rien conclure : on lit la barre, pas le carré."}];
+const ICO=["Moins d'événements avec le traitement","Rien de démontré","Plus d'événements avec le traitement"];
+
+const PH1=[
+ ["« Dans le groupe traité, 45 patients sur 1 000 ont eu un événement, soit 4,5 %.",0,"Exact : 45 / 1 000 = 0,045."],
+ ["Le traitement fait donc baisser le risque de 2,1 %.",1,"Il fallait dire 2,1 points de pourcentage (6,6 − 4,5). En relatif, la baisse est de 32 %. « 2,1 % » ne permet pas de savoir de quoi on parle."],
+ ["Le RR vaut 4,5 % / 6,6 % = 0,68 : 32 % d'événements en moins, en relatif.",0,"Exact : 1 − 0,68 = 0,32."],
+ ["Son IC, de 0,52 à 0,89, est tout entier sous 1 : toutes les valeurs plausibles vont dans le sens d'un bénéfice.",0,"Exact."],
+ ["Un RR de 2 serait un effet deux fois plus fort que notre RR de 0,5, puisque 2 est plus loin de 1.",1,"Risque multiplié par 2 ou divisé par 2 : même ampleur. Sur l'échelle qui convient, la logarithmique, 0,5 et 2 sont à la même distance de 1."],
+ ["Avec 4 fois plus de patients, l'IC serait 4 fois plus étroit. »",1,"2 fois seulement : la largeur varie comme 1 / √n, et √4 = 2."]];
+
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+const CL={act:0};
+
+const STEPS=[
+ {title:"Où en es-tu ?",aria:"Dix cases : les outils de calcul de la LCA. Celles des questions ratées passent en rose.",scene:()=>sceneTools(false),
+  html:()=>`<h2>Bienvenue ! D'abord, où en es-tu ?</h2>
+   <p>Cette leçon rassemble les outils de calcul dont les leçons 1 à 11 se servent : des pourcentages, des moyennes, une racine carrée, un peu de probabilités. Rien de plus. Pas besoin de calculatrice.</p>
+   <p>Quatre petites questions pour faire le point. Réponds sans chercher la perfection, et mise sur ta réponse : se tromper ici ne coûte rien, c'est fait pour ça.</p>
+   ${pred("pt1","12 patients sur 400 font une infection. Cela fait…",["3 %","0,3 %","12 %"],"Positionnement")}
+   ${pred("pt2","Cinq patients restent hospitalisés 2, 3, 3, 4 et 38 jours. La durée médiane est de…",["3 jours","10 jours","4 jours"],"Positionnement")}
+   ${pred("pt3","√400, la racine carrée de 400, vaut…",["20","200","40"],"Positionnement")}
+   ${pred("pt4","Un traitement divise un risque par 2 (RR = 0,5), un autre le multiplie par 2 (RR = 2). Lequel s'éloigne le plus de « pas d'effet » (RR = 1) ?",["Le RR de 2","Le RR de 0,5","Aucun : ils s'en éloignent autant"],"Positionnement")}
+   <div class="later" id="lp"><p class="big" id="lps"></p><p id="lpm"></p>
+   <p class="aside">Chaque étape commence par un pari : choisis une réponse, dis à quel point tu en es sûr, puis regarde. Le tableau, à gauche, montre ce dont on parle.</p></div>`,
+  enter(){const ids=["pt1","pt2","pt3","pt4"],left=()=>ids.filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l){need(`Encore ${l} question${l>1?"s":""}`);return}
+     const sc=ids.filter(k=>S.pick[k]===S.good[k]).length;$("#lps",txt).textContent=`${sc} sur 4`;
+     $("#lpm",txt).textContent=sc===4?"Tu as de bonnes bases. Parcours la leçon à ton rythme : les paris te diront vite si un point t'échappe.":sc>=2?"Une bonne partie est en place. Les cases roses, sur le tableau, sont celles à regarder de près.":"Pas d'inquiétude, cette leçon est faite pour toi. On reprend tout depuis le début, pas à pas.";
+     ok();later("lp")};gate();
+   wirePred("pt1",0,["12 / 400 = 0,03, soit 3 %.","Une virgule de trop : 12 / 400 = 0,03, soit 3 %.","12 %, ce serait 12 sur 100. Ici, c'est 12 sur 400 : 4 fois moins, 3 %."],gate);
+   wirePred("pt2",0,["On range les valeurs ; celle du milieu, la troisième, vaut 3.","10 jours, c'est la moyenne (50 / 5). La médiane est la valeur du milieu : 3 jours.","Presque : rangées, les valeurs sont 2, 3, 3, 4, 38. Celle du milieu, la troisième, vaut 3."],gate);
+   wirePred("pt3",0,["20 × 20 = 400.","200, c'est la moitié, pas la racine : 20 × 20 = 400.","40 × 40 = 1 600. La racine de 400 est 20, car 20 × 20 = 400."],gate);
+   wirePred("pt4",2,["Sur une règle ordinaire, oui, mais c'est trompeur : diviser par 2 ou multiplier par 2, c'est un effet de même ampleur.","Diviser par 2 ou multiplier par 2, c'est la même ampleur, dans un sens ou dans l'autre.","Diviser par 2 ou multiplier par 2, c'est la même ampleur. L'échelle logarithmique le montre."],gate)}},
+
+ {title:"Proportion et pourcentage",aria:"400 patients en grille ; les malades sont en rose, et leur proportion s'affiche en haut.",scene:sceneGrid,
+  html:()=>`<h2>Proportion et pourcentage</h2>
+   <p>Une <b>proportion</b>, c'est une partie d'un tout : le nombre de patients concernés divisé par le nombre total de patients. Le numérateur fait partie du dénominateur, donc une proportion va de 0 à 1.</p>
+   <p>Un <b>pourcentage</b>, c'est la même chose, multipliée par 100 : 0,03 = 3 %, c'est-à-dire 3 patients sur 100.</p>
+   ${pred("p1a","Dans un service, 20 patients sur 250 décèdent. La mortalité est de…",["8 %","20 %","12,5 %"])}
+   <div class="later" id="gw"><p>À toi : avec le curseur, place le nombre de malades qui fait <b>10 %</b> des 400 patients du tableau.</p>
+   <div class="rng"><label for="rg">Malades <span id="vg"></span></label><input type="range" id="rg" min="0" max="400" value="12"></div></div>
+   <div class="later" id="l1a"><p>40 / 400 = 0,1 = 10 %. Pour passer d'un pourcentage à un nombre, on fait l'inverse : 10 % de 400, c'est 0,1 × 400.</p>
+   <p>Quand on compare deux pourcentages, attention aux mots.</p>
+   ${pred("p1b","La mortalité passe de 10 % à 8 % avec un traitement. Elle a baissé de…",["2 %","2 points de pourcentage, soit un cinquième de sa valeur (20 % en relatif)","20 points"])}</div>
+   <div class="later" id="l1"><p>Et le mot <b>taux</b> ? Il est souvent employé comme synonyme de proportion : « taux de guérison ». Au sens strict, un taux fait intervenir le temps : 6 infections pour 2 000 jours d'hospitalisation, soit 3 pour 1 000 patients-jours.</p>
+   <div class="key">Proportion = partie / tout. Entre deux pourcentages, la différence se dit en points (en absolu) ; le rapport se dit en % (en relatif).</div></div>`,
+  enter(){need("Parie d'abord");
+   const slider=()=>{later("gw");const r=$("#rg",txt);const upd=()=>{GR.k=+r.value;$("#vg",txt).textContent=`${r.value} sur 400`;if(GR.k===40)S.g40=true;
+       if(S.g40){later("l1a");wireB()}else need("Place le curseur sur 10 %")};r.oninput=upd;r.value=S.g40?40:GR.k;upd()};
+   let wired=false;const wireB=()=>{if(wired)return;wired=true;if(!("p1b" in S.pick))need("Parie d'abord");
+     wirePred("p1b",1,["Ambigu : on ne sait pas si c'est 2 points ou 2 % de la valeur. On dit 2 points ; en relatif, c'est 20 % (2 sur 10).","Exact : 10 − 8 = 2 points en absolu, et 2 / 10 = 20 % en relatif. Les deux sont vrais, mais ne disent pas la même chose.","20 points, ce serait passer de 10 % à − 10 %, impossible. C'est 2 points en absolu, 20 % en relatif."],()=>{later("l1");ok()})};
+   wirePred("p1a",0,["20 / 250 = 0,08 = 8 %.","20 %, ce serait 20 sur 100. Ici on divise par 250 : 20 / 250 = 0,08 = 8 %.","Le calcul est à l'envers : 250 / 20 = 12,5. La mortalité, c'est 20 / 250 = 8 %."],slider)}},
+
+ {title:"Moyenne et médiane",aria:"Les durées de séjour de neuf patients sur un axe, avec la médiane et la moyenne.",scene:sceneMM,
+  html:()=>`<h2>Moyenne et médiane</h2>
+   <p>Deux façons de résumer une série de valeurs par un seul nombre :</p>
+   <ul><li>la <b>moyenne</b> : on additionne tout, puis on divise par le nombre de valeurs ;</li><li>la <b>médiane</b> : on range les valeurs, et on prend celle du milieu. La moitié des patients est en dessous, l'autre moitié au-dessus.</li></ul>
+   ${pred("p2","Neuf patients restent 2, 3, 3, 4, 4, 5, 5, 6 et 40 jours. Par rapport à la médiane (4 jours), la moyenne est…",["Proche, autour de 4 jours","Tirée vers le haut : 8 jours","Impossible à calculer avec une valeur aussi extrême"])}
+   <div class="later" id="mw"><div class="act"><button class="btn ghost" id="bo">Retirer le patient à 40 jours</button></div></div>
+   <div class="later" id="l2"><p>Sans lui, la moyenne retombe de 8 à 4 jours. La médiane, elle, ne bouge pas : une seule valeur extrême ne la déplace pas.</p>
+   <p>Pour une série bien symétrique, comme la taille ou la pression artérielle, moyenne et médiane se ressemblent. Pour une série asymétrique, comme les durées de séjour ou les délais de survie, on préfère souvent la médiane.</p>
+   <div class="key">La moyenne est sensible aux valeurs extrêmes, la médiane non.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p2",1,["Un seul patient à 40 jours suffit à tirer la moyenne : 72 / 9 = 8 jours, le double de la médiane.","Exact : 72 / 9 = 8 jours, le double de la médiane.","On peut toujours la calculer : 72 / 9 = 8 jours. Simplement, elle représente mal le patient typique."],()=>{later("mw");const b=$("#bo",txt);
+     const upd=()=>{b.textContent=MM.out?"Remettre le patient à 40 jours":"Retirer le patient à 40 jours";if(S.mmOut){later("l2");ok()}else need("Retire le patient à 40 jours")};
+     b.onclick=()=>{MM.out=!MM.out;if(MM.out)S.mmOut=true;upd()};upd()})}},
+
+ {title:"Écart-type",aria:"La pression systolique de 120 patients en nuage de points, avec la bande moyenne ± 1,96 écart-type.",scene:sceneSD,
+  html:()=>`<h2>L'écart-type : combien ça varie</h2>
+   <p>La moyenne dit où se trouve le centre. Elle ne dit pas si les valeurs sont serrées autour, ou très étalées. Pour ça, il y a l'<b>écart-type</b> : en gros, l'écart typique d'un patient à la moyenne.</p>
+   <p>Quand les valeurs dessinent une cloche, comme ici, il y a une règle simple : environ <b>95 %</b> des valeurs tombent entre la moyenne moins 2 écarts-types et la moyenne plus 2 écarts-types (1,96 exactement).</p>
+   ${pred("p3","Pression systolique : moyenne 130 mmHg, écart-type 15 mmHg. Environ 95 % des patients sont entre…",["100 et 160 mmHg","115 et 145 mmHg","125 et 135 mmHg"])}
+   <div class="later" id="sw"><div class="rng"><label for="rsd">Écart-type <span id="vsd">15 mmHg</span></label><input type="range" id="rsd" min="5" max="30" value="15"></div></div>
+   <div class="later" id="l3"><p>Même moyenne, deux populations très différentes : avec un écart-type de 5, presque tout le monde est entre 120 et 140 ; avec 25, on va de 81 à 179.</p>
+   <p>Ce <b>1,96</b> reviendra dans presque toutes les leçons : c'est lui qui fabrique les intervalles de confiance à 95 %.</p>
+   <div class="key">Écart-type = dispersion autour de la moyenne. Pour une cloche, moyenne ± 1,96 écart-type contient 95 % des valeurs.</div></div>`,
+  enter(){need("Parie d'abord");const seen=S.sdseen||(S.sdseen={lo:false,hi:false});
+   const gate=()=>{if(seen.lo&&seen.hi){later("l3");ok()}else need(seen.lo?"Essaie un grand écart-type (25 ou plus)":"Essaie un petit écart-type (8 ou moins)")};
+   wirePred("p3",0,["130 ± 2 × 15 : de 100 à 160 (avec 1,96 : de 101 à 159).","Ça, c'est ± 1 écart-type : environ 68 % des patients seulement. Pour 95 %, il en faut 2 : de 100 à 160.","Beaucoup trop serré : il faut 2 écarts-types de chaque côté, 130 ± 30."],()=>{later("sw");const r=$("#rsd",txt);
+     const upd=()=>{SD.s=+r.value;S.sd=SD.s;$("#vsd",txt).textContent=`${r.value} mmHg`;if(SD.s<=8)seen.lo=true;if(SD.s>=25)seen.hi=true;gate()};
+     r.oninput=upd;if(S.sd)r.value=S.sd;upd()})}},
+
+ {title:"Sous le capot",aria:"Le calcul d'un écart-type ligne par ligne, puis celui de la moyenne de 100 patients.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : carré et racine carrée</h2>
+   <p class="aside">Section de calcul. Personne ne te demandera de calculer un écart-type à la main à l'EDN, mais c'est ici qu'on voit apparaître le carré et la racine carrée qui reviennent partout.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Un patient s'écarte typiquement de 11,2 battements de la moyenne. Et la moyenne de 100 patients, de combien fluctue-t-elle d'un échantillon à l'autre ?",["11,2, comme un patient","1,1 : √100 = 10 fois moins","0,11 : 100 fois moins"])}</div>
+   <div class="later" id="m7"><p>En faisant la moyenne de n patients, la variance est divisée par n : 125 / 100 = 1,25. On repasse par la racine pour revenir à l'écart-type : √1,25 = 1,1. Soit 11,2 divisé par <b>√n</b>.</p>
+   <p>Ce chiffre a un nom, l'<b>erreur standard</b> (ou écart-type de la moyenne). La leçon 1 en fera l'intervalle de confiance.</p>
+   <div class="key">Les écarts s'additionnent au carré, puis la racine ramène à l'unité de départ. C'est pour ça que √n apparaît.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");if(!("pm" in S.pick))need("Parie d'abord");
+       wirePred("pm",1,["Une moyenne fluctue bien moins qu'un patient isolé : les écarts des uns compensent ceux des autres. 11,2 / √100 = 1,1.","Exact : 11,2 / √100 = 1,1.","Moins que ça : la racine adoucit l'effet du nombre. 11,2 / √100 = 1,1, et non 11,2 / 100."],()=>{tween(MA[6],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Racine carrée et effectif",aria:"Cinq intervalles de confiance d'un même pourcentage, de 100 à 1 600 patients ; le courant est en bleu.",scene:sceneSqrt,
+  html:()=>`<h2>√n : pourquoi il faut tant de patients</h2>
+   <p>La <b>racine carrée</b> de 400, c'est le nombre qui, multiplié par lui-même, donne 400 : √400 = 20, car 20 × 20 = 400. Le <b>carré</b> fait l'inverse : 20² = 20 × 20 = 400.</p>
+   <p>Un pourcentage estimé sur n patients a un IC dont la largeur dépend de <b>1 / √n</b>. Sur le tableau : 30 % de guérison, estimé avec plus ou moins de patients.</p>
+   ${pred("p5a","Pour un IC 2 fois plus étroit, il faut…",["2 fois plus de patients","4 fois plus de patients","100 fois plus de patients"])}
+   <div class="later" id="qw"><div class="rng"><label for="rn">Patients <span id="vn">400</span></label><input type="range" id="rn" min="0" max="4" value="2"></div></div>
+   <div class="later" id="l5a"><p>De 100 à 400 patients, l'IC passe de ± 9,0 à ± 4,5 points ; de 400 à 1 600, de ± 4,5 à ± 2,2. Chaque fois, 4 fois plus de patients pour 2 fois plus de précision.</p>
+   ${pred("p5b","Et pour un IC 3 fois plus étroit ?",["3 fois plus de patients","6 fois plus de patients","9 fois plus de patients"])}</div>
+   <div class="later" id="l5"><p>Tu retrouveras ce carré dans le calcul du nombre de sujets d'un essai (leçon 3) : chercher une différence 2 fois plus petite demande 4 fois plus de patients.</p>
+   <div class="key">Précision × 2 = patients × 4 (2²). Précision × 3 = patients × 9 (3²). La racine carrée coûte cher.</div></div>`,
+  enter(){need("Parie d'abord");const seen=S.sqseen||(S.sqseen={lo:false,hi:false});let wired=false;
+   const gate=()=>{if(seen.lo&&seen.hi){later("l5a");if(!wired){wired=true;if(!("p5b" in S.pick))need("Parie d'abord");
+       wirePred("p5b",2,["Pas assez : la largeur varie comme 1 / √n, il faut √n 3 fois plus grand, donc n 3² = 9 fois plus grand.","Le carré, pas le double : 3² = 9.","Exact : 3² = 9."],()=>{later("l5");ok()})}}
+     else need(seen.lo?"Pousse le curseur à 1 600 patients":"Descends le curseur à 100 patients")};
+   wirePred("p5a",1,["Avec 2 fois plus de patients, l'IC n'est que √2 ≈ 1,4 fois plus étroit. Essaie.","Exact : √4 = 2. Vérifie avec le curseur.","Beaucoup trop : √100 = 10, ce serait un IC 10 fois plus étroit."],()=>{later("qw");const r=$("#rn",txt);
+     const upd=()=>{SQ.i=+r.value;S.sq=SQ.i;$("#vn",txt).textContent=nf(NS[SQ.i]);if(SQ.i===0)seen.lo=true;if(SQ.i===4)seen.hi=true;gate()};
+     r.oninput=upd;if(S.sq!=null)r.value=S.sq;upd()})}},
+
+ {title:"Fraction et rapport",aria:"Deux barres : 6,6 % d'événements dans le groupe contrôle, 4,5 % dans le groupe traité, avec leur différence et leur rapport.",scene:sceneRatio,
+  html:()=>`<h2>Différence et rapport</h2>
+   <p>Dans un essai, 6,6 % des patients du groupe contrôle ont un événement, contre 4,5 % dans le groupe traité. Pour comparer deux nombres, on peut les <b>soustraire</b> ou les <b>diviser</b>.</p>
+   <p>Une <b>fraction</b> a / b, c'est a divisé par b. Quand a et b sont tous deux des pourcentages, les « % » s'en vont : 4,5 % / 6,6 % = 4,5 / 6,6.</p>
+   ${pred("p6a","4,5 % / 6,6 % vaut environ…",["0,68","1,47","2,1"])}
+   <div class="later" id="l6a"><p>Ce rapport de deux risques, c'est le <b>risque relatif</b> (RR) :</p>
+   <ul><li>RR &lt; 1 : moins d'événements dans le groupe du numérateur ;</li><li>RR = 1 : autant dans les deux groupes ;</li><li>RR &gt; 1 : plus d'événements dans le groupe du numérateur.</li></ul>
+   ${pred("p6b","Concrètement, RR = 0,68 veut dire…",["32 % d'événements en moins chez les traités, en relatif","68 % d'événements en moins chez les traités","0,68 point de pourcentage en moins"])}</div>
+   <div class="later" id="l6"><p>La différence (2,1 points) et le rapport (0,68) décrivent le même essai, l'une en <b>absolu</b>, l'autre en <b>relatif</b>. Les leçons se serviront des deux, et la nuance compte : une baisse relative de 32 % peut correspondre à quelques points, ou à quelques dixièmes de point si l'événement est rare.</p>
+   <div class="key">Différence : a − b, en points. Rapport : a / b, sans unité, comparé à 1.</div></div>`,
+  enter(){need("Parie d'abord");RT.st=S.rt||0;
+   wirePred("p6a",0,["4,5 / 6,6 = 0,68 : un peu plus des deux tiers.","Ça, c'est 6,6 / 4,5, le rapport à l'envers. Le numérateur, ici, c'est 4,5.","Ça, c'est la différence, 6,6 − 4,5. Le rapport est une division : 0,68."],()=>{RT.st=Math.max(RT.st,1);S.rt=RT.st;later("l6a");if(!("p6b" in S.pick))need("Parie d'abord");
+     wirePred("p6b",0,["Exact : 1 − 0,68 = 0,32. Il reste 68 % des événements ; 32 % ont disparu.","0,68, c'est ce qui reste : 68 % des événements du groupe contrôle. Ce qui disparaît, c'est 1 − 0,68 = 32 %.","Un rapport n'a pas d'unité. La différence, elle, fait 2,1 points."],()=>{RT.st=2;S.rt=2;later("l6");ok()})})}},
+
+ {title:"Échelle logarithmique",aria:"Les risques relatifs 0,25, 0,5, 1, 2 et 4 sur une règle ordinaire ou sur une échelle logarithmique, avec un intervalle de confiance.",scene:sceneLog,
+  html:()=>`<h2>Pourquoi une échelle logarithmique</h2>
+   <p>Un RR va de 0 à l'infini, avec 1 au milieu (« pas d'effet »). Sur une règle ordinaire, tous les effets protecteurs sont tassés entre 0 et 1, et les effets néfastes s'étalent de 1 à l'infini.</p>
+   ${pred("p7","Sur une règle ordinaire, RR = 0,5 est à 0,5 de 1, et RR = 2 est à 1 de 1. Sur quelle échelle diviser par 2 et multiplier par 2 seraient-ils à la même distance de 1 ?",["Aucune : 2 est vraiment plus loin","Une échelle où chaque graduation multiplie par 2 : l'échelle logarithmique","Une échelle en pourcentages"])}
+   <div class="later" id="lw"><p>Compare les deux échelles :</p><div class="seg" id="lgs"><button data-m="lin">Règle ordinaire</button><button data-m="log">Échelle log</button></div></div>
+   <div class="later" id="l7"><p>Sur l'échelle logarithmique, chaque pas multiplie par le même nombre : ÷ 4, ÷ 2, 1, × 2, × 4 sont également espacés. Les effets de même ampleur sont à la même distance de 1, et l'IC d'un RR redevient symétrique.</p>
+   <p>Le <b>logarithme</b> (noté ln) est l'outil qui fait ça : il change les multiplications en additions. ln 1 = 0, ln 2 = + 0,69, ln 0,5 = − 0,69. C'est pourquoi les calculs sur un RR se font souvent sur ln RR, avant de revenir au RR.</p>
+   <div class="key">Les rapports (RR, OR) se lisent sur une échelle logarithmique : symétrique autour de 1, comme une différence l'est autour de 0.</div></div>`,
+  enter(){need("Parie d'abord");const tried=S.lgt||(S.lgt=new Set());
+   const show=m=>{tween(LG,{k:m==="log"?1:0},700);tried.add(m);txt.querySelectorAll("#lgs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+     if(tried.size===2){later("l7");ok()}else need("Essaie l'autre échelle")};
+   txt.querySelectorAll("#lgs button").forEach(b=>b.onclick=()=>show(b.dataset.m));
+   if(!tried.size)LG.k=0;
+   wirePred("p7",1,["Sur une règle ordinaire, oui. Mais diviser par 2 ou multiplier par 2, c'est la même ampleur : il faut une échelle qui le montre.","Exact. Compare les deux échelles.","Les pourcentages ne changent rien au problème : il faut une échelle où chaque pas multiplie."],()=>{later("lw");need("Choisis une échelle");if(tried.size)show(tried.has("log")?"log":"lin")})}},
+
+ {title:"Probabilités",aria:"Un diagramme en barres : la probabilité d'au moins un faux positif selon le nombre de tests, de 1 à 30.",scene:sceneProb,
+  html:()=>`<h2>Probabilité, et « au moins un »</h2>
+   <p>Une <b>probabilité</b> va de 0 (impossible) à 1 (certain). 5 % = 0,05 = une chance sur 20. Deux règles suffisent :</p>
+   <ul><li>le contraire : la probabilité que quelque chose <i>n'arrive pas</i>, c'est 1 moins la probabilité qu'il arrive. 1 − 0,05 = 0,95 ;</li>
+   <li>« et » : pour deux événements indépendants, on multiplie. Deux tests sans erreur : 0,95 × 0,95.</li></ul>
+   <p>Un test statistique se trompe, par hasard, dans 5 % des cas : il déclare une différence qui n'existe pas (un faux positif).</p>
+   ${pred("p8","On fait 2 tests indépendants, chacun avec 5 % de risque de faux positif. La probabilité d'au moins un faux positif est…",["5 %, comme pour un test","Exactement 10 %","Un peu moins de 10 %"])}
+   <div class="later" id="pw"><p>Le chemin, toujours le même : « au moins un », c'est le contraire de « aucun ».</p>
+   <p class="formula">P(au moins un) = 1 − P(aucun) = 1 − 0,95<sup>k</sup></p>
+   <p>À toi : trouve à partir de combien de tests le risque d'au moins un faux positif dépasse <b>50 %</b>.</p>
+   <div class="rng"><label for="rk">Nombre de tests <span id="vk">2</span></label><input type="range" id="rk" min="1" max="30" value="2"></div></div>
+   <div class="later" id="l8"><p>14 tests : 1 − 0,95¹⁴ = 51 %. Avec 20 tests, on arrive à 64 %. Multiplier les comparaisons, c'est presque garantir une fausse découverte : les leçons y reviendront.</p>
+   <div class="key">« Au moins un » = 1 − « aucun ». Avec k tests à 5 % : 1 − 0,95<sup>k</sup>, et non k × 5 %.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p8",2,["Deux occasions de se tromper, c'est plus de risque qu'une.","Presque : on ne peut pas additionner, sinon 20 tests donneraient 100 %. 1 − 0,95² = 1 − 0,9025 = 9,75 %.","Exact : 1 − 0,95 × 0,95 = 1 − 0,9025 = 9,75 %. L'addition compterait deux fois le cas où les deux se trompent."],()=>{later("pw");const r=$("#rk",txt);
+     const upd=()=>{PB.k=+r.value;S.k=PB.k;$("#vk",txt).textContent=r.value;if(PB.k===14)S.k14=true;
+       if(S.k14){later("l8");ok()}else need(PB.k>14?"Ça dépasse, mais c'est possible avec moins de tests":"Trouve le premier nombre de tests qui dépasse 50 %")};
+     r.oninput=upd;if(S.k)r.value=S.k;upd()})}},
+
+ {title:"Tableau 2 × 2",aria:"Un tableau 2 × 2 : traitement ou contrôle en ligne, événement ou non en colonne, avec les totaux.",scene:sceneTable,
+  html:()=>`<h2>Lire un tableau 2 × 2</h2>
+   <p>Un tableau 2 × 2 croise deux questions à deux réponses : <i>quel groupe ?</i> (en ligne) et <i>que lui est-il arrivé ?</i> (en colonne). Chaque patient tombe dans une seule case. Les totaux, dans la marge, servent de dénominateurs.</p>
+   <p>Ici, l'essai de l'étape « Fraction et rapport » : 1 000 patients par groupe.</p>
+   ${pred("p9a","Le risque d'événement chez les patients traités, c'est…",["45 / 1 000 = 4,5 %","45 / 111 = 40,5 %","45 / 955 = 4,7 %"])}
+   <div class="later" id="l9a">${pred("p9b","Et parmi les patients qui ont eu un événement, la part de patients traités ?",["45 / 1 000 = 4,5 %","45 / 111 = 40,5 %","111 / 2 000 = 5,55 %"])}</div>
+   <div class="later" id="l9"><p>Même numérateur, 45, mais deux dénominateurs et deux questions différentes : « parmi les traités » (le total de la ligne) ou « parmi les malades » (le total de la colonne). La leçon 6 sur les tests diagnostiques se servira des deux sens.</p>
+   <div class="key">Avant de diviser, demande-toi : « parmi qui ? ». Le dénominateur, c'est le total de ce groupe-là.</div></div>`,
+  enter(){need("Parie d'abord");TB.hl="p9b" in S.pick?2:"p9a" in S.pick?1:0;
+   wirePred("p9a",0,["Parmi les 1 000 traités, 45 ont eu un événement : on divise par le total de la ligne.","111, c'est le total des événements. Le risque chez les traités se calcule parmi les traités : 45 / 1 000.","955, ce sont les traités sans événement. Le dénominateur doit contenir tout le groupe : 45 / 1 000."],(r,replay)=>{if(!replay||TB.hl<1)TB.hl=1;later("l9a");if(!("p9b" in S.pick))need("Parie d'abord");
+     wirePred("p9b",1,["Ça, c'est le risque chez les traités. Ici, on se place parmi les 111 patients qui ont eu un événement.","Exact : on divise par le total de la colonne.","Ça, c'est la proportion d'événements dans tout l'essai. Ici, on se place parmi les 111 patients qui ont eu un événement."],(r2,replay2)=>{TB.hl=2;later("l9");ok()})})}},
+
+ {title:"Lire un graphique",aria:"Quatre intervalles de confiance de risques relatifs sur un axe logarithmique, avec la ligne verticale en 1.",scene:()=>sceneIC(ICR.map((c,i)=>({...c,col:(("ic"+i) in S.pick)?[C.sky,C.light,C.salmon][c.c]:i===CL.act?C.ink:C.dim})),CL.act),
+  html:()=>`<h2>Lire un résultat sur un axe</h2>
+   <p>Les leçons présentent souvent leurs résultats comme sur le tableau :</p>
+   <ul><li>le <b>carré</b> : la valeur estimée, ici un RR ;</li><li>la <b>barre horizontale</b> : son intervalle de confiance à 95 %, la fourchette des valeurs plausibles (la leçon 1 explique d'où elle vient) ;</li>
+   <li>la <b>ligne verticale</b> : la valeur « pas de différence ». C'est 1 pour un rapport, et ce serait 0 pour une différence.</li></ul>
+   <p>La question est toujours la même : la barre entière est-elle d'un seul côté de la ligne ? Classe les quatre essais.</p>
+   ${ICR.map((c,i)=>pred("ic"+i,`<b>${c.lab}</b>`,ICO,"Classe")).join("")}
+   <div class="later" id="l10"><div class="key">On lit la barre, pas le carré. Barre entièrement d'un côté de la ligne : effet dans ce sens. Barre qui croise la ligne : rien de démontré.</div></div>`,
+  enter(){need("Classe les 4 essais");CL.act=ICR.findIndex((c,i)=>!(("ic"+i) in S.pick));
+   const done=()=>{const n=ICR.filter((c,i)=>("ic"+i) in S.pick).length;CL.act=ICR.findIndex((c,i)=>!(("ic"+i) in S.pick));if(n===ICR.length){ok();later("l10")}else need(`Encore ${ICR.length-n} essai${ICR.length-n>1?"s":""}`)};
+   ICR.forEach((c,i)=>wirePred("ic"+i,c.c,c.fb,done,false))}},
+
+ {title:"Trouve l'erreur",aria:"L'intervalle de confiance du risque relatif de l'essai, 0,68 de 0,52 à 0,89, sur un axe logarithmique.",scene:()=>sceneIC([{...ICR[0],lab:"RR 0,68 (IC 0,52 ; 0,89)",col:C.sky}],-1),
+  html:()=>`<h2>Des notes à corriger</h2>
+   <p>Un camarade a résumé l'essai du tableau 2 × 2 : 45 événements sur 1 000 patients traités, 66 sur 1 000 patients contrôles, RR 0,68 (IC 95 % : 0,52 ; 0,89).</p>
+   ${fte("e1","Ses notes contiennent trois erreurs. Touche-les.",PH1)}
+   <div class="later" id="l11"><div class="key">Points ou pourcentage relatif ; échelle logarithmique pour un rapport ; √n pour la précision. Trois réflexes à garder.</div></div>`,
+  enter(){wireFte("e1",PH1,()=>{ok();later("l11")})}},
+
+ {title:"Vérifie",aria:"Les dix outils de calcul de la LCA.",scene:()=>sceneTools(true),
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Les dix outils de calcul de la LCA, tous acquis.",scene:()=>sceneTools(true),
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   const pos=["pt1","pt2","pt3","pt4"].filter(k=>S.pick[k]===S.good[k]).length;
+   return `<h2>À retenir</h2>
+   <p class="big">Réponses justes : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Au test de positionnement, tu avais ${pos} sur 4. Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li><b>Proportion</b> = partie / tout ; × 100 pour un pourcentage. Entre deux pourcentages : une différence en <b>points</b>, un rapport en % relatif.</li>
+   <li><b>Moyenne</b> : sensible aux valeurs extrêmes. <b>Médiane</b> : la valeur du milieu, qui ne bouge pas.</li>
+   <li><b>Écart-type</b> : la dispersion autour de la moyenne. Pour une cloche, moyenne ± 1,96 écart-type contient 95 % des valeurs.</li>
+   <li>Les écarts se combinent au <b>carré</b>, la <b>racine</b> ramène à l'unité : la précision varie comme √n. Précision × 2 = patients × 4.</li>
+   <li><b>Rapport</b> a / b : comparé à 1. RR = 0,68 : 32 % d'événements en moins, en relatif.</li>
+   <li>Un rapport se lit sur une <b>échelle logarithmique</b>, symétrique autour de 1 : 0,5 et 2 sont à la même distance.</li>
+   <li><b>« Au moins un »</b> = 1 − « aucun » : 1 − 0,95<sup>k</sup>, et non k × 5 %.</li>
+   <li><b>Tableau 2 × 2</b> : avant de diviser, « parmi qui ? ».</li>
+   <li><b>IC sur un axe</b> : on lit la barre, pas le carré, par rapport à la ligne d'absence d'effet (1 pour un rapport, 0 pour une différence).</li></ol>
+   <div class="next"><b><a href="cours-1-hasard.html">Leçon 1 : le hasard et l'intervalle de confiance</a></b><br>Pourquoi un échantillon ne donne jamais exactement la vérité, et comment l'IC mesure cette incertitude.</div>`},
+  enter(){ok()}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+/* le changement d'étape est immédiat : le fondu du tableau est décoratif, rien ne l'attend */
+function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  if(!FAST){V.alpha=0;tween(V,{alpha:1},260)}
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});GR.k=12;MM.out=false;SD.s=15;SQ.i=2;RT.st=0;LG.k=0;PB.k=2;TB.hl=0;go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 5 : les biais de l'essai thérapeutique</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 5 : les biais de l'essai<small>Randomisation, clause d'ignorance, aveugle, intention de traiter</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 à 4 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   les biais de l'essai : créer la comparabilité (séquence, clause d'ignorance, tableau 1), la garder (aveugle, critère objectif), l'analyser (ITT, perdus de vue) */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w:o.align==="center"?x-w/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,align:"left",color:col});ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent : animer des propriétés indépendantes sur des objets séparés */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+
+/* ---------------------------------------------------------------- les patients : une file d'attente, deux bras, les non-inclus */
+const NP=48,NSEV=18;
+const AR={P:[],ex:false};
+function newPatients(){const s=[...Array(NP)].map((_,i)=>i<NSEV);for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]]}
+  AR.P=s.map((sev,i)=>({sev,arm:-1,k:i,parm:-1,pk:i,t:1}));AR.ex=false}
+newPatients();
+function geoA(){const sm=small(),pad=sm?10:22,qy=sm?36:48,qh=Math.max(28,Math.min(H*.16,(W-2*pad)/24*2.2)),by=qy+qh+(sm?16:24),bb=AR.ex?H-(sm?62:74):H-(sm?14:20);return {sm,pad,qy,qh,by,bb}}
+function pos(g,arm,k){const per=24,sx=(W-2*g.pad)/per;
+  if(arm===-1)return [g.pad+sx*(k%per+.5),g.qy+Math.floor(k/per)*Math.min(sx,g.qh/2)+Math.min(sx,g.qh/2)*.5];
+  if(arm===2)return [g.pad+sx*(k%per+.5),g.bb+(g.sm?40:48)];
+  const bw=(W-3*g.pad)/2,x0=g.pad+arm*(bw+g.pad),cols=8,cx=(bw-16)/cols,cy=Math.min(cx,(g.bb-g.by-50)/6);
+  return [x0+8+cx*(k%cols+.5),g.by+26+cy*(Math.floor(k/cols)+.5)]}
+function sceneArms(){const g=geoA(),r=Math.max(2.5,Math.min(7,(W-2*g.pad)/24*.3));
+  texts([["● sévère   ",C.salmon],["● moins sévère",C.sky]],g.pad,g.sm?18:24,{size:12});
+  const q=AR.P.filter(p=>p.arm===-1).length;text(q?`À inclure : ${q} patients`:"",W-g.pad,g.sm?18:24,{size:12,color:C.mute,align:"right",weight:600});
+  const bw=(W-3*g.pad)/2;
+  [0,1].forEach(a=>{const x0=g.pad+a*(bw+g.pad);ctx.strokeStyle=C.dim;ctx.lineWidth=1.5;ctx.strokeRect(x0,g.by,bw,g.bb-g.by);
+    text(a?"Contrôle":"Nouveau traitement",x0+10,g.by+18,{size:g.sm?12:13,weight:700,color:C.ink});
+    const ps=AR.P.filter(p=>p.arm===a&&p.t>.98),n=ps.length,s=ps.filter(p=>p.sev).length;
+    if(n)text(`${n} patients, sévères : ${fr(100*s/n,0)} %`,x0+bw/2,g.bb-10,{size:g.sm?11:13,weight:700,color:C.yellow,align:"center"})});
+  if(AR.ex){const ne=AR.P.filter(p=>p.arm===2&&p.t>.98),s=ne.filter(p=>p.sev).length;text(`Non inclus : ${ne.length}${ne.length?`, dont ${s} sévères`:""}`,g.pad,g.bb+(g.sm?24:28),{size:12,weight:700,color:C.yellow})}
+  AR.P.forEach(p=>{const a=pos(g,p.parm,p.pk),b=pos(g,p.arm,p.k),x=a[0]+(b[0]-a[0])*p.t,y=a[1]+(b[1]-a[1])*p.t;dot(x,y,r,p.sev?C.salmon:C.sky)})}
+/* assign[i] : −1 (file), 0, 1 ou 2 (non inclus), dans l'ordre d'arrivée */
+function place(assign){AR.ex=assign.includes(2);const cnt=[0,0,0];
+  AR.P.forEach((p,i)=>{p.parm=p.arm;p.pk=p.k;const a=assign[i];p.t=(p.arm===-1&&a===-1)?1:0;p.arm=a;p.k=a===-1?i:cnt[a]++});
+  AR.P.forEach((p,i)=>{if(p.t<1)tween(p,{t:1},650,i*16)})}
+const queue=()=>place(Array(NP).fill(-1));
+const coin=()=>Math.random()<.5?0:1;
+const allocDoctor=()=>AR.P.map(p=>p.sev?(Math.random()<.8?1:0):(Math.random()<.7?0:1));
+const allocRandom=()=>AR.P.map(()=>coin());
+/* enveloppes transparentes : quand l'enveloppe suivante dit « nouveau », l'investigateur écarte souvent le patient sévère qui se présente */
+function allocConceal(open){const out=[];let env=coin();AR.P.forEach(p=>{if(open&&env===0&&p.sev&&Math.random()<.85){out.push(2);return}out.push(env);env=coin()});return out}
+const sevIn=a=>{const ps=AR.P.filter(p=>p.arm===a),n=ps.length;return n?100*ps.filter(p=>p.sev).length/n:0};
+
+/* ---------------------------------------------------------------- une séquence de randomisation */
+function sceneSeq(o){const sm=small(),n=o.cells.length,per=W<700?8:16,rows=Math.ceil(n/per),cw=Math.min(54,(W-40)/per),gap=cw*.14,x0=(W-per*cw)/2,rh=cw+(o.caps.length?30:22),y0=H/2-rows*rh/2;
+  text(o.lab,W/2,y0-24,{size:sm?13:15,weight:700,align:"center",color:C.ink});
+  o.cells.forEach((c,i)=>{const x=x0+(i%per)*cw,y=y0+Math.floor(i/per)*rh,h=o.hi&&o.hi.has(i);
+    ctx.fillStyle=h?C.yellow:c==="A"?"rgba(127,176,255,.22)":"rgba(236,155,161,.22)";ctx.fillRect(x+gap/2,y,cw-gap,cw-gap);
+    text(c,x+cw/2,y+(cw-gap)*.68,{size:cw*.42,weight:700,align:"center",color:h?C.bg:c==="A"?C.sky:C.salmon});
+    if(o.caps[i])text(o.caps[i],x+cw/2,y+cw+8,{size:10,color:C.mute,align:"center"});
+    if(o.blocks&&i%4===0){ctx.strokeStyle=C.mute;ctx.lineWidth=1;const bx=x+2,b2=4*cw-4;line(bx,y-7,bx+b2,y-7);line(bx,y-7,bx,y-2);line(bx+b2,y-7,bx+b2,y-2)}});
+  if(o.note)text(o.note,W/2,y0+rows*rh+14,{size:sm?12:14,weight:700,align:"center",color:C.yellow})}
+const DAYS=["lun","mar","mer","jeu","ven"];
+function mkMethod(m){const c=[],cap=[];
+  for(let i=0;i<16;i++){if(m===0)c.push(coin()?"B":"A");else if(m===1)c.push(i%2?"B":"A");
+    else if(m===2){const y=1940+Math.floor(Math.random()*60);cap.push(String(y));c.push(y%2?"B":"A")}
+    else if(m===3){const d=Math.floor(i/3)%5;cap.push(DAYS[d]);c.push(d%2?"B":"A")}
+    else{const d=Math.floor(Math.random()*10);cap.push(String(d));c.push(d%2?"B":"A")}}
+  return {cells:c,caps:cap}}
+const METH=[
+ {lab:"Liste générée par ordinateur",good:0,fb:"Adéquate : une séquence informatique est aléatoire et imprévisible."},
+ {lab:"Alternance A, B, A, B…",good:1,fb:"Inadéquate : qui connaît le patient précédent connaît le suivant."},
+ {lab:"Année de naissance paire → A, impaire → B",good:1,fb:"Inadéquate : la règle dépend d'une caractéristique du patient, connue avant l'inclusion."},
+ {lab:"Jour d'inclusion : lundi → A, mardi → B…",good:1,fb:"Inadéquate : systématique, donc prévisible ; il suffit de choisir le jour."},
+ {lab:"Table de nombres aléatoires (chiffre pair → A)",good:0,fb:"Adéquate : c'est la méthode aléatoire d'avant les ordinateurs."}];
+const MS={seqs:METH.map((_,m)=>mkMethod(m)),act:0};
+const PERMS=["AABB","ABAB","ABBA","BAAB","BABA","BBAA"];
+/* dans un bloc, l'attribution est prévisible dès qu'une lettre a déjà été tirée deux fois */
+function mkBlocks(){const c=[],hi=new Set();for(let b=0;b<4;b++){const p=PERMS[Math.floor(Math.random()*6)];let a=0,z=0;for(let i=0;i<4;i++){if(a===2||z===2)hi.add(b*4+i);c.push(p[i]);p[i]==="A"?a++:z++}}return {cells:c,caps:[],hi,lab:"Randomisation par blocs de 4",blocks:true}}
+const BK={o:mkBlocks(),show:false};
+function sceneBlocks(){const o=BK.o;sceneSeq({...o,hi:BK.show?o.hi:null,note:BK.show?`Prévisibles pour qui connaît la taille des blocs : ${o.hi.size} sur 16`:""})}
+
+/* ---------------------------------------------------------------- le tableau 1 */
+const TABS=[
+ [["Âge moyen (ans)","64,2","65,9",0],["Diabète","24 %","21 %",1],["Insuffisance rénale","11 %","13 %",0],["Immunodépression","9 %","7 %",1],["Score de gravité moyen","7,1","6,9",1]],
+ [["Âge moyen (ans)","61,0","66,3",0],["Diabète","17 %","25 %",0],["Insuffisance rénale","8 %","14 %",0],["Immunodépression","5 %","10 %",0],["Score de gravité moyen","5,9","7,4",0]]];
+const TB={w:0,arrows:false};
+function sceneTable(){const sm=small(),T=TABS[TB.w],L=sm?12:Math.max(24,W*.07),R=W-L,top=H*.2,rh=Math.min(46,(H*.68)/(T.length+1)),c1=L+(R-L)*(sm?.52:.5),c2=L+(R-L)*(sm?.7:.68);
+  text(`Essai ${"XY"[TB.w]} : tableau 1, 2 × 400 patients`,L,top-20,{size:sm?13:16,weight:700});
+  text("Nouveau",c1,top+rh*.6,{size:12,color:C.mute,weight:700,align:"center"});text("Contrôle",c2,top+rh*.6,{size:12,color:C.mute,weight:700,align:"center"});
+  if(TB.arrows)text("Avantage",R,top+rh*.6,{size:12,color:C.mute,weight:700,align:"right"});
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,top+rh,R,top+rh);
+  T.forEach((r,i)=>{const y=top+rh*(i+1.65);text(r[0],L,y,{size:sm?11:14,weight:600});text(r[1],c1,y,{size:sm?12:15,align:"center",weight:700});text(r[2],c2,y,{size:sm?12:15,align:"center",weight:700});
+    if(TB.arrows)text(r[3]?"contrôle":"nouveau",R,y,{size:sm?11:13,weight:700,align:"right",color:r[3]?C.yellow:C.sky})})}
+
+/* ---------------------------------------------------------------- l'insu et la douleur */
+const PB={a:1.6,b:1.6,open:false};
+function scenePain(){const sm=small(),base=H-(sm?58:72),top=sm?84:104,h=v=>(base-top)*v/2.4,bw=Math.min(110,W*.2),xs=[W*.33,W*.67];
+  text("Baisse moyenne de la douleur (points d'EVA)",W/2,sm?24:32,{size:sm?13:15,weight:700,align:"center"});
+  text(PB.open?"Essai ouvert : rien dans le groupe contrôle":"Double aveugle : placebo identique",W/2,sm?46:58,{size:sm?12:13,weight:700,color:PB.open?C.yellow:C.sky,align:"center"});
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(W*.1,base,W*.9,base);
+  [[PB.a,"Antalgique sans effet propre",C.sky],[PB.b,PB.open?"Aucun traitement":"Placebo",C.light]].forEach(([v,l,c],i)=>{ctx.fillStyle=c;ctx.fillRect(xs[i]-bw/2,base-h(v),bw,h(v));
+    text(fr(v,1),xs[i],base-h(v)-8,{size:15,weight:700,align:"center"});text(l,xs[i],base+18,{size:sm?10:12,align:"center",color:C.mute,weight:600})});
+  const d=PB.a-PB.b;text(`Différence : ${fr(d,1)} point${Math.abs(d)>=2?"s":""}`,W/2,base+(sm?40:48),{size:14,weight:700,align:"center",color:Math.abs(d)>.2?C.yellow:C.sky})}
+
+/* ---------------------------------------------------------------- objectif ou subjectif */
+const CRIT=[["Mortalité toutes causes à 1 an",0,"Objective : un décès ne prête pas à interprétation."],
+ ["Glycémie à jeun mesurée au laboratoire",0,"Objective : une mesure biologique sans interprétation."],
+ ["Douleur sur une échelle visuelle analogique",1,"Subjective : rapportée par le patient. Patient en aveugle et échelle validée indispensables."],
+ ["Survenue d'un infarctus du myocarde",1,"Subjective : le diagnostic repose sur l'interprétation de l'ECG, de la troponine, des symptômes."],
+ ["Mortalité cardiovasculaire",1,"Subjective : décider qu'un décès est « cardiovasculaire » est une interprétation. Seule la mortalité toutes causes est objective."],
+ ["Récidive tumorale au scanner",1,"Subjective : un radiologue interprète l'image."]];
+const CK={act:0};
+function sceneCrit(){const sm=small(),n=CRIT.length,top=sm?20:40,rh=Math.min(58,(H-top-10)/n),L=sm?12:36,R=W-L;
+  CRIT.forEach((c,i)=>{const y=top+rh*(i+.62),k="ct"+i,done=k in S.pick,col=!done?(i===CK.act?C.ink:C.light):c[1]?C.salmon:C.sky;
+    if(done){ctx.fillStyle=c[1]?"rgba(236,155,161,.12)":"rgba(127,176,255,.12)";ctx.fillRect(L-8,y-rh*.5,R-L+16,rh*.78)}
+    text(c[0],L,y,{size:sm?11:15,weight:i===CK.act?700:600,color:col});
+    if(done)text(c[1]?"subjective":"objective",R,y+(sm?14:0),{size:sm?10:13,weight:700,color:col,align:"right"})})}
+
+/* ---------------------------------------------------------------- ceux qui arrêtent : ITT contre per protocole */
+const AT={s:0};
+/* 2 × 200 patients, 50 % de guérison dans les deux groupes ; ceux qui arrêtent le nouveau traitement sont tous des échecs */
+function atVals(s){const pA=.5/(1-s),nA=200*(1-s),se=Math.sqrt(pA*(1-pA)/nA+.25/200),z=(pA-.5)/se;return {pA,nA,p:2*(1-Phi(z))}}
+function sceneAttr(){const sm=small(),v=atVals(AT.s),base=H-(sm?60:76),top=sm?78:100,h=x=>(base-top)*x/.8,bw=Math.min(64,W*.1),G=[["Intention de traiter",.5,"p = 1"],["Per protocole",v.pA,fp(v.p)]];
+  text(`Arrêts du nouveau traitement : ${fr(AT.s*100,0)} %`,W/2,sm?22:30,{size:sm?13:15,weight:700,align:"center",color:C.yellow});
+  texts([["■ nouveau   ",C.sky],["■ contrôle",C.light],["   vraie différence : 0",C.mute]],W/2,sm?42:54,{size:12,align:"center"});
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(W*.06,base,W*.94,base);
+  G.forEach(([lab,pa,pp],i)=>{const gx=W*(i?.72:.28);[[pa,C.sky,-1],[.5,C.light,1]].forEach(([p,c,sd])=>{const x=gx+sd*bw*.6;ctx.fillStyle=c;ctx.fillRect(x-bw/2,base-h(p),bw,h(p));text(fr(p*100,1)+" %",x,base-h(p)-7,{size:sm?11:13,weight:700,align:"center"})});
+    text(lab,gx,base+18,{size:sm?12:13,weight:700,align:"center"});text(pp,gx,base+36,{size:sm?12:13,weight:700,align:"center",color:i&&v.p<.05?C.salmon:C.mute})})}
+
+/* ---------------------------------------------------------------- les données manquantes, ligne par ligne */
+const MLINES=["suivis jusqu'au bout : 225 / 250 (nouveau)   210 / 250 (contrôle)","cas complets : 18 / 225 = 8,0 %  contre  30 / 210 = 14,3 %","RR = 0,56 (IC 95 % 0,32 ; 0,97), p = 0,04","perdus de vue « sans événement » : 7,2 % contre 12,0 %, RR = 0,60 (0,34 ; 1,05)","pire scénario : 43 / 250 = 17,2 % contre 30 / 250 = 12,0 %, RR = 1,43 (0,93 ; 2,21)"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){const sm=small(),n=MLINES.length,lh=Math.min(sm?44:70,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(22,W/32);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===2?C.sky:C.ink});ctx.restore()})}
+
+/* ---------------------------------------------------------------- le diagramme de flux */
+const FLOWS=[{r:312,a:[157,155],stop:[9,4],lost:[5,3]},{r:480,a:[240,240],stop:[12,9],lost:[6,7]}];
+const FL={w:0,hl:false};
+function rbox(cx,y,w,h,lines,col,fill){ctx.beginPath();ctx.roundRect(cx-w/2,y,w,h,8);if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();
+  const lh=h/(lines.length+.6);lines.forEach((s,i)=>text(s,cx,y+lh*(i+1)+2,{size:small()?11:13,weight:i?500:700,align:"center",color:i?C.mute:col}))}
+function sceneFlow(){const sm=small(),F=FLOWS[FL.w],an=[0,1].map(i=>F.a[i]-F.stop[i]-F.lost[i]),bw=Math.min(230,W*.43),bh=sm?34:42,cx=[W*.26,W*.74],ys=[H*.06,H*.27,H*.48,H*.72];
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1.5;line(W/2,ys[0]+bh,W/2,ys[1]-12);line(cx[0],ys[1]-12,cx[1],ys[1]-12);
+  [0,1].forEach(i=>{line(cx[i],ys[1]-12,cx[i],ys[1]);line(cx[i],ys[1]+bh,cx[i],ys[3])});
+  rbox(W/2,ys[0],Math.min(260,W*.6),bh,[`Randomisés : ${F.r}`],C.ink);
+  [0,1].forEach(i=>{rbox(cx[i],ys[1],bw,bh,[`${i?"Contrôle":"Nouveau"} : ${F.a[i]}`],C.ink,C.bg);
+    rbox(cx[i],ys[2],bw,bh*1.5,["Exclus de l'analyse",`arrêt ${F.stop[i]}, perdus de vue ${F.lost[i]}`],C.light,C.bg);
+    rbox(cx[i],ys[3],bw,bh,[`Analysés : ${an[i]}`],FL.hl?C.salmon:C.sky,C.bg)});
+  if(FL.hl)text(`${an[0]+an[1]} analysés sur ${F.r} randomisés`,W/2,ys[3]+bh+(sm?24:32),{size:sm?13:15,weight:700,align:"center",color:C.salmon})}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+
+const QRM=[
+ {stem:"Concernant la randomisation d'un essai contrôlé :",
+  o:[["elle tend à rendre les groupes comparables pour les facteurs pronostiques connus et inconnus",1,"C'est tout son intérêt : même ce qu'on ne mesure pas se répartit au hasard."],
+     ["elle garantit la comparabilité des groupes pendant toute la durée de l'essai",0,"Elle assure la comparabilité initiale. Pendant le suivi et à l'analyse, ce sont l'aveugle et l'intention de traiter qui la maintiennent."],
+     ["une attribution selon l'année de naissance paire ou impaire est une méthode adéquate",0,"Prévisible : méthode inadéquate."],
+     ["la randomisation par blocs limite les déséquilibres d'effectif liés au hasard dans les petits essais",1,"Autant de patients dans chaque groupe tout au long de l'essai."],
+     ["la comparabilité initiale se juge sur le tableau 1, à l'œil, sans test statistique",1,"Les différences y sont dues au hasard par construction : un test n'a pas de sens."]]},
+ {stem:"La clause d'ignorance (assignation secrète) :",
+  o:[["est respectée si l'investigateur ne peut pas prévoir le groupe d'un patient au moment où il l'inclut",1,"C'est la définition."],
+     ["est un synonyme de double aveugle",0,"Deux protections différentes : l'une avant l'inclusion, l'autre pendant le suivi."],
+     ["peut être respectée avec des enveloppes numérotées, opaques et scellées",1,"Méthode adéquate, moins bonne toutefois qu'une randomisation centralisée."],
+     ["peut être violée si les investigateurs connaissent la taille des blocs",1,"Ils devinent alors une partie des attributions."],
+     ["son non-respect expose surtout à un biais de classement",0,"À un biais de sélection : on choisit qui entre dans quel groupe."]]},
+ {stem:"Concernant l'insu (aveugle) dans un essai randomisé :",
+  o:[["il permet que l'effet placebo, s'il existe, soit le même dans les deux groupes",1,"C'est son premier rôle."],
+     ["il limite le biais de performance, ou de suivi",1,"Patients et soignants ne modifient pas leur comportement selon le groupe."],
+     ["il est d'autant plus important que le critère de jugement est subjectif",1,"Un évaluateur qui sait peut être influencé : biais de classement."],
+     ["la mortalité cardiovasculaire est un critère dont l'évaluation est objective",0,"Attribuer une cause au décès est une interprétation. Seule la mortalité toutes causes est objective."],
+     ["quand le patient ne peut pas être en aveugle, par exemple en chirurgie, l'évaluateur du critère peut l'être",1,"Il faut alors préciser qui est en aveugle."]]},
+ {stem:"Dans un essai de supériorité, à propos de l'analyse en intention de traiter :",
+  o:[["tous les patients randomisés sont analysés dans leur groupe de randomisation",1,"Quel que soit le traitement réellement reçu."],
+     ["les patients qui n'ont jamais pris le traitement en sont exclus",0,"Ils restent analysés, dans leur groupe de tirage au sort."],
+     ["elle limite le biais d'attrition",1,"Ceux qui arrêtent ou disparaissent ne ressemblent pas aux autres : les exclure fausse la comparaison."],
+     ["elle donne en général des résultats plus favorables au nouveau traitement que l'analyse per protocole",0,"C'est l'inverse : l'ITT est plus conservatrice."],
+     ["elle doit être associée à une stratégie de gestion des données manquantes",1,"Imputation multiple, ou pire scénario ; pas la dernière observation reportée (LOCF)."]]},
+];
+
+const PH1=[
+ ["« La randomisation, générée par ordinateur, a été faite par un serveur internet centralisé après l'inclusion de chaque patient : l'assignation était secrète.",0,"Juste : le groupe n'était connu qu'une fois le patient inclus."],
+ ["Le tableau 1 montre un âge moyen plus élevé dans le groupe contrôle (p = 0,04) : la randomisation a donc échoué.",1,"Non : la comparabilité initiale se juge à l'œil, sans test. Un écart isolé peut venir du hasard ; c'est un déséquilibre qui favorise toujours le même groupe qui doit alerter."],
+ ["Les patients, les médecins et les évaluateurs étaient en aveugle, grâce à des perfusions d'apparence identique.",0,"Juste, et c'est bien de préciser qui est en aveugle."],
+ ["Le critère principal, la mortalité toutes causes à 30 jours, a une évaluation objective.",0,"Juste : c'est l'un des rares critères vraiment objectifs."],
+ ["L'analyse principale, en intention de traiter, a porté sur les 446 patients ayant suivi le traitement jusqu'au bout.",1,"Non : en intention de traiter, on analyse les 480 patients randomisés. 34 patients ont été exclus : c'est une analyse per protocole."],
+ ["Les perdus de vue ayant été exclus, aucune stratégie de gestion des données manquantes n'était nécessaire. »",1,"Non : l'intention de traiter impose de garder les perdus de vue, avec une stratégie pour leurs données manquantes."]];
+
+const MX=[
+ "<b>Les données.</b> Essai randomisé, 2 × 250 patients, critère de jugement principal : survenue d'un infarctus dans l'année. 25 perdus de vue dans le groupe nouveau, 40 dans le groupe contrôle.",
+ "<b>Les cas complets.</b> On ne garde que les patients suivis jusqu'au bout. C'est déjà sortir de l'intention de traiter : 65 patients randomisés ont disparu de l'analyse.",
+ "<b>Le résultat.</b> Le risque relatif de la leçon 2, avec son IC : 0,56, significatif. Le nouveau traitement semble réduire les infarctus de près de moitié.",
+ "<b>Garder tout le monde, naïvement.</b> Diviser par les 250 randomisés sans rien faire d'autre, c'est supposer qu'aucun perdu de vue n'a fait d'infarctus. L'IC contient maintenant 1.",
+];
+
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+
+const STEPS=[
+ {title:"Rappel",aria:"48 patients en file d'attente avant d'entrer dans un essai, les patients sévères en rose, les autres en bleu.",scene:sceneArms,
+  html:()=>`<h2>D'abord, trois questions sur la leçon 4</h2>
+   <p>Réponds sans regarder, et mise sur ta réponse.</p>
+   ${pred("r1","Essai de non-infériorité, marge de 10 points. Différence nouveau − référence : − 4 points (IC 95 % : − 8 ; 0). Conclusion ?",["Non-infériorité démontrée","Non démontrée : l'IC touche 0","Le nouveau traitement est supérieur"])}
+   ${pred("r2","Dans un essai de non-infériorité, l'analyse en intention de traiter seule…",["suffit, c'est l'analyse de référence","peut conclure à tort à la non-infériorité","est plus sévère que l'analyse per protocole"])}
+   ${pred("r3","La marge de non-infériorité se fixe…",["Avant l'essai, dans le protocole","Après l'analyse, selon les résultats","Au moment de la publication"])}
+   <div class="later" id="lr"><p>Toutes ces leçons supposaient une chose : que les deux groupes comparés se ressemblent en tout, sauf le traitement. Sinon, une différence de résultat peut venir d'autre chose que du traitement : c'est un <b>biais</b>.</p>
+   <p>Voici 48 patients prêts à entrer dans un essai. Un sur trois environ est sévère. Comment les répartir pour que la comparaison soit juste, du début à la fin ?</p></div>`,
+  enter(){queue();const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",0,["La borne basse, − 8, est au-dessus de − 10 : c'est tout ce qui compte.","En non-infériorité, la position de l'IC par rapport à 0 ne décide rien : on compare la borne basse, − 8, à − 10.","L'IC n'est pas au-dessus de 0 : aucune supériorité."],gate);
+   wirePred("r2",1,["Elle dilue les différences, ce qui rapproche à tort de la non-infériorité.","Exact : il faut aussi l'analyse per protocole, et que les deux concordent.","C'est l'inverse en non-infériorité : elle la favorise."],gate);
+   wirePred("r3",0,["A priori, et justifiée cliniquement.","Jamais : on pourrait l'ajuster pour obtenir le résultat voulu.","Jamais : elle se fixe avant l'essai."],gate)}},
+
+ {title:"Qui reçoit quoi ?",aria:"Les 48 patients répartis en deux groupes, nouveau traitement et contrôle, avec la part de patients sévères dans chaque groupe.",scene:sceneArms,
+  html:()=>`<h2>Qui reçoit le nouveau traitement ?</h2>
+   ${pred("p1","Dans une étude, le médecin décide lui-même qui reçoit le nouveau traitement. Les patients traités guérissent mieux. Pourquoi s'en méfier ?",["Le médecin a pu le donner plutôt aux patients les moins graves","L'effectif est sûrement trop petit","Il n'y a pas de raison de s'en méfier"])}
+   <div class="later" id="w2"><p>Essaie les deux façons de répartir les patients, plusieurs fois si tu veux, et regarde la part de patients sévères dans chaque groupe.</p>
+   <div class="seg" id="al"><button data-m="d">Le médecin choisit</button><button data-m="r">Tirage au sort</button></div></div>
+   <div class="later" id="l2"><p>Quand le médecin choisit, les groupes diffèrent avant même le premier comprimé : le traitement a reçu les patients de meilleur pronostic. Le tirage au sort, la <b>randomisation</b>, répartit les patients au hasard : les facteurs pronostiques se répartissent à peu près également, <b>ceux qu'on connaît comme ceux qu'on ignore</b>. Une différence de résultat ne peut alors venir que du traitement.</p>
+   <p>Sa qualité repose sur trois points, qu'on va voir un par un :</p>
+   <ul><li>une séquence vraiment aléatoire ;</li><li>une attribution imprévisible au moment de l'inclusion : la clause d'ignorance ;</li><li>des groupes effectivement comparables au départ, ce qu'on vérifie sur le tableau 1.</li></ul>
+   <p>Si l'un des trois flanche : risque de <b>biais de sélection</b>, un biais dans la constitution des groupes.</p>
+   <div class="key">La randomisation crée la comparabilité initiale des groupes. Seulement initiale : la garder jusqu'à l'analyse est une autre affaire.</div></div>`,
+  enter(){queue();need("Parie d'abord");const tried=S.alt||(S.alt=new Set());
+   const go2=m=>{tried.add(m);place(m==="d"?allocDoctor():allocRandom());txt.querySelectorAll("#al button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+     if(tried.size===2){ok();later("l2")}else need(m==="d"?"Essaie le tirage au sort":"Essaie le choix du médecin")};
+   wirePred("p1",0,["Exact : c'est un biais de sélection. Vérifie.","Un grand effectif n'y changerait rien : le problème est la façon de former les groupes.","Il y en a une, de taille. Essaie."],()=>{later("w2");txt.querySelectorAll("#al button").forEach(b=>b.onclick=()=>go2(b.dataset.m));
+     if(tried.size)go2(tried.has("r")?"r":"d");else need("Répartis les patients")})}},
+
+ {title:"Une vraie séquence",aria:"Une séquence de 16 attributions A ou B produite par la méthode étudiée.",scene:()=>{const m=MS.act<0?0:MS.act;sceneSeq({...MS.seqs[m],lab:METH[m].lab})},
+  html:()=>`<h2>Tirer au sort, vraiment</h2>
+   <p>La liste de randomisation dit, patient après patient, qui reçoit A et qui reçoit B. Encore faut-il qu'elle soit <b>aléatoire</b>. Le tableau montre la séquence que produit chaque méthode. Classe-les.</p>
+   ${METH.map((m,i)=>pred("mt"+i,`<b>${m.lab}</b>`,["Adéquate","Inadéquate"],"Classe")).join("")}
+   <div class="later" id="l3"><div class="key">Toute méthode prévisible ou systématique est inadéquate : alternance, date de naissance, jour de la semaine, initiale du nom…</div></div>`,
+  enter(){need("Classe les 5 méthodes");MS.act=METH.findIndex((m,i)=>!(("mt"+i) in S.pick));
+   const done=()=>{MS.act=METH.findIndex((m,i)=>!(("mt"+i) in S.pick));const n=METH.filter((m,i)=>("mt"+i) in S.pick).length;if(n===METH.length){ok();later("l3")}else need(`Encore ${METH.length-n} méthode${METH.length-n>1?"s":""}`)};
+   METH.forEach((m,i)=>wirePred("mt"+i,m.good,m.fb,done,false))}},
+
+ {title:"La clause d'ignorance",aria:"Les patients inclus avec des enveloppes opaques ou transparentes : certains patients sévères ne sont pas inclus quand l'enveloppe suivante annonce le nouveau traitement.",scene:sceneArms,
+  html:()=>`<h2>Ne pas savoir qui vient après</h2>
+   <p>La séquence est parfaite, générée par ordinateur. Elle est rangée dans des enveloppes numérotées, que l'investigateur ouvre une à une. Mais ces enveloppes sont <b>transparentes</b>.</p>
+   ${pred("p3","Que risque-t-on ?",["Rien : la séquence est aléatoire","Un biais de sélection : l'investigateur peut choisir qui inclure selon l'enveloppe suivante","Un biais de mesure du critère de jugement"])}
+   <div class="later" id="w4"><p>Un patient sévère se présente, et l'investigateur voit que l'enveloppe suivante dit « nouveau traitement ». Il hésite à lui faire prendre ce risque, et ne lui propose pas l'essai. Compare.</p>
+   <div class="seg" id="ev"><button data-m="o">Enveloppes opaques et scellées</button><button data-m="t">Enveloppes transparentes</button></div></div>
+   <div class="later" id="l4"><p>Avec des enveloppes transparentes, les sévères évitent le groupe « nouveau » : la randomisation est contournée sans qu'aucun chiffre de la séquence ne soit faux.</p>
+   <p>La <b>clause d'ignorance</b> (ou assignation secrète) est respectée quand l'investigateur <b>ne peut pas prévoir</b> le groupe du patient au moment où il l'inclut. Il ne doit le découvrir qu'une fois le patient entré dans l'essai.</p>
+   <table><thead><tr><th>Méthodes adéquates</th><th>Méthodes inadéquates</th></tr></thead><tbody>
+   <tr><td>randomisation centralisée (internet, téléphone), la meilleure</td><td>alternance, date de naissance, jour</td></tr>
+   <tr><td>traitements préparés par la pharmacie dans des conditionnements identiques</td><td>enveloppes non opaques ou non scellées</td></tr>
+   <tr><td>enveloppes numérotées, opaques et scellées (pratiques en urgence)</td><td></td></tr></tbody></table>
+   ${pred("p4","Clause d'ignorance et double aveugle, c'est…",["La même chose, sous deux noms","Deux protections différentes, à deux moments différents"])}</div>
+   <div class="later" id="l4b"><div class="key">Clause d'ignorance : avant et pendant l'inclusion, on ne peut pas prévoir le groupe (biais de sélection). Aveugle : après l'inclusion, on ne sait pas quel traitement est reçu. Un essai ouvert peut respecter la clause d'ignorance.</div></div>`,
+  enter(){queue();need("Parie d'abord");const tried=S.evt||(S.evt=new Set());
+   const go4=m=>{tried.add(m);place(allocConceal(m==="t"));txt.querySelectorAll("#ev button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+     if(tried.size===2){later("l4");if(!("p4" in S.pick))need("Parie d'abord")}else need(m==="t"?"Essaie les enveloppes opaques":"Essaie les enveloppes transparentes")};
+   wirePred("p3",1,["La séquence l'est, mais pas son secret. Regarde.","Exact. Regarde.","Le critère de jugement n'est pas en cause ici : c'est la constitution des groupes."],()=>{later("w4");txt.querySelectorAll("#ev button").forEach(b=>b.onclick=()=>go4(b.dataset.m));
+     if(tried.size)go4(tried.has("t")?"t":"o");else need("Inclus les patients")});
+   wirePred("p4",1,["Le piège classique : ce sont deux choses distinctes.","Exact : la première protège la constitution des groupes, la seconde le suivi et la mesure."],()=>{later("l4b");ok()})}},
+
+ {title:"Les blocs",aria:"Seize attributions groupées en blocs de 4, deux A et deux B par bloc ; les attributions devinables sont surlignées.",scene:sceneBlocks,
+  html:()=>`<h2>Les blocs, et leur fuite</h2>
+   <p>Dans un petit essai, le hasard peut déséquilibrer les effectifs : 8 patients dans un groupe, 2 dans l'autre. La <b>randomisation par blocs</b> l'évite : dans chaque bloc de 4 patients, exactement 2 reçoivent A et 2 reçoivent B, dans un ordre aléatoire.</p>
+   ${pred("p5","Un investigateur sait que les blocs font 4. Dans le bloc en cours, ses trois premiers patients ont reçu A, B, A. Le suivant recevra…",["A","B","Impossible à prévoir"])}
+   <div class="later" id="l5"><p>En moyenne, un tiers des attributions devient prévisible : la dernière de chaque bloc, et la troisième quand les deux premières sont identiques. La clause d'ignorance tombe pour ces patients-là.</p>
+   <p>La parade : ne pas communiquer la taille des blocs aux investigateurs, ou la faire varier au hasard au cours de l'essai.</p>
+   <p class="aside">Deux méthodes voisines. La <b>stratification</b> fait une liste de randomisation par strate (par centre, par stade de la maladie) pour équilibrer un facteur pronostique important ; elle complète les blocs. La <b>minimisation</b>, un algorithme qui tient compte des patients déjà inclus, sert quand les facteurs à équilibrer sont nombreux et l'effectif faible, en cancérologie notamment.</p>
+   <div class="key">Blocs : utiles dans les petits essais, mais leur taille doit rester inconnue des investigateurs (ou variable).</div></div>`,
+  enter(){need("Parie d'abord");if(!("p5" in S.pick))BK.show=false;
+   wirePred("p5",1,["Le bloc contient deux A, déjà tirés tous les deux : il reste forcément B.","Forcément : il reste un B dans le bloc.","Si on connaît la taille des blocs, on peut le prévoir : il reste un B."],()=>{BK.show=true;later("l5");ok()})}},
+
+ {title:"Le tableau 1",aria:"Le tableau 1 d'un essai : caractéristiques initiales des patients dans les groupes nouveau et contrôle.",scene:sceneTable,
+  html:()=>`<h2>Vérifier les groupes au départ</h2>
+   <p>Le <b>tableau 1</b> d'un essai décrit les caractéristiques initiales des patients, groupe par groupe : âge, gravité, comorbidités, traitements associés. Il sert à vérifier que la randomisation a bien produit des groupes comparables.</p>
+   ${pred("p6","Dans l'essai X, les auteurs ont testé chaque ligne. Pour l'âge, 64,2 contre 65,9 ans, p = 0,04. Que conclure ?",["La randomisation a échoué","Pas grand-chose : un écart de 2 ans est faible, et un tel test n'a pas de sens ici","Il faut exclure les patients les plus âgés"])}
+   <div class="later" id="w6"><p>Compare maintenant les deux essais, chacun de 2 × 400 patients. La dernière colonne dit quel groupe a le meilleur pronostic sur chaque ligne.</p>
+   <div class="seg" id="tb"><button data-w="0">Essai X</button><button data-w="1">Essai Y</button></div>
+   ${pred("p6b","Dans quel essai faut-il évoquer un biais de sélection ?",["Essai X","Essai Y","Aucun des deux"])}</div>
+   <div class="later" id="l6"><p>Dans l'essai X, les petits écarts vont dans les deux sens : c'est le hasard. Dans l'essai Y, tout favorise le nouveau traitement, et sur 800 patients le hasard ne fait pas ça : il faut soupçonner la randomisation ou son secret.</p>
+   <ul><li>On juge <b>à l'œil</b>, sans test : les différences initiales sont, par construction, dues au hasard.</li><li>Avec un petit effectif, quelques déséquilibres sont attendus ; avec un grand effectif, ils doivent être minimes.</li><li>Des groupes semblables sur le tableau 1 peuvent différer sur ce qui n'a pas été mesuré.</li></ul>
+   <div class="key">Tableau 1 : à l'œil, sans test. Des déséquilibres dans les deux sens, c'est le hasard ; toujours dans le même sens, c'est suspect.</div></div>`,
+  enter(){need("Parie d'abord");TB.arrows=("p6" in S.pick);
+   const sw=w=>{TB.w=w;txt.querySelectorAll("#tb button").forEach(b=>b.classList.toggle("on",+b.dataset.w===w))};
+   wirePred("p6",1,["Pas sur ce seul écart, faible, et pas avec un test.","Exact : sur 2 × 400 patients, un test finit par trouver de petits écarts sans importance. On juge l'ampleur et le sens, à l'œil.","Surtout pas : on perdrait le bénéfice de la randomisation."],()=>{TB.arrows=true;later("w6");txt.querySelectorAll("#tb button").forEach(b=>b.onclick=()=>sw(+b.dataset.w));sw(TB.w);if(!("p6b" in S.pick))need("Compare les deux essais")});
+   wirePred("p6b",1,["Les écarts de X vont dans les deux sens.","Exact : tout va dans le même sens.","L'un des deux pose problème : regarde la dernière colonne."],()=>{later("l6");ok()})}},
+
+ {title:"L'insu",aria:"Baisse moyenne de la douleur dans deux groupes, selon que l'essai est en double aveugle ou ouvert.",scene:scenePain,
+  html:()=>`<h2>Ce qu'on sait change ce qu'on mesure</h2>
+   <p>Les groupes sont comparables au départ. Il faut qu'ils le restent. Exemple : un antalgique <b>sans aucun effet propre</b>, testé sur la douleur, que le patient note lui-même.</p>
+   ${pred("p7","Essai ouvert : le groupe contrôle ne reçoit rien, et tout le monde le sait. Que va-t-on observer ?",["Aucune différence, puisque le médicament est inefficace","Moins de douleur déclarée dans le groupe traité"])}
+   <div class="later" id="w7"><div class="seg" id="bl"><button data-m="b">Double aveugle</button><button data-m="o">Essai ouvert</button></div>
+   <p class="aside">Valeurs illustratives.</p></div>
+   <div class="later" id="l7"><p>Le <b>double aveugle</b> (ni le patient ni le soignant ne savent quel traitement est reçu) sert à :</p>
+   <ul><li>rendre l'effet placebo, s'il existe, identique dans les deux groupes ;</li><li>éviter que patients et soignants changent de comportement selon le groupe : un patient déçu qui quitte l'essai, un médecin qui « compense » dans le groupe contrôle. C'est le <b>biais de performance</b>, ou de suivi ;</li><li>éviter que la mesure du critère soit influencée par la connaissance du traitement : le <b>biais de classement</b>, ou de mesure.</li></ul>
+   <p>Pour l'obtenir : un placebo de même apparence ; ou, si les deux traitements ont des formes différentes (comprimé contre injection), un <b>double placebo</b>. « Double aveugle » restant vague, mieux vaut préciser <b>qui</b> est en aveugle : le patient, le médecin qui le suit, l'évaluateur du critère.</p>
+   <div class="key">L'aveugle maintient la comparabilité pendant le suivi et protège la mesure du critère. Quand il est impossible (chirurgie), on met au moins l'évaluateur en aveugle.</div></div>`,
+  enter(){need("Parie d'abord");const tried=S.blt||(S.blt=new Set());
+   const sw=m=>{tried.add(m);PB.open=m==="o";tween(PB,m==="o"?{a:2.1,b:.4}:{a:1.6,b:1.6},700);txt.querySelectorAll("#bl button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+     if(tried.size===2){later("l7");ok()}else need(m==="o"?"Repasse en double aveugle":"Passe en essai ouvert")};
+   wirePred("p7",1,["Le médicament est inefficace, mais savoir qu'on est traité ne l'est pas. Regarde.","Exact : effet placebo d'un côté, déception de l'autre, et un patient qui note lui-même sa douleur.",""],()=>{later("w7");txt.querySelectorAll("#bl button").forEach(b=>b.onclick=()=>sw(b.dataset.m));sw(tried.has("b")&&!tried.has("o")?"o":tried.size?"o":"b")})}},
+
+ {title:"Objectif ou subjectif",aria:"Six critères de jugement, classés selon que leur évaluation est objective ou subjective.",scene:sceneCrit,
+  html:()=>`<h2>Un critère qu'on ne peut pas interpréter</h2>
+   <p>L'évaluation d'un critère de jugement est <b>objective</b> quand elle ne peut pas varier selon la personne qui l'évalue.</p>
+   ${pred("p8","Parmi les six critères du tableau, combien ont une évaluation vraiment objective ?",["2","4","6"])}
+   <div class="later" id="w8">${CRIT.map((c,i)=>pred("ct"+i,`<b>${c[0]}</b>`,["Objective","Subjective"],"Classe")).join("")}</div>
+   <div class="later" id="l8"><p>Avec un critère subjectif, deux risques : un <b>biais de classement</b> si l'évaluateur connaît le traitement, et une <b>variabilité</b> d'un évaluateur à l'autre. On vérifie donc :</p>
+   <ul><li>que l'évaluateur est en aveugle ;</li><li>que le critère a une définition standardisée, mesurée par une échelle validée ;</li><li>s'il y a une évaluation en double, ou par un comité indépendant (comité d'adjudication).</li></ul>
+   <div class="key">Objectifs : la mortalité toutes causes et les mesures biologiques sans interprétation. Le reste est subjectif, et exige un évaluateur en aveugle.</div></div>`,
+  enter(){need("Parie d'abord");CK.act=-1;
+   const done=()=>{CK.act=CRIT.findIndex((c,i)=>!(("ct"+i) in S.pick));const n=CRIT.length-CRIT.filter((c,i)=>!(("ct"+i) in S.pick)).length;if(n===CRIT.length){ok();later("l8")}else need(`Encore ${CRIT.length-n} critère${CRIT.length-n>1?"s":""}`)};
+   wirePred("p8",0,["Seulement deux : la mortalité toutes causes et la glycémie mesurée.","Seulement deux. Classe-les pour voir pourquoi.","Seulement deux. Classe-les pour voir pourquoi."],()=>{later("w8");CRIT.forEach((c,i)=>wirePred("ct"+i,c[1],c[2],done,false));done()})}},
+
+ {title:"Ceux qui partent",aria:"Guérison dans les deux groupes, en intention de traiter et per protocole, selon la part de patients qui arrêtent le nouveau traitement.",scene:sceneAttr,
+  html:()=>`<h2>Ceux qui arrêtent en route</h2>
+   <p>Un nouveau traitement <b>aussi efficace que le placebo</b> : 50 % de guérison de part et d'autre, 2 × 200 patients. Il est moins bien toléré : des patients l'arrêtent, parce qu'ils ne vont pas mieux ou supportent mal ses effets indésirables.</p>
+   ${pred("p9","Les patients qui arrêtent le traitement en cours d'essai…",["Ressemblent aux autres","Vont en général moins bien que les autres"])}
+   <div class="later" id="w9"><div class="rng"><label for="ra">Arrêts du nouveau traitement <span id="va">0 %</span></label><input type="range" id="ra" min="0" max="30" step="5" value="0"></div>
+   <p class="aside">On suppose, pour simplifier, que tous ceux qui arrêtent auraient été des échecs.</p></div>
+   <div class="later" id="l9"><p>L'analyse <b>per protocole</b>, qui ne garde que les patients ayant pris le traitement comme prévu, trouve un bénéfice qui n'existe pas : en retirant les échecs d'un seul groupe, elle détruit la comparabilité que la randomisation avait créée. C'est le <b>biais d'attrition</b>, dû aux perdus de vue, aux arrêts et aux exclusions.</p>
+   <p>L'analyse en <b>intention de traiter</b> (ITT) analyse tous les patients randomisés, dans le groupe où le sort les a placés, quel que soit le traitement réellement reçu, même jamais commencé. On les analyse comme ils auraient dû être traités.</p>
+   <div class="key">Dans un essai de supériorité, l'analyse de référence est l'ITT : elle limite le biais d'attrition et garde la comparabilité jusqu'à l'analyse. Plus conservatrice, elle est aussi plus proche de la vraie vie.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p9",1,["C'est rarement le cas : on arrête un traitement qui ne marche pas, ou qu'on supporte mal. Fais varier les arrêts.","Exact. Fais varier les arrêts.",""],()=>{later("w9");const r=$("#ra",txt);
+     const upd=()=>{AT.s=r.value/100;S.at=AT.s;$("#va",txt).textContent=`${r.value} %`;if(atVals(AT.s).p<.05)S.atok=true;if(S.atok){later("l9");ok()}else need("Augmente les arrêts")};
+     r.oninput=upd;if(S.at!=null)r.value=Math.round(S.at*100);upd()})}},
+
+ {title:"Sous le capot",aria:"Le calcul du risque relatif d'un essai avec perdus de vue, selon trois façons de traiter leurs données manquantes.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : les perdus de vue</h2>
+   <p class="aside">Section de calcul. Les chiffres ne tombent pas à l'EDN, mais ils montrent pourquoi une ITT sans stratégie pour les données manquantes n'en est pas vraiment une.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Dernier essai : le <b>pire scénario</b>. Tous les perdus de vue du groupe nouveau sont comptés comme ayant fait un infarctus, aucun de ceux du groupe contrôle. Le risque relatif…",["Reste nettement sous 1","Passe au-dessus de 1"])}</div>
+   <div class="later" id="m7"><p>Avec le pire scénario, le RR passe à 1,43. Le bénéfice tenait entièrement à ce qu'on supposait des 65 perdus de vue : le résultat n'est pas robuste. Si au contraire une différence survit au pire scénario, c'est qu'elle existe vraiment ; la méthode est très stricte, donc peu utilisée seule.</p>
+   <ul><li><b>Imputation multiple</b> : recommandée. On remplace les valeurs manquantes d'après les caractéristiques des patients, par des modèles statistiques.</li><li><b>Pire scénario</b> : recommandé aussi, mais très strict.</li><li><b>Dernière observation reportée</b> (LOCF) : fréquente, mais non recommandée.</li></ul>
+   <div class="key">L'intention de traiter s'accompagne toujours d'une stratégie de gestion des données manquantes. Beaucoup de perdus de vue, déséquilibrés entre les groupes : prudence.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",1,["Il passe à 1,43 : le bénéfice a disparu.","Exact : 1,43.",""],()=>{tween(MA[4],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Vérifier l'ITT",aria:"Le diagramme de flux d'un essai : 312 randomisés, 291 analysés.",scene:sceneFlow,
+  html:()=>`<h2>« Analyse en intention de traiter » : vraiment ?</h2>
+   ${pred("p11","Essai chirurgie contre traitement médical. Un patient tiré au sort dans le groupe chirurgie refuse l'opération et reçoit le traitement médical. En ITT, il est analysé…",["Dans le groupe chirurgie","Dans le groupe traitement médical","Nulle part : il est exclu"])}
+   <div class="later" id="w11"><p>Un autre essai annonce dans ses méthodes une analyse en intention de traiter. Voici son diagramme de flux.</p>
+   ${pred("p11b","L'analyse est-elle en intention de traiter ?",["Oui, puisque les auteurs l'écrivent","Non : 21 patients randomisés ne sont pas analysés"])}</div>
+   <div class="later" id="l11"><p>Les auteurs écrivent souvent « intention de traiter » ; il faut le vérifier :</p>
+   <ul><li>sur le <b>diagramme de flux</b> : le nombre d'analysés, en bas, doit égaler le nombre de randomisés ;</li><li>dans les <b>résultats</b> : le dénominateur du critère de jugement principal doit être le nombre de randomisés.</li></ul>
+   <p class="aside">Quelques exclusions seulement sur un grand effectif changeront peu le résultat, mais l'analyse n'est plus, à proprement parler, en intention de traiter.</p>
+   <div class="key">ITT : analysés = randomisés, chacun dans son groupe de tirage au sort. Vérifie le bas du diagramme de flux.</div></div>`,
+  enter(){FL.w=0;FL.hl=("p11b" in S.pick);need("Parie d'abord");
+   wirePred("p11",0,["Exact : on analyse comme il aurait dû être traité.","Ce serait une analyse selon le traitement reçu, pas une ITT.","En ITT, personne n'est exclu."],()=>{later("w11");if(!("p11b" in S.pick))need("Parie d'abord")});
+   wirePred("p11b",1,["Ce que les auteurs écrivent ne suffit pas : 143 + 148 = 291 analysés, pour 312 randomisés.","Exact : 291 analysés pour 312 randomisés.",""],()=>{FL.hl=true;later("l11");ok()})}},
+
+ {title:"Trouve l'erreur",aria:"Le diagramme de flux d'un essai : 480 randomisés, 446 analysés.",scene:sceneFlow,
+  html:()=>`<h2>Une méthode à corriger</h2>
+   <p>Essai randomisé, 2 × 240 patients hospitalisés pour une pneumonie : nouvel antibiotique contre antibiotique de référence. Critère de jugement principal : mortalité toutes causes à 30 jours. Le diagramme de flux est sur le tableau.</p>
+   ${fte("e1","Le paragraphe des auteurs contient trois erreurs. Touche-les.",PH1)}
+   <div class="later" id="l12"><div class="key">Lire un essai, c'est vérifier, dans l'ordre : séquence, clause d'ignorance, tableau 1, aveugle, critère, intention de traiter et données manquantes.</div></div>`,
+  enter(){FL.w=1;FL.hl=true;wireFte("e1",PH1,()=>{ok();later("l12")})}},
+
+ {title:"Vérifie",aria:"Deux groupes de patients répartis par tirage au sort.",scene:sceneArms,
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){if(AR.P.every(p=>p.arm===-1)||AR.ex)place(allocRandom());S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Deux groupes de patients répartis par tirage au sort.",scene:sceneArms,
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Réponses justes : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li>La <b>randomisation</b> crée la comparabilité initiale, pour les facteurs connus et inconnus. Séquence aléatoire, jamais prévisible ni systématique.</li>
+   <li><b>Clause d'ignorance</b> : on ne peut pas prévoir le groupe au moment d'inclure (randomisation centralisée, enveloppes opaques scellées). Sinon, biais de sélection. Ce n'est pas l'aveugle.</li>
+   <li><b>Tableau 1</b> : comparabilité initiale jugée à l'œil, sans test ; des écarts toujours dans le même sens doivent alerter.</li>
+   <li><b>Double aveugle</b> : effet placebo identique, pas de biais de performance, pas de biais de classement. Préciser qui est en aveugle ; au minimum l'évaluateur.</li>
+   <li>Critère <b>objectif</b> : mortalité toutes causes, biologie sans interprétation. Tout le reste est subjectif.</li>
+   <li><b>Intention de traiter</b> : tous les randomisés, dans leur groupe, avec une stratégie pour les données manquantes. Elle limite le biais d'attrition. Analysés = randomisés.</li></ol>
+   <div class="next"><b><a href="cours-6-diagnostic.html">Leçon 6 : l'étude diagnostique</a></b><br>Sensibilité, spécificité, valeurs prédictives et prévalence, seuil et courbe ROC, et les biais propres aux tests diagnostiques.</div>`},
+  enter(){if(AR.P.every(p=>p.arm===-1)||AR.ex)place(allocRandom());ok()}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});
+  newPatients();MS.seqs=METH.map((_,m)=>mkMethod(m));BK.o=mkBlocks();BK.show=false;TB.w=0;TB.arrows=false;Object.assign(PB,{a:1.6,b:1.6,open:false});AT.s=0;FL.w=0;FL.hl=false;go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

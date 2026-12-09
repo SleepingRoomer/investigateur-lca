@@ -3,600 +3,271 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Investigateur</title>
+<title>Mode LCA — Thalamus</title>
 <style>
-/* VOICE  sobre et efficace, comme une messagerie : Lifeline pour le récit, Brilliant pour la rigueur
-   IDEA   l'investigateur reçoit des messages de son équipe et des courriels des relecteurs ; son article se rédige à chaque décision
-   PICTURE le fil de conversation lui-même, et le manuscrit (onglet sur téléphone, colonne sur ordinateur)
-   COLOUR charte Thalamus : blanc, encre #16213a, bleu nuit #213a73, saumon pour l'accent, vert et rouge pour juste/faux
-   TYPE   Plus Jakarta Sans (police du site)
-   LAYOUT téléphone : une colonne, choix en feuille fixée en bas ; ordinateur : fil 460 px + manuscrit */
 @font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
 :root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
-  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
-  --salmon:light-dark(#ec9ba1,#e58e95);--salmon-soft:light-dark(#fcebec,#3a2229);
-  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --bg:light-dark(#f6f8fc,#0f1627);--paper:light-dark(#ffffff,#141d33);
+  --soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);--line2:light-dark(#c6d0e1,#39486d);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);
+  --navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);
   --mid:light-dark(#8a4b00,#f2b35e);--mid-soft:light-dark(#fbebd3,#3a2a12);
+  --night:#0e1730;
+  --shadow:light-dark(0 1px 2px rgba(22,33,58,.05),0 1px 3px rgba(0,0,0,.3));
+  --shadow-lg:light-dark(0 12px 30px rgba(22,33,58,.09),0 14px 34px rgba(0,0,0,.42));
   --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 var(--font);overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
-.app{height:100%;display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);max-width:1200px;margin:0 auto;gap:0}
-.phone{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--bg);border-left:1px solid var(--line);border-right:1px solid var(--line)}
-/* En-tête */
-.head{padding:12px 16px 0;border-bottom:1px solid var(--line);background:var(--bg)}
-.row{display:flex;align-items:center;gap:10px}
-.mis{font-weight:700;font-size:16px;margin-right:auto;line-height:1.2}
-.mis small{display:block;font-weight:500;font-size:13px;color:var(--ink2)}
-.stat{font-size:13px;font-weight:700;background:var(--soft);border-radius:999px;padding:4px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.stat.bump{animation:bump .7s}
-@keyframes bump{30%{background:var(--salmon);color:#16213a}}
-.bar{height:4px;background:var(--line);border-radius:2px;margin:10px 0 0;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--navy);transition:width .4s}
-.tabs{display:none;gap:4px;margin-top:8px}
-.tabs button{flex:1;border:0;background:none;padding:9px 0 10px;font-weight:600;font-size:14px;color:var(--ink2);border-bottom:2px solid transparent}
-.tabs button.on{color:var(--navy);border-color:var(--navy)}
-.tabs i{font-style:normal;background:var(--salmon);color:#16213a;border-radius:999px;font-size:11px;padding:1px 6px;margin-left:4px}
-.tabs i:empty{display:none}
-/* Fil */
-.feed{flex:1;min-height:0;overflow:auto;padding:16px 14px 24px;scroll-behavior:smooth}
-.msg{display:flex;gap:8px;align-items:flex-end;margin:6px 0;animation:in .25s}
-@keyframes in{from{opacity:0;transform:translateY(6px)}}
-.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;overflow:hidden}
-.av{position:relative}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.msg .b{background:var(--soft);border-radius:18px 18px 18px 6px;padding:9px 13px;max-width:82%}
-.msg .n{font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:1px}
-.msg.cont .av{visibility:hidden}.msg.cont .n{display:none}
-.msg.me{justify-content:flex-end}
-.msg.me .b{background:var(--navy);color:var(--on-navy);border-radius:18px 18px 6px 18px}
-.sys{text-align:center;font-size:13px;color:var(--ink2);margin:16px 0 10px;animation:in .25s}
-.sys b{color:var(--ink)}
-.typing{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;color:var(--ink2)}
-.dots{display:inline-flex;gap:3px;background:var(--soft);border-radius:14px;padding:10px 12px}
-.dots i{width:6px;height:6px;border-radius:50%;background:var(--ink2);animation:dot 1s infinite}
-.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
-@keyframes dot{50%{opacity:.25}}
-.card{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;background:var(--bg);animation:in .25s}
-.card h3{font-size:16px;margin:0 0 4px}
-.card .sub{color:var(--ink2);font-size:14px;margin:0 0 10px}
-.mail .from{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
-.mail .from b{color:var(--ink);display:block;font-size:14px}
-.fiche{border:1px solid var(--line);border-left:4px solid var(--salmon);border-radius:12px;padding:10px 14px;margin:12px 0;background:var(--salmon-soft);animation:in .25s;font-size:15px}
-.fiche b{display:block;font-size:12px;color:var(--ink2)}
-.verdict{border-radius:12px;padding:10px 14px;margin:12px 0;font-weight:700;text-align:center;animation:in .25s}
-.verdict.no{background:var(--bad-soft);color:var(--bad)}.verdict.yes{background:var(--ok-soft);color:var(--ok)}
-/* Feuille de choix */
-/* la feuille ne descend jamais sous l'écran */
-.sheet{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:12px 14px calc(12px + env(safe-area-inset-bottom));max-height:58%;overflow:auto}
-.sheet:empty{display:none}
-.sheet .q{font-weight:700;margin:0 0 8px;font-size:15px}
-.opt{display:flex;gap:10px;width:100%;text-align:left;align-items:flex-start;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;margin:0 0 8px;min-height:44px}
-.opt:hover:not(:disabled),.opt:focus-visible{border-color:var(--navy);outline:none}
-.opt:disabled{opacity:.45;cursor:default}
-.opt .k{flex:none;width:22px;height:22px;border-radius:6px;background:var(--soft);display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
-.opt .t{flex:1;font-size:15px;font-weight:600}
-.opt small{display:block;font-weight:400;color:var(--ink2);font-size:13px}
-.opt .tag{flex:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
-.opt .why{display:block;color:var(--bad);font-size:13px;font-weight:600}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:11px 20px;font-weight:700;min-height:44px}
-.btn:disabled{opacity:.35;cursor:default}
-.btn.wide{width:100%}
+a{color:inherit}
+
+/* bandeau supérieur */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--night);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand{font-weight:700;font-size:16px;margin-right:auto;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+.brand span{font-size:11px;font-weight:700;background:var(--salmon);color:#16213a;border-radius:999px;padding:2px 9px}
+.navlinks{display:flex;gap:6px}
+.navlinks a{text-decoration:none;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.82);padding:7px 12px;border-radius:999px;min-height:38px;display:inline-flex;align-items:center;transition:background .15s,color .15s}
+.navlinks a:hover{background:rgba(255,255,255,.12);color:#fff}
+.theme-btn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;padding:0;transition:background .15s}
+.theme-btn:hover{background:rgba(255,255,255,.16)}
+.theme-btn svg{width:18px;height:18px;display:block}
+
+/* conteneur principal */
+.page{max-width:1080px;margin:0 auto;padding:26px 22px 72px}
+
+/* hero */
+.hero{position:relative;border-radius:16px;overflow:hidden;background:var(--night);color:#fff;min-height:240px;display:flex;align-items:flex-end;box-shadow:var(--shadow-lg);margin:0 0 32px}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;opacity:.8}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.22) 0%,rgba(14,23,48,.78) 58%,rgba(14,23,48,.95) 100%)}
+.hero-in{position:relative;z-index:1;padding:28px 30px 26px;width:100%}
+.kick{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--salmon);margin:0 0 6px}
+.hero h1{font-size:clamp(26px,3.6vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0 0 10px}
+.hero p{color:rgba(232,237,247,.9);font-size:15.5px;max-width:62ch;margin:0 0 18px}
+.hero-act{display:flex;gap:10px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:11px 22px;font-weight:700;font-size:14.5px;min-height:44px;transition:opacity .15s}
+.btn:hover{opacity:.92}
+.btn.sal{background:var(--salmon);color:#16213a}
+.btn.ghost-dark{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.26)}
 .btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
-/* Outils dans le fil */
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
-.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:38px}
-.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
-.lab{font-size:13px;font-weight:700;color:var(--ink2)}
-.big{font-size:34px;font-weight:700;letter-spacing:-.02em;color:var(--navy);line-height:1.1}
-.gauge{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
-.gauge i{display:block;height:100%;background:var(--navy);transition:width .3s}
-.gauge i.over{background:var(--bad)}
-.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:10px 0}
-.months i{height:14px;border-radius:3px;background:var(--line)}
-.months i.on{background:var(--navy)}.months i.ev{background:var(--salmon)}
-.ev{font-size:14px;border-left:3px solid var(--salmon);padding:4px 10px;margin:6px 0;animation:in .25s}
-.ev.neu{border-color:var(--navy)}
-.qo{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:15px}
-.qo input{width:18px;height:18px;margin-top:2px;accent-color:var(--navy);flex:none}
-.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
-.qo .ex{display:block;font-size:13px;color:var(--ink2)}
-/* Manuscrit */
-.paper{overflow:auto;padding:24px;height:100%}
-.ms{max-width:640px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:24px 26px 30px 36px}
-.mast{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink2);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px}
-.mast b{color:var(--ink)}
-.ms h1{font-size:22px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
-.au{font-size:13px;color:var(--ink2);margin-bottom:8px}
-.status{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--ink2)}
-.status.no{background:var(--bad-soft);color:var(--bad)}.status.yes{background:var(--ok-soft);color:var(--ok)}
-.ms h2{font-size:13px;color:var(--navy);margin:20px 0 4px;text-transform:none}
-.ms h5{font-size:14px;margin:10px 0 0;color:var(--ink2);font-weight:600}
-.ln{margin:0;position:relative;font-size:15px;border-radius:4px}
-.ln.empty{color:var(--ink2);opacity:.55}
-.ln.new{animation:hl 1.6s}
-@keyframes hl{0%{background:var(--salmon-soft)}100%{background:transparent}}
-.mk{display:none;position:absolute;left:-26px;top:2px;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:700;line-height:18px;text-align:center;color:#fff}
-.graded .mk{display:block}
-.mk.best{background:var(--ok)}.mk.ok{background:var(--mid)}.mk.bad{background:var(--bad)}
-.note{font-size:13px;background:var(--mid-soft);border-radius:8px;padding:5px 10px;margin:6px 0}
-table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}
-th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}
-th:first-child,td:first-child{text-align:left}
-thead th{color:var(--ink2);font-weight:600}
-.tw{overflow-x:auto}
-.fig{position:relative;height:110px;color:var(--ink)}
-.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.fig text{font:12px var(--font);fill:var(--ink2)}
-.dec td{text-align:left;vertical-align:top;font-size:13px}
-.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
-.pill.best{background:var(--ok-soft);color:var(--ok)}.pill.ok{background:var(--mid-soft);color:var(--mid)}.pill.bad{background:var(--bad-soft);color:var(--bad)}
-/* Accueil */
-.home{padding:24px 18px}
-.home h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
-.home p{color:var(--ink2);margin:0 0 18px}
-.ml{list-style:none;padding:0;margin:0 0 18px;border-top:1px solid var(--line)}
-.ml li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
-.ml .nb{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--soft);color:var(--ink2)}
-.ml li.open .nb{background:var(--navy);color:var(--on-navy)}.ml li.done .nb{background:var(--ok);color:#fff}
-.ml li.lock{color:var(--ink2)}
-.ml small{display:block;font-size:13px;color:var(--ink2)}
-.hidden{display:none!important}
+
+/* sections */
+.sec-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:34px 0 16px}
+.sec-hd h2{font-size:clamp(21px,2.5vw,26px);line-height:1.18;letter-spacing:-.015em;margin:0}
+.sec-hd p{color:var(--ink2);font-size:14.5px;margin:4px 0 0;max-width:64ch}
+.sec-k{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--navy);margin:0 0 4px}
+
+/* sélecteur d'ambiance / mode */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 22px}
+.mode-card{display:flex;flex-direction:column;gap:6px;text-decoration:none;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.mode-card:hover{border-color:var(--navy);transform:translateY(-1px)}
+.mode-card.feat{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 5%,var(--paper))}
+.mode-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mode-card b{font-size:15px;color:var(--ink)}
+.mode-tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--soft);color:var(--ink2);white-space:nowrap}
+.mode-card.feat .mode-tag{background:var(--salmon);color:#16213a}
+.mode-card small{font-size:13.5px;color:var(--ink2);line-height:1.45}
+.mode-go{font-size:13px;font-weight:700;color:var(--navy);margin-top:auto;padding-top:4px}
+
+/* grille des 6 épisodes */
+.eps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ep{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.ep.open{border-color:var(--navy);box-shadow:var(--shadow-lg)}
+.ep.lock{opacity:.8}
+.ep-vis{position:relative;height:116px;background:var(--night);overflow:hidden;display:flex;align-items:flex-end;padding:10px 14px}
+.ep-vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72}
+.ep-vis::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.12),rgba(14,23,48,.82))}
+.ep.lock .ep-vis{background:linear-gradient(135deg,#131f3d,#1e2f59)}
+.ep-num{position:relative;z-index:1;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--salmon)}
+.ep-badge{position:absolute;top:10px;right:10px;z-index:1;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:rgba(255,255,255,.14);color:#fff}
+.ep.open .ep-badge{background:var(--salmon);color:#16213a}
+.ep-body{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1}
+.ep-body h3{font-size:16.5px;line-height:1.25;margin:0 0 4px}
+.ep-type{font-size:12.5px;font-weight:700;color:var(--navy);margin:0 0 8px}
+.ep-body p{font-size:13.5px;color:var(--ink2);margin:0 0 12px;line-height:1.45;flex:1}
+.ep-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
+.ep-score{font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:2px 9px}
+.ep-cta{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:8px 14px;min-height:40px;font-size:13px;font-weight:700}
+
+/* grille des 12 leçons */
+.track-title{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.les{display:flex;flex-direction:column;gap:5px;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:14px 16px;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.les:hover{border-color:var(--navy);transform:translateY(-1px)}
+.les-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.les-nb{font-size:11.5px;font-weight:700;color:var(--navy);background:var(--soft);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
+.les-new{font-size:11px;font-weight:700;color:#16213a;background:var(--salmon);border-radius:999px;padding:2px 8px}
+.les b{font-size:15.5px;line-height:1.25;color:var(--ink);margin-top:2px}
+.les small{font-size:13px;color:var(--ink2);line-height:1.45;flex:1}
+.les-go{font-size:12.5px;font-weight:700;color:var(--navy);margin-top:6px}
+
+.foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
 @media (max-width:899px){
-  .app{grid-template-columns:minmax(0,1fr)}
-  .phone{border:0}
-  .tabs{display:flex}
-  .paper{display:none}
-  .app.show-ms .paper{display:block;position:fixed;inset:var(--headh,118px) 0 0 0;background:var(--soft);padding:14px;z-index:5}
+  .modes,.eps,.lessons{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:600px){
+  .top{padding:8px 12px;gap:8px}
+  .navlinks{display:none}
+  .page{padding:16px 14px 56px}
+  .hero{min-height:200px}
+  .hero-in{padding:20px 18px 18px}
+  .modes,.eps,.lessons{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app" id="app">
-  <section class="phone">
-    <header class="head" id="head">
-      <div class="row">
-        <div class="mis" id="title">Investigateur<small id="chap">Thalamus · LCA</small></div>
-        <span class="stat" id="s-rep" title="Réputation">★ 0</span>
-        <span class="stat" id="s-bud" title="Budget restant">900 k€</span>
+<header class="top">
+  <div class="brand">Thalamus <span>Mode LCA</span></div>
+  <nav class="navlinks" aria-label="Sections">
+    <a href="#saison">Saison 1 (Investigateur)</a>
+    <a href="#lecons">12 Leçons interactives</a>
+  </nav>
+  <button class="theme-btn" id="themeBtn" type="button" title="Basculer thème clair / sombre" aria-label="Basculer thème clair ou sombre"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg></button>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <img src="illustrations/accueil.jpg" alt="" onerror="this.remove()">
+    <div class="hero-in">
+      <p class="kick">Lecture critique d'articles / Préparation EDN</p>
+      <h1>Voir avant d'apprendre, concevoir avant de critiquer.</h1>
+      <p>Douze leçons interactives pour manipuler chaque notion statistique, et une série clinique en six épisodes où tu conçois tes propres études avant d'affronter le comité de lecture.</p>
+      <div class="hero-act">
+        <a class="btn sal" href="investigateur-difficile.html">Jouer l'épisode 3 sans filet</a>
+        <a class="btn ghost-dark" href="#lecons">Explorer les 12 leçons</a>
       </div>
-      <div class="bar"><i id="prog"></i></div>
-      <div class="tabs"><button class="on" data-t="feed">Discussion</button><button data-t="ms">Mon article<i id="badge"></i></button></div>
-    </header>
-    <div class="feed" id="feed"></div>
-    <div class="sheet" id="sheet"></div>
+    </div>
   </section>
-  <section class="paper"><article class="ms" id="ms"></article></section>
-</div>
+
+  <section id="saison">
+    <div class="sec-hd">
+      <div>
+        <p class="sec-k">Jeu-série clinique</p>
+        <h2>Investigateur — Saison 1 : une année au CHU</h2>
+        <p>Six épisodes, six grands types d'articles des EDN, une même équipe (Pr Marchal, Inès, Relecteur 2). Comparez librement les trois formats ci-dessous.</p>
+      </div>
+    </div>
+
+    <div class="modes">
+      <a class="mode-card feat" href="investigateur-difficile.html">
+        <div class="mode-top"><b>Mode Sans filet</b><span class="mode-tag">Recommandé</span></div>
+        <small>Inès est en congrès : aucune aide pendant le protocole, journal de bord chiffré, rapport sévère et Machine à corriger les biais.</small>
+        <span class="mode-go">Ouvrir TX-417 (très difficile) →</span>
+      </a>
+      <a class="mode-card" href="investigateur.html">
+        <div class="mode-top"><b>Mode Accompagné — Messagerie</b><span class="mode-tag">Piste narrative</span></div>
+        <small>Fil de messages avec le Pr Marchal et Inès, manuscrit qui se rédige en direct, fiches réflexes et QRM de relecture.</small>
+        <span class="mode-go">Tester la version messagerie →</span>
+      </a>
+      <a class="mode-card" href="investigateur-v2-scenes.html">
+        <div class="mode-top"><b>Mode Accompagné — Scènes</b><span class="mode-tag">Roman graphique</span></div>
+        <small>Décors illustrés (bureau, labo, CPP, service, nuit) et manuscrit vivant côte à côte, avec route de carrière jusqu'à Stockholm.</small>
+        <span class="mode-go">Tester la version illustrée →</span>
+      </a>
+    </div>
+
+    <div class="eps" id="eps"></div>
+  </section>
+
+  <section id="lecons">
+    <div class="sec-hd">
+      <div>
+        <p class="sec-k">E-learning interactif</p>
+        <h2>Les 12 leçons du mode LCA</h2>
+        <p>Chaque leçon suit le même rythme : observer un phénomène sur le tableau, nommer la règle, puis vérifier sur des QRM au format EDN.</p>
+      </div>
+    </div>
+
+    <div class="track-title">Parcours 1 — Socle biostatistique et méthode (Leçons 0 à 5)</div>
+    <div class="lessons" id="track1"></div>
+
+    <div class="track-title">Parcours 2 — Les grands types d'articles et synthèse (Leçons 6 à 11)</div>
+    <div class="lessons" id="track2"></div>
+  </section>
+
+  <footer class="foot">
+    <span>Thalamus / Mode LCA — Référence : polycopié de LCA de la faculté.</span>
+    <span>Aucune dépendance externe / Fonctionne en thème clair et sombre.</span>
+  </footer>
+</main>
 
 <script>
-{
+(function(){
 "use strict";
-/* ================================================================ outils */
-const $=(s,r=document)=>r.querySelector(s);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const fr=(x,d=2)=>x.toFixed(d).replace(".",",");
-const pct=(x,d=1)=>fr(x*100,d)+" %";
-const keur=x=>Math.round(x).toLocaleString("fr-FR")+" k€";
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-(z**2)/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
-const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const themeBtn=document.getElementById("themeBtn");
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
+function syncTheme(){
+  const d=isDark();
+  themeBtn.innerHTML=d
+    ?`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/></svg>`
+    :`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg>`;
+  themeBtn.title=d?"Passer en thème clair":"Passer en thème sombre";
+}
+themeBtn.onclick=()=>{document.documentElement.dataset.theme=isDark()?"light":"dark";syncTheme()};
+syncTheme();
 
-/* ================================================================ personnages (fictifs) ; photo dans avatars/<id>.jpg si elle existe */
-const WHO={
-  marchal:{name:"Pr Marchal",role:"chef de service",col:"#a8322d"},
-  ines:{name:"Inès",role:"biostatisticienne",col:"#213a73"},
-  cpp:{name:"Dr Ferrand",role:"comité d'éthique",col:"#1b6e3c"},
-  r1:{name:"Relecteur 1",role:"méthodologiste",col:"#586277"},
-  r2:{name:"Relecteur 2",role:"anonyme",col:"#16213a"},
-  r3:{name:"Relecteur 3",role:"clinicien",col:"#8a4b00"},
+let prog={};
+try{prog=JSON.parse(localStorage.getItem("thalamus_lca_s1")||"{}")}catch(_){}
+
+const EPISODES=[
+  {id:"ep1",num:"Épisode 1",titre:"Le solvant des ateliers",type:"Facteur de risque / Cohorte ou cas-témoins",desc:"Un excès de complications inquiète le service. Vraie exposition causale ou biais de confusion ?",dur:"15 min",open:false},
+  {id:"ep2",num:"Épisode 2",titre:"Le test rapide aux urgences",type:"Test diagnostique / Se, Sp, ROC, VPP",desc:"Un laboratoire propose un test en 15 minutes. Faut-il équiper les urgences selon la prévalence réelle ?",dur:"15 min",open:false},
+  {id:"ep3",num:"Épisode 3",titre:"TX-417 et délirium postopératoire",type:"Évaluation d'un traitement / Essai randomisé",desc:"Le Pr Marchal te confie 1,4 million et trois ans. Inès est absente : conçois seul le protocole et défends tes résultats.",dur:"20 min",open:true,img:"illustrations/journal.jpg",href:"investigateur-difficile.html"},
+  {id:"ep4",num:"Épisode 4",titre:"Le score de sortie",type:"Pronostic / Survie et censure",desc:"Peut-on prédire quels patients rechuteront à 6 mois après hospitalisation ?",dur:"15 min",open:false},
+  {id:"ep5",num:"Épisode 5",titre:"Le frottis à domicile",type:"Dépistage / Avance au diagnostic",desc:"Une campagne de dépistage améliore la survie apparente : bénéfice réel ou surdiagnostic ?",dur:"15 min",open:false},
+  {id:"ep6",num:"Épisode 6 (Final)",titre:"La recommandation HAS",type:"Méta-analyse / Synthèse des preuves",desc:"Le comité réunit les études de la saison pour rédiger la recommandation nationale.",dur:"20 min",open:false}
+];
+
+document.getElementById("eps").innerHTML=EPISODES.map(e=>{
+  const st=prog[e.id];
+  const scoreBadge=st?`<span class="ep-score">${st.n?`Niveau ${st.n}${st.grade?` (${st.grade})`:""}`:"Niveau 0"}</span>`:`<span>${e.dur}</span>`;
+  return `<article class="ep ${e.open?"open":"lock"}">
+    <div class="ep-vis">${e.img?`<img src="${e.img}" alt="" onerror="this.remove()">`:""}<span class="ep-num">${e.num}</span><span class="ep-badge">${e.open?"Jouable":"Bientôt"}</span></div>
+    <div class="ep-body">
+      <h3>${e.titre}</h3>
+      <p class="ep-type">${e.type}</p>
+      <p>${e.desc}</p>
+      <div class="ep-foot">${scoreBadge}${e.open?`<a class="ep-cta" href="${e.href}">Jouer →</a>`:`<span>En préparation</span>`}</div>
+    </div>
+  </article>`;
+}).join("");
+
+const TRACK1=[
+  {n:"Leçon 0",t:"Bases mathématiques",d:"Risques, proportions, logarithmes et lecture rapide des tableaux.",h:"cours-0-bases-maths.html"},
+  {n:"Leçon 1",t:"Hasard et biais",d:"Augmenter n réduit la dispersion du hasard, jamais le biais.",h:"cours-1-hasard.html"},
+  {n:"Leçon 2",t:"Comparer deux groupes",d:"PICO, critère principal, RR, différence de risques et IC à 95 %.",h:"cours-2-comparer.html"},
+  {n:"Leçon 3",t:"Puissance et effectif",d:"Risques α et β, nombre de sujets nécessaires, sous-groupes.",h:"cours-3-puissance.html"},
+  {n:"Leçon 4",t:"Non-infériorité",d:"Marge prédéfinie, lecture de la borne de l'IC, ITT et per protocole.",h:"cours-4-non-inferiorite.html"},
+  {n:"Leçon 5",t:"Biais de l'essai clinique",d:"Randomisation, clause d'ignorance, double aveugle et intention de traiter.",h:"cours-5-biais-essai.html"}
+];
+const TRACK2=[
+  {n:"Leçon 6",t:"Étude diagnostique",d:"Sensibilité, spécificité, VPP, VPN selon la prévalence, courbe ROC.",h:"cours-6-diagnostic.html"},
+  {n:"Leçon 7",t:"Étude étiologique",d:"Cohorte, cas-témoins, biais de confusion, OR contre RR, Bradford Hill.",h:"cours-7-etiologie.html"},
+  {n:"Leçon 8",t:"Étude pronostique",d:"Courbes de Kaplan-Meier, censure, test du log-rank et hazard ratio.",h:"cours-8-pronostic.html"},
+  {n:"Leçon 9",t:"Dépistage",d:"Biais d'avance au diagnostic, biais de durée et surdiagnostic.",h:"cours-9-depistage.html"},
+  {n:"Leçon 10",t:"Méta-analyse",d:"Forest plot, losange global, hétérogénéité (I²) et biais de publication.",h:"cours-10-meta-analyse.html"},
+  {n:"Leçon 11",t:"Synthèse : les pièces manquantes",d:"Validité externe, tests, tendance, interaction, cross-over, éthique, kappa.",h:"cours-11-synthese.html",v2:true}
+];
+const renderTrack=(id,list)=>{
+  document.getElementById(id).innerHTML=list.map(l=>`<a class="les" href="${l.h}">
+    <div class="les-top"><span class="les-nb">${l.n}</span>${l.v2?`<span class="les-new">Mise en page v2</span>`:""}</div>
+    <b>${l.t}</b>
+    <small>${l.d}</small>
+    <span class="les-go">Ouvrir la leçon →</span>
+  </a>`).join("");
 };
-const INI={marchal:"PM",ines:"IN",cpp:"DF",r1:"R1",r2:"R2",r3:"R3"};
-function avatar(who){return `<span class="av" style="background:${WHO[who].col}"><img src="avatars/${who}.jpg" alt="" onerror="this.remove()">${INI[who]}</span>`}
-
-/* ================================================================ fil de discussion */
-const feed=$("#feed"),sheet=$("#sheet");
-let last=null,skip=false;
-feed.addEventListener("click",()=>{skip=true});
-function scrollEnd(){requestAnimationFrame(()=>{feed.scrollTop=feed.scrollHeight})}
-function add(el){feed.appendChild(el);scrollEnd();return el}
-function node(html,cls){const d=document.createElement("div");if(cls)d.className=cls;d.innerHTML=html;return d}
-async function say(who,html){
-  if(!FAST&&!skip){
-    const t=add(node(`${avatar(who)}<span class="dots"><i></i><i></i><i></i></span>`,"typing"));
-    await sleep(Math.min(1500,380+html.replace(/<[^>]+>/g,"").length*9));t.remove();
-  }
-  const cont=last===who;last=who;
-  add(node(`${avatar(who)}<div class="b"><div class="n">${WHO[who].name} · ${WHO[who].role}</div>${html}</div>`,"msg"+(cont?" cont":"")));
-  if(!FAST&&!skip)await sleep(250);
-}
-async function talk(lines){for(const [w,h] of lines||[])await say(w,h)}
-function sys(html){last=null;add(node(html,"sys"))}
-function me(text){last="me";add(node(`<div class="b">${text}</div>`,"msg me"))}
-function choose(q,opts){
-  skip=false;
-  return new Promise(res=>{
-    sheet.innerHTML=`<p class="q">${q}</p>`+opts.map((o,i)=>`<button class="opt" ${o.disabled?"disabled":""}><span class="k">${i+1}</span><span class="t">${o.label}${o.desc?`<small>${o.desc}</small>`:""}${o.disabled&&o.why?`<span class="why">${o.why}</span>`:""}</span>${o.tag?`<span class="tag">${o.tag}</span>`:""}</button>`).join("");
-    sheet.querySelectorAll(".opt").forEach((b,i)=>b.onclick=()=>{sheet.innerHTML="";me(opts[i].short||opts[i].label);res(opts[i])});
-    sheet.scrollTop=0;scrollEnd();
-  });
-}
-function cta(label){skip=false;return new Promise(res=>{sheet.innerHTML=`<button class="btn wide">${label}</button>`;sheet.firstElementChild.onclick=()=>{sheet.innerHTML="";res()}})}
-document.addEventListener("keydown",e=>{const n=parseInt(e.key,10);if(n>=1&&n<=5){const b=sheet.querySelectorAll(".opt")[n-1];if(b&&!b.disabled)b.click()}else if(e.key==="Enter"){const b=sheet.querySelector(".btn");if(b&&!b.disabled)b.click()}});
-
-/* ================================================================ état */
-let S;
-const CHAPS=["La question","Le plan","Le comparateur","Le tirage au sort","L'insu","Le nombre de sujets","L'essai","Les résultats","Les relecteurs","Le verdict"];
-function chapter(i){$("#chap").textContent=`Chapitre ${i+1} sur ${CHAPS.length} · ${CHAPS[i]}`;$("#prog").style.width=((i+1)/CHAPS.length*100)+"%";sys(`<b>Chapitre ${i+1}</b> · ${CHAPS[i]}`)}
-function hud(b){$("#s-rep").textContent="★ "+Math.round(S.rep);$("#s-bud").textContent=keur(S.budget);if(b){const e=$("#s-"+b);e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}}
-function addRep(x){S.rep=Math.max(0,S.rep+x);hud("rep")}
-const PTS={best:10,ok:5,bad:0};
-function record(id,o){S.dec[id]={label:o.label,grade:o.grade};addRep(PTS[o.grade]||0);Object.assign(S.flags,o.flags||{})}
-const FICHES={
-  pico:["PICO d'abord","Population, Intervention, Comparateur, critère de jugement principal. Toute lecture d'article commence par là."],
-  cjp:["Le critère de jugement principal","Un seul, défini avant l'essai, cliniquement pertinent, mesuré le plus objectivement possible."],
-  confusion:["Le biais de confusion","Quand le médecin choisit le traitement, il choisit selon l'état du patient (biais d'indication). Seul le tirage au sort équilibre aussi ce qu'on ne mesure pas."],
-  comparateur:["Le choix du comparateur","S'il existe un traitement de référence, le groupe contrôle le reçoit. Le placebo s'ajoute au traitement standard, il ne le remplace jamais."],
-  rando:["La randomisation","Séquence imprévisible générée par ordinateur ; blocs pour équilibrer les effectifs, stratification sur les facteurs pronostiques majeurs."],
-  ignorance:["La clause d'ignorance","Personne ne doit connaître le groupe du prochain patient avant de l'inclure, sinon biais de sélection."],
-  aveugle:["Le double aveugle","Maintient la comparabilité pendant l'essai (mêmes soins, mêmes arrêts) et protège la mesure des critères subjectifs."],
-  puissance:["Le nombre de sujets nécessaires","Calculé avant l'essai avec α, la puissance et une différence réaliste et cliniquement pertinente."],
-  itt:["L'intention de traiter","Chacun est analysé dans son groupe de tirage au sort. C'est l'analyse principale d'un essai de supériorité."],
-  ic:["Lire un intervalle de confiance","Si l'IC d'un RR contient 1, on ne peut pas conclure à une différence, ce qui ne prouve pas l'absence d'effet."],
-  extrapolation:["La validité externe","À qui s'appliquent les résultats ? Critères d'inclusion, contexte, centres. La randomisation sert la validité interne."],
-};
-function fiche(id){if(!id||S.fiches.has(id))return;S.fiches.add(id);last=null;add(node(`<b>Fiche réflexe ${S.fiches.size}/11 ajoutée à ton classeur</b><strong>${FICHES[id][0]}.</strong> ${FICHES[id][1]}`,"fiche"))}
-
-/* ================================================================ manuscrit */
-const SECTIONS=[["Méthodes",[["pop","Population"],["cjp","Critère de jugement principal"],["design","Plan expérimental"],["comp","Intervention et comparateur"],["gen","Randomisation"],["conc","Clause d'ignorance"],["blind","Insu"],["ss","Nombre de sujets nécessaires"],["analysis","Analyse statistique"]]],["Résultats",[["flow","Inclusions"],["t1","Tableau 1"],["res","Critère de jugement principal"]]],["Conclusion",[["concl",""]]]];
-let unread=0;
-function resetMs(v=1){
-  $("#ms").innerHTML=`<div class="mast"><span><b id="ms-j">Manuscrit</b></span><span>Brouillon${v>1?" n° "+v:""}</span></div>
-    <h1 id="ms-title">Pneumaxol et pneumopathie communautaire</h1><div class="au">Toi, Inès A., P. Marchal</div><span class="status" id="ms-st">Non soumis</span>
-    <h2>Introduction</h2><p class="ln">La pneumopathie aiguë communautaire reste grevée d'une mortalité d'environ 25 % chez l'adulte hospitalisé malgré l'antibiothérapie. Le Pneumaxol, un immunomodulateur, pourrait la réduire.</p>
-    ${SECTIONS.map(([h,it])=>`<h2>${h}</h2>`+it.map(([k,t])=>`${t?`<h5>${t}</h5>`:""}<div class="ln empty" id="ms-${k}">À rédiger</div>`).join("")).join("")}`;
-}
-function ms(key,html,grade){
-  const e=$("#ms-"+key);if(!e)return;
-  e.className="ln";void e.offsetWidth;e.className="ln new";
-  e.innerHTML=(grade?`<span class="mk ${grade}">${{best:"✓",ok:"~",bad:"✗"}[grade]}</span>`:"")+html;
-  if(innerWidth>=900)e.scrollIntoView({behavior:"smooth",block:"center"});
-  else if(!$("#app").classList.contains("show-ms")){unread++;$("#badge").textContent=unread}
-}
-function note(key,who,txt){const e=$("#ms-"+key);if(!e)return;e.after(node(`<b>${WHO[who].name} :</b> ${txt}`,"note"))}
-function status(txt,cls){const e=$("#ms-st");e.textContent=txt;e.className="status "+(cls||"")}
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  $("#app").style.setProperty("--headh",$("#head").getBoundingClientRect().bottom+"px");
-  $("#app").classList.toggle("show-ms",b.dataset.t==="ms");if(b.dataset.t==="ms"){unread=0;$("#badge").textContent=""}
-});
-
-/* ================================================================ simulation */
-const TRUE_RR=0.72;
-function runStudy({n,obs=false,seed=7}){
-  const r=rng(seed),pts=[],blocks={};
-  for(let i=0;i<n;i++){
-    const sev=r()<0.4,centre=Math.floor(r()*12);let rx;
-    if(obs)rx=r()<(sev?0.25:0.75);
-    else if(S.flags.predictable)rx=r()<(sev?0.33:0.62);
-    else if(S.flags.envelopes)rx=r()<(sev?0.46:0.52);
-    else if(S.flags.strat){const k=centre+"-"+sev;if(!blocks[k]||!blocks[k].length){const b=[1,1,0,0];for(let j=3;j>0;j--){const m=Math.floor(r()*(j+1));[b[j],b[m]]=[b[m],b[j]]}blocks[k]=b}rx=!!blocks[k].pop()}
-    else rx=r()<0.5;
-    let p=(sev?0.45:0.12)*(rx?TRUE_RR:1);
-    if(S.flags.open&&!rx&&!obs)p*=0.97;
-    const dead=r()<p;
-    const stop=rx?r()<(dead?0.30:(sev?0.14:0.05)):r()<0.05;
-    pts.push({sev,rx,dead,stop});
-  }
-  const sum=list=>{
-    const T=list.filter(p=>p.rx),C=list.filter(p=>!p.rx),d=g=>g.filter(p=>p.dead).length,s=g=>g.filter(p=>p.sev).length;
-    const a=d(T),c=d(C),n1=T.length,n2=C.length,rt=a/n1,rc=c/n2,rr=rt/rc,se=Math.sqrt(1/a-1/n1+1/c-1/n2),pp=(a+c)/(n1+n2),z=(rt-rc)/Math.sqrt(pp*(1-pp)*(1/n1+1/n2));
-    return {nt:n1,nc:n2,dt:a,dc:c,st:s(T),sc:s(C),rt,rc,rr,lo:Math.exp(Math.log(rr)-1.96*se),hi:Math.exp(Math.log(rr)+1.96*se),p:2*(1-Phi(Math.abs(z)))};
-  };
-  return {itt:sum(pts),pp:sum(pts.filter(p=>!p.stop)),stops:pts.filter(p=>p.rx&&p.stop).length,stopsC:pts.filter(p=>!p.rx&&p.stop).length};
-}
-/* tirage représentatif du design choisi, pour que la leçon ne dépende pas d'un hasard malheureux */
-function representativeRun(N){
-  const biased=S.flags.predictable||(S.flags.envelopes&&!S.flags.underpowered);
-  const ok=R=>S.flags.underpowered&&!biased?R.itt.hi>=1&&R.itt.rr>0.76&&R.itt.rr<0.92:biased?R.itt.hi<1&&R.itt.rr<(S.flags.predictable?0.64:0.80):R.itt.hi<1&&R.itt.rr>0.67&&R.itt.rr<0.79;
-  let R;for(let s=1;s<400;s++){R=runStudy({n:N,seed:s*7919});if(ok(R))return R}return R;
-}
-function nPerGroup(p1,p2,power){const za=1.96,zb=power===90?1.2816:0.8416;return Math.ceil((za+zb)**2*(p1*(1-p1)+p2*(1-p2))/(p1-p2)**2)}
-const pTxt=p=>p<0.001?"< 0,001":"= "+fr(p,3);
-function rrFig(m){
-  const lo=Math.log(0.25),hi=Math.log(2),x=v=>(4+(Math.log(Math.min(2,Math.max(0.25,v)))-lo)/(hi-lo)*92).toFixed(1)+"%";
-  return `<div class="fig"><svg><line x1="${x(1)}" x2="${x(1)}" y1="28" y2="80" stroke="currentColor" stroke-dasharray="4 4" opacity=".5"/>
-    <line x1="${x(m.lo)}" x2="${x(m.hi)}" y1="54" y2="54" stroke="#213a73" stroke-width="4"/><circle cx="${x(m.rr)}" cy="54" r="8" fill="#213a73"/>
-    <line x1="4%" x2="96%" y1="80" y2="80" stroke="currentColor" opacity=".35"/>
-    ${[0.25,0.5,1,2].map(t=>`<text x="${x(t)}" y="98" text-anchor="middle">${String(t).replace(".",",")}</text>`).join("")}
-    <text x="${x(1)}" dx="-6" y="16" text-anchor="end">← Pneumaxol mieux</text><text x="${x(1)}" dx="6" y="16">contrôle mieux →</text></svg></div>`;
-}
-
-/* ================================================================ accueil */
-const MISSIONS=[["Le Pneumaxol","Essai randomisé de supériorité"],["Le générique qui ne fait pas pire","Non-infériorité"],["Le test en 15 minutes","Étude diagnostique"],["Les ouvriers du port","Cohorte"],["La maladie rare","Cas-témoins"],["Le score qui prédit","Pronostic, score de propension"],["Le dépistage","Dépistage"],["Toutes les études du monde","Méta-analyse"]];
-function home(done=0,extra=""){
-  sheet.innerHTML="";unread=0;$("#badge").textContent="";$("#app").classList.remove("show-ms");document.querySelectorAll(".tabs button").forEach((x,i)=>x.classList.toggle("on",i===0));$("#chap").textContent="Thalamus · LCA";$("#prog").style.width="0";
-  feed.innerHTML=`<div class="home"><h1>Investigateur</h1><p>Tu conçois une étude de A à Z. Ton équipe t'écrit, tu décides, l'essai se déroule, puis les relecteurs te posent des questions au format EDN. Ton article se rédige au fil de tes choix.</p>${extra}
-    <ul class="ml">${MISSIONS.map(([t,s],i)=>{const st=i<done?"done":i===done&&i===0?"open":"lock";return `<li class="${st}"><span class="nb">${st==="done"?"✓":i+1}</span><span>${t}<small>${s}${st==="lock"?" · bientôt":""}</small></span></li>`}).join("")}
-    <li class="lock"><span class="nb">★</span><span>Stockholm<small>Réussir les huit missions</small></span></li></ul></div>`;
-  cta(done?"Rejouer la mission 1":"Commencer la mission 1").then(start);
-}
-function start(){S={budget:900,rep:0,fiches:new Set(),flags:{},dec:{},fails:0,revPts:0};feed.innerHTML="";last=null;resetMs();hud();mission1()}
-
-/* ================================================================ MISSION 1 */
-async function mission1(){
-  chapter(0);
-  sys("Lundi, 8 h 12 · Service de pneumologie");
-  await talk([
-    ["marchal","Bonjour. Passe me voir, j'ai un projet pour toi."],
-    ["marchal","Le <b>Pneumaxol</b>, un immunomodulateur. Le labo nous le propose pour les pneumopathies. Je suis convaincu qu'il sauve des vies, je le vois chez les patients à qui je l'ai donné."],
-    ["marchal","Je veux un article. Tu as <b>900 000 €</b> de financement. C'est ton projet."],
-    ["ines","Salut, c'est Inès, biostat. Avant de parler d'article : quelle est ta question exacte ? On commence toujours par le <b>PICO</b>. Ton article se remplira au fil de tes choix."],
-  ]);
-  let o=await choose("Quelle population ?",[
-    {label:"Tous les patients qui toussent aux urgences",grade:"bad",ms:"Patients consultant aux urgences pour une toux.",react:[["ines","Trop large et mal défini : bronchites, asthme, insuffisance cardiaque… Il faut des <b>critères d'inclusion précis</b>."]]},
-    {label:"Adultes hospitalisés pour une pneumopathie aiguë communautaire, hors réanimation",grade:"best",flags:{pop:"ward"},ms:"Adultes (≥ 18 ans) hospitalisés pour une pneumopathie aiguë communautaire, hors réanimation, dans 12 centres.",react:[["ines","Précis et cohérent. Note le « hors réanimation » : tes résultats ne s'appliqueront pas forcément en réa."]]},
-    {label:"Patients de réanimation sous ventilation mécanique",grade:"ok",flags:{pop:"icu"},ms:"Adultes de réanimation sous ventilation mécanique pour une pneumopathie aiguë communautaire.",react:[["ines","Défendable, mais c'est une autre question que celle du Pr Marchal, et des patients très particuliers : difficile d'extrapoler."]]},
-  ]);
-  record("pico_p",o);S.flags.pop=S.flags.pop||"ward";ms("pop",o.ms,o.grade);await talk(o.react);
-  await say("ines","L'intervention : Pneumaxol + antibiotiques. Le comparateur, on verra après. Maintenant le plus important : <b>le critère de jugement principal</b>. Un seul.");
-  o=await choose("Quel critère de jugement principal ?",[
-    {label:"Normalisation de la CRP à J5",grade:"bad",ms:"Proportion de patients ayant une CRP normalisée à J5.",react:[["ines","C'est un <b>critère intermédiaire</b>. Le patient ne vit pas sa CRP : une molécule peut la faire baisser sans rien changer pour lui."]]},
-    {label:"Mortalité toutes causes à J30",grade:"best",fiche:"cjp",ms:"Mortalité toutes causes à J30.",react:[["ines","Cliniquement pertinent et <b>objectif</b> : personne ne peut se tromper en le mesurant, même en connaissant le traitement."]]},
-    {label:"Amélioration de l'état général jugée par le médecin à J7",grade:"bad",ms:"Amélioration de l'état général appréciée par l'investigateur à J7.",react:[["ines","Très <b>subjectif</b>. Un médecin convaincu verra des patients « améliorés » : biais de mesure assuré."]]},
-    {label:"Composite : décès, transfert en réa ou hospitalisation > 10 jours",grade:"ok",ms:"Critère composite : décès, transfert en réanimation ou hospitalisation de plus de 10 jours.",react:[["ines","Plus d'événements, c'est tentant. Mais des composantes de gravité inégale, et une durée d'hospitalisation qui dépend de l'organisation : si l'effet ne porte que sur la plus « molle », la conclusion sera fragile."]]},
-  ]);
-  record("pico_o",o);ms("cjp",o.ms,o.grade);await talk(o.react);fiche("pico");fiche(o.fiche);
-  await design();
-}
-
-async function design(){
-  chapter(1);
-  if(!S.fails)await talk([
-    ["marchal","On ne va pas y passer dix ans. J'ai 600 dossiers aux archives, des patients avec et sans Pneumaxol. Tu compares, tu rédiges, c'est publié avant l'été."],
-    ["ines","Rapide, oui. Mais demande-toi <i>pourquoi</i> certains ont reçu le Pneumaxol et d'autres non."],
-  ]);
-  else await say("marchal","Bon. On recommence, proprement.");
-  const tr=S.flags.tried||{};
-  const o=await choose("Quel plan d'étude ?",[
-    {label:"Étude rétrospective sur les 600 dossiers",desc:"Patients traités et non traités, 2019-2025.",tag:"2 mois",kind:"retro",disabled:tr.retro,why:"Déjà tenté : rejeté."},
-    {label:"Cohorte prospective",desc:"Un an de prescription libre, on suit tout le monde.",tag:"12 mois",kind:"cohorte",disabled:tr.cohorte,why:"Déjà tenté : rejeté."},
-    {label:"Essai contrôlé randomisé multicentrique",desc:"Le traitement est tiré au sort.",tag:"3 ans",kind:"ecr"},
-  ]);
-  if(o.kind!=="ecr")return designFail(o.kind);
-  S.dec.design={label:S.fails?"Observationnel rejeté, puis essai randomisé":"Essai contrôlé randomisé",grade:S.fails?"ok":"best"};addRep(S.fails?5:10);
-  ms("design","Essai contrôlé randomisé, multicentrique (12 centres), de supériorité.",S.dec.design.grade);
-  $("#ms-title").textContent="Pneumaxol chez l'adulte hospitalisé pour pneumopathie communautaire : essai randomisé multicentrique";
-  await talk([["ines","Le schéma de référence. Si le hasard décide du traitement, les groupes ne diffèrent, en moyenne, que par le traitement."],["marchal","Trois ans… Alors il faut que ce soit irréprochable."]]);
-  fiche("confusion");
-  await comparator();
-}
-
-async function designFail(kind){
-  S.fails++;S.flags.tried={...(S.flags.tried||{}),[kind]:true};addRep(-10);
-  ms("design",kind==="retro"?"Étude rétrospective monocentrique sur dossiers (2019-2025).":"Cohorte prospective, prescription au choix du médecin.","bad");
-  const R=runStudy({n:600,obs:true,seed:kind==="retro"?41:42}).itt;
-  ms("t1",`<div class="tw"><table><thead><tr><th></th><th>Pneumaxol</th><th>Sans</th></tr></thead><tbody><tr><td>Patients</td><td>${R.nt}</td><td>${R.nc}</td></tr><tr><td>Forme grave</td><td>${pct(R.st/R.nt,0)}</td><td>${pct(R.sc/R.nc,0)}</td></tr></tbody></table></div>`);
-  ms("res",`Mortalité à J30 : ${pct(R.rt)} sous Pneumaxol contre ${pct(R.rc)} sans. <b>RR = ${fr(R.rr)}</b> (IC 95 % ${fr(R.lo)}–${fr(R.hi)} ; p ${pTxt(R.p)}).`+rrFig(R));
-  ms("concl","Le Pneumaxol réduit de près de moitié la mortalité des pneumopathies.");status("Soumis");
-  sys(kind==="retro"?"Six semaines plus tard":"Un an plus tard");
-  await say("marchal",`RR = ${fr(R.rr)}. Mortalité réduite de ${Math.round((1-R.rr)*100)} % ! Je le savais. Soumets !`);
-  sys("Trois semaines plus tard · 23 h 40");
-  await mail("r2","Décision sur votre manuscrit",`Les auteurs comparent des patients qui n'avaient aucune raison d'être comparables. Leur tableau le montre : <b>${pct(R.st/R.nt,0)}</b> de formes graves chez les traités contre <b>${pct(R.sc/R.nc,0)}</b> chez les non-traités. Les médecins ont réservé le Pneumaxol aux moins graves, qui meurent moins de toute façon.`);
-  add(node("Manuscrit rejeté","verdict no"));status("Rejeté","no");note("t1","r2","déséquilibre majeur sur la gravité : biais de confusion.");
-  await talk([
-    ["ines","C'est un <b>biais de confusion</b> (biais d'indication). Et avec 6 000 dossiers, l'IC aurait été plus étroit… autour de la même valeur fausse."],
-    ["ines","On peut ajuster sur la gravité, mais seulement sur ce qu'on a mesuré. Le tirage au sort équilibre aussi ce qu'on ne mesure pas."],
-  ]);
-  fiche("confusion");sys("Réputation −10 · nouveau brouillon");
-  const keep={pop:$("#ms-pop").innerHTML,cjp:$("#ms-cjp").innerHTML};resetMs(S.fails+1);
-  for(const k of ["pop","cjp"]){const e=$("#ms-"+k);e.className="ln";e.innerHTML=keep[k]}
-  return design();
-}
-async function mail(who,subject,html){
-  if(!FAST&&!skip)await sleep(600);
-  last=null;add(node(`<div class="from">${avatar(who)}<span><b>${WHO[who].name}</b>${WHO[who].role} · ${subject}</span></div>${html}`,"card mail"));
-  if(!FAST&&!skip)await sleep(500);
-}
-
-async function comparator(){
-  chapter(2);
-  await say("ines","Le groupe contrôle reçoit quoi ? Les pneumopathies se traitent par antibiotiques, c'est le traitement de référence. Le Pneumaxol s'<b>ajoute</b>.");
-  const ATB={label:"Antibiotiques seuls, sans placebo",tag:"0 €",grade:"ok",flags:{noPlacebo:true},ms:"Pneumaxol + antibiothérapie standard versus antibiothérapie standard seule.",react:[["cpp","Avis favorable."],["ines","Éthique, oui. Mais sans placebo, tout le monde saura qui a le Pneumaxol : l'essai sera forcément en ouvert."]]};
-  const PBO={label:"Placebo identique + antibiotiques",desc:"Seule la gélule diffère.",tag:"60 k€",grade:"best",ms:"Pneumaxol + antibiothérapie standard versus placebo d'apparence identique + antibiothérapie standard.",react:[["cpp","Avis favorable. C'est le bon schéma."],["ines","Même prise en charge, seule la gélule diffère. Et ça t'ouvre le double aveugle."]]};
-  let o=await choose("Que reçoit le groupe contrôle ?",[{label:"Un placebo seul, sans antibiotique",desc:"Pour bien isoler l'effet.",refuse:true},ATB,PBO]);
-  if(o.refuse){
-    ms("comp","Pneumaxol versus placebo seul, sans antibiothérapie.","bad");
-    await talk([["cpp","Refusé. Priver des patients d'un traitement efficace, c'est une <b>perte de chance</b>. Aucun comité ne l'autorisera."],["ines","Le placebo ne remplace jamais un traitement de référence. Il s'ajoute à lui."]]);
-    note("comp","cpp","avis défavorable, perte de chance.");addRep(-5);
-    const o2=await choose("Nouvelle proposition au comité :",[ATB,PBO]);
-    o={...o2,label:"Placebo seul refusé, puis : "+o2.label.toLowerCase(),grade:"ok"};
-  }
-  record("comp",o);ms("comp",o.ms,o.grade);await talk(o.react);fiche("comparateur");
-  await randomisation();
-}
-
-async function randomisation(){
-  chapter(3);
-  await say("ines","Deux questions que tout le monde confond. Un : comment on <b>génère</b> la séquence de tirage au sort. Deux : comment on empêche quiconque de la <b>connaître à l'avance</b>.");
-  let o=await choose("Comment générer la séquence ?",[
-    {label:"Alternance selon le jour d'admission",desc:"Jour pair : Pneumaxol.",grade:"bad",flags:{predictable:true},ms:"Attribution selon la parité du jour d'admission.",react:[["ines","Répartition <b>systématique</b>, pas un tirage au sort : entièrement prévisible."]]},
-    {label:"Pile ou face au lit du patient",grade:"ok",flags:{coin:true},ms:"Tirage au sort simple par l'investigateur.",react:[["ines","C'est du hasard. Mais rien n'équilibre la gravité ni le centre, et rien n'empêche de relancer la pièce…"]]},
-    {label:"Liste informatique, blocs variables, stratifiée sur centre et gravité",tag:"15 k€",grade:"best",flags:{strat:true},fiche:"rando",ms:"Liste générée par ordinateur, blocs de taille variable, stratifiée sur le centre et la gravité (1:1).",react:[["ines","Imprévisible, équilibrée dans chaque centre et pour chaque niveau de gravité. Le standard."]]},
-  ]);
-  record("gen",o);ms("gen",o.ms,o.grade);await talk(o.react);fiche(o.fiche);
-  o=await choose("Comment l'interne de garde connaît-il le groupe ?",[
-    {label:"Enveloppes numérotées dans le bureau infirmier",grade:"ok",flags:{envelopes:true},ms:"Enveloppes numérotées conservées dans chaque service.",react:[["ines","Acceptable si opaques, scellées, ouvertes dans l'ordre. Mais une enveloppe, ça se regarde à la lumière…"]]},
-    {label:"Serveur centralisé : groupe révélé après l'inclusion",grade:"best",fiche:"ignorance",ms:"Allocation par serveur centralisé, révélée après inclusion définitive.",react:[["ines","Impossible de savoir avant, impossible de revenir en arrière. C'est la <b>clause d'ignorance</b>."]]},
-    {label:"Liste complète affichée dans le service",grade:"bad",flags:{predictable:true},ms:"Liste d'allocation affichée dans les services.",react:[["ines","…Avec la liste sous les yeux, on sait que le prochain aura le contrôle. Et s'il est grave, on « attend » un peu avant de l'inclure."]]},
-  ]);
-  record("conc",o);ms("conc",o.ms,o.grade);await talk(o.react);fiche(o.fiche);
-  await blinding();
-}
-
-async function blinding(){
-  chapter(4);
-  if(S.flags.noPlacebo){
-    await say("ines","Sans placebo, l'essai sera <b>en ouvert</b>. La mortalité reste objective, mais les groupes risquent de ne plus être soignés pareil.");
-    S.flags.open=true;S.dec.blind={label:"Ouvert (pas de placebo)",grade:"ok"};addRep(5);ms("blind","Essai en ouvert.","ok");return sampleSize();
-  }
-  await say("marchal","Le double aveugle, c'est 60 000 € de placebo. Utile, si on mesure la mortalité ?");
-  const o=await choose("Quel niveau d'insu ?",[
-    {label:"Double aveugle",desc:"Ni le patient ni l'équipe ne savent.",grade:"best",fiche:"aveugle",ms:"Double aveugle (patients, investigateurs, évaluateurs).",react:[["ines","Oui. Même avec un critère objectif, l'aveugle évite que les groupes soient soignés différemment : examens, traitements associés, arrêts. Il <b>maintient la comparabilité</b>."]]},
-    {label:"Ouvert, et on économise les 60 k€",grade:"ok",flags:{open:true,noPlacebo:true},ms:"Essai en ouvert.",react:[["ines","Défendable pour la mortalité. Mais les médecins sauront qui est dans le groupe contrôle, et certains voudront « compenser »…"]]},
-  ]);
-  record("blind",o);ms("blind",o.ms,o.grade);await talk(o.react);fiche(o.fiche);
-  await sampleSize();
-}
-
-async function sampleSize(){
-  chapter(5);
-  await talk([
-    ["ines","Chaque patient coûte <b>600 €</b>. Il me faut α (5 %), la <b>puissance</b>, et la <b>différence attendue</b> : 25 % de mortalité sous antibiotiques, et la plus petite baisse qui changerait les pratiques, c'est environ 7 points."],
-    ["marchal","Mets 15 %, ça fera moins de patients. Il fait au moins ça."],
-  ]);
-  const fixed=(S.flags.noPlacebo?0:60)+(S.flags.strat?15:0);
-  last=null;const c=add(node(`<h3>Calcul du nombre de sujets</h3><p class="sub">α = 5 % bilatéral · 25 % de mortalité sous contrôle</p>
-    <div class="lab">Mortalité attendue sous Pneumaxol</div><div class="seg" data-k="p2"><button data-v="0.21">21 %</button><button data-v="0.18">18 %</button><button data-v="0.15">15 %</button></div>
-    <div class="lab">Puissance</div><div class="seg" data-k="pw"><button data-v="80">80 %</button><button data-v="90">90 %</button></div><div id="out"></div>`,"card"));
-  let p2=null,pw=null;const out=$("#out",c);
-  const go=new Promise(res=>{
-    const upd=()=>{
-      c.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",(b.parentNode.dataset.k==="p2"?p2:pw)==+b.dataset.v));
-      if(p2==null||pw==null){out.innerHTML=`<p class="sub">Choisis une hypothèse et une puissance.</p>`;sheet.innerHTML="";return}
-      const n=nPerGroup(.25,p2,pw),tot=Math.ceil(2*n*1.1),all=tot*0.6+fixed,over=all>S.budget;
-      out.innerHTML=`<div class="lab">Patients nécessaires, marge de 10 % comprise</div><div class="big">${tot.toLocaleString("fr-FR")}</div><div class="sub" style="margin:0">${n.toLocaleString("fr-FR")} par groupe</div>
-        <div class="gauge"><i class="${over?"over":""}" style="width:${Math.min(100,all/S.budget*100)}%"></i></div><div class="sub" style="margin:0">${keur(all)} sur ${keur(S.budget)}${over?" · <b style='color:var(--bad)'>hors budget</b>":""}</div>`;
-      S._ss={p2,pw,n,tot,all};
-      sheet.innerHTML=`<button class="btn wide" ${over?"disabled":""}>Valider ${tot.toLocaleString("fr-FR")} patients</button>`;sheet.firstElementChild.onclick=()=>{sheet.innerHTML="";res()};
-      scrollEnd();
-    };
-    c.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{if(b.parentNode.dataset.k==="p2")p2=+b.dataset.v;else pw=+b.dataset.v;upd()});upd();
-  });
-  await go;c.querySelectorAll("button").forEach(b=>b.disabled=true);
-  const {p2:h,pw:w,n,tot,all}=S._ss;S.flags.N=tot;S.budget-=all;hud("bud");
-  me(`Hypothèse ${Math.round(h*100)} %, puissance ${w} % : ${tot.toLocaleString("fr-FR")} patients.`);
-  const t=`Pour mettre en évidence une baisse de mortalité de 25 % à ${Math.round(h*100)} % (α 5 %, puissance ${w} %), ${n} patients par groupe étaient nécessaires ; ${tot} ont été prévus.`;
-  if(h===0.15){S.flags.underpowered=true;S.dec.ss={label:`Hypothèse 15 %, puissance ${w} %`,grade:"bad"};ms("ss",t,"bad");await say("ines","Le Pr Marchal sera content, c'est un petit essai. Mais si le vrai effet est plus modeste, tu risques de passer à côté.");}
-  else{S.dec.ss={label:`Hypothèse 18 %, puissance ${w} %`,grade:"best"};addRep(10);ms("ss",t,"best");await say("ines","Hypothèse <b>réaliste</b> et cliniquement pertinente. Exactement le bon raisonnement.");}
-  fiche("puissance");
-  await trial();
-}
-
-async function trial(){
-  chapter(6);
-  const N=S.flags.N,R=representativeRun(N);S.res=R;
-  const evs=[
-    [3,S.flags.predictable?"Les urgentistes ont compris la séquence. Curieusement, les patients graves arrivent souvent… les jours « contrôle ».":null],
-    [7,S.flags.coin?"Un investigateur avoue avoir « relancé la pièce une ou deux fois » pour un patient fragile.":null],
-    [9,S.flags.envelopes?"Une infirmière signale des enveloppes décachetées puis recollées, lisibles à la lumière.":null],
-    [14,S.flags.open?"Dans le groupe contrôle, des médecins ajoutent des corticoïdes « pour compenser ».":null],
-    [18,`${R.stops} patients sous Pneumaxol (${pct(R.stops/R.itt.nt,0)}) arrêtent le traitement (nausées, aggravation), surtout ceux qui vont mal. ${R.stopsC} dans le groupe contrôle.`,1],
-    [36,"Dernier patient inclus. Gel de la base.",1],
-  ].filter(e=>e[1]);
-  last=null;const c=add(node(`<h3>L'essai tourne</h3><p class="sub">12 centres · 36 mois · objectif ${N.toLocaleString("fr-FR")} patients</p><div class="lab">Inclus : <span id="cnt">0</span></div><div class="months">${"<i></i>".repeat(36)}</div><div id="evs"></div>`,"card"));
-  const cells=c.querySelectorAll(".months i");
-  for(let m=1;m<=36;m++){
-    if(!FAST&&!skip)await sleep(90);cells[m-1].classList.add("on");$("#cnt",c).textContent=Math.round(N*m/36).toLocaleString("fr-FR");
-    for(const e of evs.filter(e=>e[0]===m)){if(!e[2])cells[m-1].classList.add("ev");$("#evs",c).appendChild(node(`<b>Mois ${m}.</b> ${e[1]}`,"ev"+(e[2]?" neu":"")));scrollEnd()}
-  }
-  ms("flow",`${R.itt.nt+R.itt.nc} patients randomisés (${R.itt.nt} Pneumaxol, ${R.itt.nc} contrôle). ${R.stops} arrêts de traitement sous Pneumaxol, ${R.stopsC} sous contrôle. Aucun perdu de vue pour le critère principal.`);
-  await talk([["marchal","Ceux qui ont arrêté le Pneumaxol, on les retire de l'analyse, non ? Ils n'ont pas vraiment été traités."],["ines","C'est toi qui décides. Mais rappelle-toi <i>qui</i> a arrêté."]]);
-  const o=await choose("Quelle analyse principale ?",[
-    {label:"Per protocole",desc:"Seulement ceux qui ont pris tout leur traitement.",grade:"bad",flags:{pp:true},ms:"Analyse principale per protocole.",react:[["ines","Hmm. C'est noté."]]},
-    {label:"Intention de traiter",desc:"Tous, dans leur groupe de tirage au sort.",grade:"ok",fiche:"itt",ms:"Analyse principale en intention de traiter.",react:[["ines","Oui. Retirer ceux qui arrêtent casserait la comparabilité obtenue par le tirage au sort."]]},
-    {label:"ITT en principal, per protocole en sensibilité",grade:"best",fiche:"itt",flags:{both:true},ms:"Analyse principale en intention de traiter ; per protocole en analyse de sensibilité. RR et IC à 95 %, test du χ².",react:[["ines","La réponse complète : l'ITT pour conclure, le per protocole pour vérifier que ça tient."]]},
-  ]);
-  record("analysis",o);ms("analysis",o.ms,o.grade);await talk(o.react);fiche(o.fiche);
-  await results();
-}
-
-async function results(){
-  chapter(7);
-  const R=S.res,m=S.flags.pp?R.pp:R.itt,sig=m.hi<1,ctrl=S.flags.noPlacebo?"Contrôle":"Placebo";S.main=m;S.sig=sig;
-  const t1=`<div class="tw"><table><thead><tr><th></th><th>Pneumaxol</th><th>${ctrl}</th></tr></thead><tbody><tr><td>Randomisés</td><td>${R.itt.nt}</td><td>${R.itt.nc}</td></tr><tr><td>Forme grave</td><td>${R.itt.st} (${pct(R.itt.st/R.itt.nt,0)})</td><td>${R.itt.sc} (${pct(R.itt.sc/R.itt.nc,0)})</td></tr></tbody></table></div>`;
-  const res=`Mortalité à J30 (${S.flags.pp?"per protocole":"ITT"}) : ${m.dt}/${m.nt} (${pct(m.rt)}) sous Pneumaxol contre ${m.dc}/${m.nc} (${pct(m.rc)}). <b>RR = ${fr(m.rr)}</b> (IC 95 % ${fr(m.lo)}–${fr(m.hi)} ; p ${pTxt(m.p)}).${S.flags.both?` Per protocole : RR = ${fr(R.pp.rr)} (${fr(R.pp.lo)}–${fr(R.pp.hi)}).`:""}`;
-  ms("t1",t1);ms("res",res+rrFig(m));
-  last=null;add(node(`<h3>Tes résultats</h3><p class="sub">Tableau 1 et critère principal</p>${t1}<p style="margin:10px 0 0;font-size:15px">${res}</p>${rrFig(m)}`,"card"));
-  const imb=Math.abs(R.itt.st/R.itt.nt-R.itt.sc/R.itt.nc)>0.06;
-  await say("ines",imb?"Regarde le Tableau 1 : déséquilibre net sur la gravité. Avec un tirage au sort bien protégé, ce serait surprenant… Les relecteurs vont le voir.":"Tableau 1 : groupes bien équilibrés sur la gravité. Le tirage au sort a fait son travail.");
-  if(S.flags.both)await say("ines",`Le per protocole donne RR = ${fr(R.pp.rr)}, un effet plus fort qu'en ITT : en excluant ceux qui ont arrêté, on a surtout retiré du groupe Pneumaxol ceux qui s'aggravaient.`);
-  const up=Math.round((1-m.lo)*100),rrr=Math.round((1-m.rr)*100);
-  const o=await choose("Ta conclusion ?",sig?[
-    {label:"Ajouté aux antibiotiques, le Pneumaxol réduit la mortalité à J30 des adultes hospitalisés pour pneumopathie communautaire",grade:"best",fiche:"ic",react:[["ines",`Juste et prudent : tu restes dans ta population. Réduction relative estimée : ${rrr} %.`]]},
-    {label:"Le Pneumaxol réduit la mortalité de toutes les pneumopathies, y compris en ville",grade:"bad",fiche:"extrapolation",react:[["ines","Tu n'as inclus que des patients hospitalisés. C'est une question de <b>validité externe</b>."]]},
-    {label:"Le Pneumaxol est efficace et sans danger",grade:"bad",fiche:"ic",react:[["ines","« Sans danger » : ton essai n'est pas construit pour ça. Les effets indésirables rares demandent bien plus de patients."]]},
-  ]:[
-    {label:"Le Pneumaxol n'a aucun effet sur la mortalité",grade:"bad",fiche:"ic",react:[["ines",`Non ! Ton IC (${fr(m.lo)}–${fr(m.hi)}) est compatible avec une baisse de mortalité jusqu'à ${up} %. Non significatif ne veut pas dire pas d'effet.`]]},
-    {label:"On ne peut pas conclure : l'IC contient 1 mais reste compatible avec un bénéfice important",grade:"best",fiche:"ic",react:[["ines",`Exactement. Jusqu'à ${up} % de réduction possible : l'essai manque probablement de puissance.`]]},
-    {label:"Tendance favorable : on peut recommander le Pneumaxol",grade:"bad",fiche:"ic",react:[["ines","Une « tendance » non significative ne permet ni de conclure ni de recommander."]]},
-  ]);
-  record("concl",o);ms("concl",o.label+".",o.grade);await talk(o.react);fiche(o.fiche);status("Soumis");
-  await reviewers();
-}
-
-function questions(){
-  const m=S.main,conc=S.flags.envelopes?"assurée par des enveloppes":S.flags.predictable?"fondée sur une séquence connue":"assurée par un serveur centralisé";
-  return [
-    {who:"r1",key:"conc",intro:`Vous indiquez que l'allocation était ${conc}. Rappelez ce qu'est la clause d'ignorance.`,stem:"Concernant la clause d'ignorance :",
-     opts:[["elle empêche de connaître le groupe du prochain patient avant son inclusion",1,"C'est sa définition."],["elle est synonyme de double aveugle",0,"Non : l'ignorance porte sur l'allocation avant l'inclusion, l'aveugle sur le traitement après."],["elle protège d'un biais de sélection",1,"Si l'on sait, on choisit qui entre dans quel groupe."],["elle n'a d'intérêt que dans un essai en ouvert",0,"Non : elle est nécessaire dans tout essai randomisé."],["un système centralisé permet de la respecter",1,"C'est la méthode de référence."]]},
-    {who:"r2",key:"res",intro:`Résultat principal : RR = ${fr(m.rr)} (IC 95 % ${fr(m.lo)}–${fr(m.hi)} ; p ${pTxt(m.p)}).`,stem:"Quelle(s) affirmation(s) est (sont) exacte(s) ?",
-     opts:S.sig?[["la mortalité à J30 est significativement plus faible sous Pneumaxol",1,"L'IC exclut 1, p < 0,05."],["l'IC exclut 1, ce qui est cohérent avec p < 0,05",1,"Même information pour un test bilatéral à 5 %."],[`il y a 95 % de chances que le vrai RR soit exactement ${fr(m.rr)}`,0,"Non : l'IC est une plage de valeurs compatibles."],[`la réduction relative du risque est d'environ ${Math.round((1-m.rr)*100)} %`,1,"RRR = 1 − RR."],["ce résultat démontre l'efficacité en médecine de ville",0,"Extrapolation : seuls des hospitalisés ont été inclus."]]
-       :[["le Pneumaxol n'a pas d'effet",0,"Absence de preuve n'est pas preuve d'absence."],["l'IC contient 1 : on ne peut pas conclure à une différence",1,"Lecture correcte."],["l'IC est compatible avec une réduction cliniquement importante",1,`Borne basse : ${Math.round((1-m.lo)*100)} % de réduction.`],["un manque de puissance peut l'expliquer",1,"L'hypothèse du calcul d'effectif était trop optimiste."],["on peut conclure à l'équivalence",0,"L'équivalence se démontre avec un essai construit pour, avec une marge prédéfinie."]]},
-    {who:"r2",key:"analysis",intro:S.flags.pp?"Votre analyse principale est <b>per protocole</b>. Je suis très surpris.":"Votre analyse principale est en intention de traiter. Justifiez.",stem:"Concernant l'analyse en intention de traiter :",
-     opts:[["chaque patient est analysé dans son groupe de randomisation, quel que soit le traitement reçu",1,"Définition."],["elle maintient la comparabilité obtenue par la randomisation",1,"Son intérêt principal."],["le per protocole est l'analyse principale recommandée en supériorité",0,"Non : c'est l'ITT ; le per protocole compte davantage en non-infériorité."],["exclure ceux qui arrêtent peut favoriser le Pneumaxol si ce sont les plus graves qui arrêtent",1,`Ici : RR per protocole ${fr(S.res.pp.rr)} contre ${fr(S.res.itt.rr)} en ITT.`],["en supériorité, l'ITT tend à être conservatrice",1,"Elle dilue plutôt l'effet."]]},
-    {who:"r3",key:"pop",fiche:"extrapolation",intro:`Vos patients : ${S.flags.pop==="icu"?"réanimation sous ventilation":"adultes hospitalisés hors réanimation"}, 12 hôpitaux. Qu'en tirer pour la pratique ?`,stem:"Quelle(s) affirmation(s) est (sont) exacte(s) ?",
-     opts:[["la validité externe dépend des critères d'inclusion et du contexte de soins",1,"Oui."],[S.flags.pop==="icu"?"les résultats s'appliquent directement hors réanimation":"les résultats s'appliquent directement en réanimation",0,"Ces patients n'ont pas été inclus."],["la mortalité toutes causes est peu sensible à l'absence d'aveugle",1,"C'est le plus objectif des critères."],["la randomisation améliore la validité externe",0,"Non : elle sert la validité interne."],["le caractère multicentrique favorise l'extrapolation",1,"Plus de diversité de patients et de pratiques."]]},
-  ];
-}
-async function reviewers(){
-  chapter(8);sys("Six semaines plus tard · trois rapports de relecture");
-  await say("ines","Réponds à chaque relecteur. C'est exactement le format des QRM de l'EDN.");
-  const Q=questions();
-  for(let i=0;i<Q.length;i++){
-    const q=Q[i];if(!FAST)await sleep(400);last=null;
-    const c=add(node(`<div class="from">${avatar(q.who)}<span><b>${WHO[q.who].name}</b>${WHO[q.who].role} · commentaire ${i+1} sur ${Q.length}</span></div><p style="margin:0 0 8px">${q.intro}</p><b style="font-size:15px">${q.stem}</b>${q.opts.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex hidden">${o[2]}</span></span></label>`).join("")}`,"card mail"));
-    scrollEnd();
-    await cta("Répondre");
-    let errs=0,picked=[];c.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.opts[j][1];inp.disabled=true;if(inp.checked)picked.push("ABCDE"[j]);if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko");l.querySelector(".ex").classList.remove("hidden")});
-    const pts=[1,.5,.2][errs]||0;S.revPts+=pts;addRep(pts*10);
-    me(picked.length?`Je coche ${picked.join(", ")}.`:"Je ne coche rien.");
-    sys(`${errs} discordance${errs>1?"s":""} · ${fr(pts,1)} point au barème EDN`);
-    note(q.key,q.who,errs?`réponse incomplète (${errs} discordance${errs>1?"s":""}).`:"réponse satisfaisante.");
-    fiche(q.fiche);
-  }
-  await verdict();
-}
-
-async function verdict(){
-  chapter(9);
-  const ids=["pico_p","pico_o","design","comp","gen","conc","blind","ss","analysis","concl"];
-  const dp=ids.reduce((a,k)=>a+(S.dec[k]?PTS[S.dec[k].grade]:0),0),score=(dp+S.revPts*10)/(ids.length*10+40);
-  const fatal=S.flags.predictable||S.flags.pp,tier=fatal?(score>=.55?1:0):score>=.8?2:score>=.55?1:0;
-  const J=[["Revue régionale de pneumologie","facteur d'impact 0,9"],["Journal international de médecine respiratoire","facteur d'impact 7"],["The Grand Medical Journal","facteur d'impact 98"]][tier];
-  await mail("r2","Décision finale",`Votre manuscrit est accepté dans <b>${J[0]}</b> (${J[1]}).${fatal?(S.flags.predictable?" La séquence d'allocation prévisible empêche une publication dans une grande revue.":" L'analyse principale per protocole surestime probablement le bénéfice : pas de grande revue."):""}`);
-  add(node(`Accepté · ${J[0]}`,"verdict yes"));status("Accepté","yes");$("#ms-j").textContent=J[0];$("#ms").classList.add("graded");
-  await say("marchal",tier===2?"The Grand Medical Journal ! L'an prochain, tu es chef de clinique.":tier===1?"Une bonne revue internationale. La prochaine fois, on vise plus haut.":"Une revue régionale… On apprend plus de ses erreurs que de ses succès.");
-  await say("ines","J'ai corrigé ton article : chaque décision a sa pastille dans la marge. Voici le bilan.");
-  const rows=[["Population","pico_p","Hospitalisés, hors réa"],["Critère principal","pico_o","Mortalité à J30"],["Plan","design","Essai randomisé"],["Comparateur","comp","Placebo + antibiotiques"],["Séquence","gen","Informatique, stratifiée"],["Ignorance","conc","Serveur centralisé"],["Insu","blind","Double aveugle"],["Effectif","ss","Hypothèse réaliste"],["Analyse","analysis","ITT + PP en sensibilité"],["Conclusion","concl","Prudente"]];
-  const lab={best:"Excellent",ok:"Acceptable",bad:"Erreur"};
-  last=null;add(node(`<h3>Bilan · ${Math.round(score*100)} %</h3><p class="sub">Relecteurs ${fr(S.revPts,1)}/4 points EDN · ${S.fiches.size}/11 fiches réflexes · ★ ${Math.round(S.rep)}</p>
-    <div class="tw"><table class="dec"><thead><tr><th>Étape</th><th>Ton choix</th><th>Idéal</th><th></th></tr></thead><tbody>${rows.map(([t,k,b])=>{const d=S.dec[k];return `<tr><td><b>${t}</b></td><td>${d?esc(d.label):"–"}</td><td>${b}</td><td>${d?`<span class="pill ${d.grade}">${lab[d.grade]}</span>`:""}</td></tr>`}).join("")}</tbody></table></div>`,"card"));
-  await cta("Retour aux missions");
-  home(1,`<p style="color:var(--ok);font-weight:700">Mission 1 réussie · ${J[0]} · ★ ${Math.round(S.rep)}</p>`);
-}
-
-/* ================================================================ démarrage */
-resetMs();home(0);
-window.__inv={get S(){return S}};
-}
+renderTrack("track1",TRACK1);
+renderTrack("track2",TRACK2);
+})();
 </script>
 </body>
 </html>

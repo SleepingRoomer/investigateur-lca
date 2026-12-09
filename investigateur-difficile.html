@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Investigateur, mode très difficile</title>
+<style>
+/* VOICE   sec, adulte, sans indulgence : un comité de méthodologie qui ne prévient pas
+   IDEA    le joueur écrit seul son protocole ; aucune aide ne signale le bon choix ; l'étude tourne ; le rapport tombe
+   COLOUR  charte Thalamus : blanc, encre #16213a, bleu nuit #213a73, saumon d'accent, vert et rouge réservés au rapport final
+   TYPE    Plus Jakarta Sans (police locale du site)
+   LAYOUT  ordinateur : étape à gauche, dossier et protocole à droite ; téléphone : une colonne, dossier en tiroir */
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--paper:light-dark(#ffffff,#141d33);
+  --soft:light-dark(#f1f4f9,#18223a);--soft2:light-dark(#e7ecf5,#1f2c48);
+  --line:light-dark(#dce2ec,#2a3654);--line2:light-dark(#c6d0e1,#39486d);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);
+  --navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);
+  --bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --mid:light-dark(#8a4b00,#f2b35e);--mid-soft:light-dark(#fbebd3,#3a2a12);
+  --fatal-bg:light-dark(#16213a,#e8edf7);--fatal-ink:light-dark(#ffffff,#0f1627);
+  --night:#0e1730;
+  --shadow:light-dark(0 1px 2px rgba(22,33,58,.05),0 1px 3px rgba(0,0,0,.28));
+  --shadow-lg:light-dark(0 10px 28px rgba(22,33,58,.08),0 12px 32px rgba(0,0,0,.4));
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* ---- bandeau supérieur ---- */
+.top{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--night);color:#fff;border-bottom:1px solid rgba(255,255,255,.08);flex:none;z-index:10}
+.back-hub{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.82);text-decoration:none;padding:6px 10px;min-height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);white-space:nowrap;transition:background .15s,color .15s}
+.back-hub:hover{background:rgba(255,255,255,.16);color:#fff}
+.tt{font-weight:700;font-size:16px;line-height:1.2;margin-right:auto;letter-spacing:-.01em}
+.tt small{display:block;font-weight:500;font-size:12.5px;opacity:.72;margin-top:2px}
+.hard{display:inline-block;font-size:11px;font-weight:700;background:var(--salmon);color:#16213a;border-radius:999px;padding:2px 9px;margin-left:7px;vertical-align:2px;letter-spacing:.01em}
+.chip{font-size:13px;font-weight:700;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.over{background:var(--salmon);color:#16213a;border-color:var(--salmon)}
+.theme-btn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;padding:0;transition:background .15s}
+.theme-btn:hover{background:rgba(255,255,255,.16)}
+.theme-btn svg{width:18px;height:18px;display:block}
+.tog{display:none;border:0;background:var(--salmon);color:#16213a;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700;font-size:13px;white-space:nowrap}
+
+/* ---- grille principale ---- */
+.main{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px)}
+.main.solo{grid-template-columns:minmax(0,1fr)}
+.stage{min-height:0;overflow:auto;padding:28px 32px 56px;background:var(--bg)}
+.wrap{max-width:780px;margin:0 auto}
+
+/* ---- volet latéral : Dossier / Mon protocole ---- */
+.side{min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--soft)}
+.stabs{display:flex;border-bottom:1px solid var(--line);background:var(--paper);padding:0 12px;gap:4px}
+.stabs button{flex:1;border:0;background:none;padding:13px 8px;min-height:44px;font-weight:600;font-size:14px;color:var(--ink2);border-bottom:2.5px solid transparent;transition:color .15s,border-color .15s}
+.stabs button:hover{color:var(--ink)}
+.stabs button.on{color:var(--navy);border-color:var(--navy);font-weight:700}
+.sbody{flex:1;min-height:0;overflow:auto;padding:18px 18px 36px;font-size:14px;line-height:1.55}
+
+/* Dossier lisible */
+.d-kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.d-kpi div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.d-kpi span{display:block;font-size:11.5px;font-weight:600;color:var(--ink2)}
+.d-kpi b{display:block;font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:1px}
+.d-sec{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin:0 0 11px;box-shadow:var(--shadow)}
+.d-sec h4{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--navy);margin:0 0 8px}
+.d-sec p{margin:0 0 6px}
+.d-sec p:last-child,.d-sec ul:last-child{margin-bottom:0}
+.d-sec ul{margin:0;padding-left:17px}
+.d-sec li{margin-bottom:6px}
+.d-sec li:last-child{margin-bottom:0}
+
+/* Mon protocole (document structuré) */
+.doc-sheet{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px 18px 22px;box-shadow:var(--shadow)}
+.doc-head{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+.doc-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--navy);margin-bottom:4px}
+.doc-ver{background:var(--soft);color:var(--ink2);border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.doc-title{font-size:16px;font-weight:700;line-height:1.25;margin:0 0 4px}
+.doc-sub{font-size:12.5px;color:var(--ink2);margin:0;font-variant-numeric:tabular-nums}
+.proto-sec{padding:9px 0 9px 11px;border-left:2px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:2px}
+.proto-sec:last-child{border-bottom:0;margin-bottom:0}
+.proto-sec.cur{border-left-color:var(--navy);background:color-mix(in srgb,var(--navy) 4%,transparent);border-radius:0 8px 8px 0;padding-right:8px}
+.proto-sec h5{font-size:12px;font-weight:700;color:var(--navy);margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.proto-sec h5 .pnum{font-variant-numeric:tabular-nums;opacity:.75}
+.proto{margin:0}
+.proto dt{font-size:11.5px;font-weight:600;color:var(--ink2);margin-top:6px}
+.proto dt:first-child{margin-top:0}
+.proto dd{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.proto dd.vide{color:var(--ink2);opacity:.58;font-style:italic}
+
+/* ---- typographie générale ---- */
+.kick{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:0 0 6px}
+h1{font-size:clamp(26px,3.4vw,34px);line-height:1.12;letter-spacing:-.025em;margin:0 0 12px}
+h2{font-size:clamp(21px,2.5vw,26px);line-height:1.18;letter-spacing:-.015em;margin:0 0 10px}
+h3{font-size:18px;line-height:1.25;letter-spacing:-.01em;margin:26px 0 10px}
+p{margin:0 0 12px}
+.prompt{color:var(--ink2);font-size:15px;margin-bottom:16px}
+
+/* ---- bannières illustrées (Accueil, Journal, Rapport) ---- */
+.hero{position:relative;border-radius:14px;overflow:hidden;background:var(--night);color:#fff;margin:0 0 22px;min-height:210px;display:flex;align-items:flex-end;box-shadow:var(--shadow-lg)}
+.hero.compact{min-height:155px;margin:0 0 18px}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;opacity:.82}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,23,48,.18) 0%,rgba(14,23,48,.78) 62%,rgba(14,23,48,.94) 100%)}
+.hero-in{position:relative;z-index:1;padding:24px 26px 22px;width:100%}
+.hero .kick{color:var(--salmon);margin-bottom:6px}
+.hero h1,.hero h2{color:#fff;margin:0 0 6px}
+.hero p{color:rgba(232,237,247,.88);margin:0;font-size:15px;max-width:60ch}
+
+/* ---- barre de progression neutre (Conception) ---- */
+.stepbar{display:flex;gap:5px;margin:0 0 16px}
+.stepbar i{flex:1;height:5px;border-radius:999px;background:var(--line);display:block}
+.stepbar i.done{background:color-mix(in srgb,var(--navy) 42%,var(--line))}
+.stepbar i.cur{background:var(--navy)}
+
+/* ---- formulaires de conception (STRICTEMENT NEUTRES) ---- */
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend{font-weight:700;font-size:15px;margin-bottom:10px;padding:0;color:var(--ink)}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:12px 15px;margin:0 0 9px;cursor:pointer;min-height:48px;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--navy)}
+.opt:has(input:checked){border-color:var(--navy);background:color-mix(in srgb,var(--navy) 7%,var(--paper))}
+.opt input{width:19px;height:19px;margin:2px 0 0;flex:none;accent-color:var(--navy)}
+.opt .t{flex:1;font-size:15px;line-height:1.45}
+.opt small{display:block;color:var(--ink2);font-size:13.5px;margin-top:3px}
+.opt .c{flex:none;font-size:12px;font-weight:700;color:var(--ink2);background:var(--soft);border-radius:999px;padding:3px 9px;white-space:nowrap;margin-top:1px;font-variant-numeric:tabular-nums}
+
+/* ---- boutons ---- */
+.act{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:11px 24px;font-weight:700;font-size:15px;min-height:44px;transition:opacity .15s,transform .12s}
+.btn:hover:not(:disabled){opacity:.92}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.btn.ghost:hover:not(:disabled){background:color-mix(in srgb,var(--navy) 7%,transparent)}
+
+/* ---- calculateur NSN ---- */
+.calc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14.5px;font-variant-numeric:tabular-nums}
+.calc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.calc-cell{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.calc-cell span{display:block;font-size:12px;color:var(--ink2);font-weight:600}
+.calc-cell b{display:block;font-size:20px;line-height:1.2;color:var(--navy);margin-top:2px}
+.calc-note{font-size:13.5px;color:var(--ink2);margin:0}
+.calc-bar{height:7px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:8px}
+.calc-bar i{display:block;height:100%;background:var(--navy);border-radius:999px}
+.calc-bar i.over{background:var(--salmon)}
+
+/* ---- cartes et messages ---- */
+.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;background:var(--paper);box-shadow:var(--shadow)}
+.card.muted{background:var(--soft);border-style:dashed}
+.card.urgent{border-left:4px solid var(--salmon)}
+.card p:last-child{margin-bottom:0}
+.who{display:flex;gap:12px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--ink2)}
+.who b{display:block;color:var(--ink);font-size:14.5px}
+.av{width:42px;height:42px;border-radius:50%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;border:1.5px solid var(--line)}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ---- accueil : liste des scénarios & règles ---- */
+.rules{background:var(--salmon-soft);border:1px solid color-mix(in srgb,var(--salmon) 40%,transparent);border-left:4px solid var(--salmon);border-radius:12px;padding:13px 16px;margin:0 0 20px;font-size:15px}
+.ml{list-style:none;padding:0;margin:0 0 22px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper)}
+.ml li{display:flex;gap:14px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
+.ml li:last-child{border-bottom:0}
+.ml .nb{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--soft);color:var(--ink2)}
+.ml li.open{background:color-mix(in srgb,var(--navy) 4%,var(--paper))}
+.ml li.open .nb{background:var(--navy);color:var(--on-navy)}
+.ml li.lock{color:var(--ink2)}
+.ml .mtitle{flex:1;font-weight:600}
+.ml li.open .mtitle{font-weight:700;color:var(--ink)}
+.ml small{display:block;font-weight:500;font-size:13px;color:var(--ink2);margin-top:1px}
+.ml .mtag{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.ml li.open .mtag{background:var(--navy);color:var(--on-navy)}
+.ml li.lock .mtag{background:var(--soft);color:var(--ink2)}
+
+/* ---- journal de l'étude ---- */
+.log-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.log-stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.log-stat span{display:block;font-size:12px;font-weight:600;color:var(--ink2)}
+.log-stat b{display:block;font-size:20px;line-height:1.2;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:2px}
+.log-stat small{display:block;font-size:12px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
+.log-prog{height:6px;border-radius:999px;background:var(--soft2);overflow:hidden;margin:0 0 18px}
+.log-prog i{display:block;height:100%;width:0;background:var(--navy);border-radius:999px;transition:width .25s}
+
+.tl{list-style:none;padding:0 0 0 22px;margin:0 0 10px;position:relative}
+.tl::before{content:"";position:absolute;left:7px;top:12px;bottom:12px;width:2px;background:var(--line)}
+.tl li{position:relative;display:flex;gap:12px;align-items:flex-start;padding:10px 14px;margin:0 0 9px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:14.5px;animation:in .28s}
+.tl li::before{content:"";position:absolute;left:-20px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2.5px solid var(--navy)}
+.tl li.bad{border-left:4px solid var(--salmon);background:color-mix(in srgb,var(--salmon-soft) 45%,var(--paper))}
+.tl li.bad::before{border-color:var(--salmon);background:var(--salmon)}
+.tl .m{flex:none;min-width:68px;font-size:12px;font-weight:700;color:var(--navy);background:var(--soft);border-radius:999px;padding:2px 9px;text-align:center;font-variant-numeric:tabular-nums;margin-top:1px}
+.tl li.bad .m{background:var(--salmon-soft);color:var(--ink)}
+.tl .x{flex:1;line-height:1.5}
+@keyframes in{from{opacity:0;transform:translateY(5px)}}
+
+/* ---- tableaux cliniques & flux ---- */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:8px 0 14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:0;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12.5px;color:var(--ink2);font-weight:700;background:var(--soft);border-bottom:1.5px solid var(--line2)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+.flow-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.flow-strip div{background:var(--soft);border-radius:10px;padding:9px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.flow-strip span{display:block;font-size:11.5px;color:var(--ink2);font-weight:600}
+.flow-strip b{display:block;font-size:14.5px;color:var(--ink);margin-top:1px}
+.res-box{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;margin:8px 0 16px;box-shadow:var(--shadow)}
+.res{font-size:15.5px;margin:0 0 8px}
+.res.big-rr{font-size:18px;color:var(--navy)}
+.res b{font-variant-numeric:tabular-nums}
+
+/* ---- forest plot lisible ---- */
+.fig-wrap{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px 8px;margin:10px 0 12px;overflow-x:auto}
+.fig{width:100%;height:auto;display:block;color:var(--ink)}
+.fig text{font:13px var(--font);fill:var(--ink2)}
+.fig .flab{font-weight:600;fill:var(--ink);font-size:13.5px}
+.fig .fval{font-weight:600;fill:var(--ink2);font-size:12.5px;font-variant-numeric:tabular-nums}
+.fig .fdir{font-weight:600;fill:var(--ink2);font-size:11.5px}
+
+/* ---- rapport final (lettre de relecteur) ---- */
+.rev-counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rev-counts .rc{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
+.rc.fatal{background:var(--fatal-bg);color:var(--fatal-ink)}
+.rc.majeur{background:var(--bad-soft);color:var(--bad)}
+.rc.mineur{background:var(--mid-soft);color:var(--mid)}
+.rc.clean{background:var(--ok-soft);color:var(--ok)}
+
+.verdict{display:flex;align-items:center;justify-content:space-between;gap:14px;border-radius:14px;padding:14px 18px;margin:14px 0 20px;font-weight:700;border:1.5px solid transparent}
+.verdict.no{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.verdict.yes{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.verdict.mid{background:var(--mid-soft);color:var(--mid);border-color:color-mix(in srgb,var(--mid) 30%,transparent)}
+.v-stamp{flex:none;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:2px solid currentColor;border-radius:8px;padding:5px 11px;transform:rotate(-2deg);white-space:nowrap}
+
+/* Niveau de preuve HAS */
+.niv-card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:10px 0 14px;background:var(--paper);box-shadow:var(--shadow)}
+.niv{display:flex;gap:18px;align-items:center;margin-bottom:14px}
+.niv-badge{flex:none;width:72px;height:72px;border-radius:14px;background:var(--navy);color:var(--on-navy);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.niv-badge .big{font-size:36px;font-weight:700;line-height:1;color:inherit}
+.niv-badge small{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.85;margin-top:2px}
+.niv-txt b{display:block;font-size:16px;margin-bottom:3px}
+.niv-txt{font-size:14.5px;line-height:1.5}
+.ladder{list-style:none;padding:0;margin:0;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:5px;font-size:13px}
+.ladder li{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:8px;color:var(--ink2)}
+.ladder li .lnb{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.ladder li.on{background:var(--navy);color:var(--on-navy);font-weight:700}
+.niv-ref{font-size:12.5px;color:var(--ink2);font-weight:600;margin:10px 0 0}
+
+/* Cinq dimensions */
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:9px;margin:14px 0 22px}
+.dims div{border-radius:12px;padding:11px 12px;font-size:13.5px;font-weight:700;border:1px solid transparent;border-top-width:3.5px}
+.dims span{display:block;font-size:12px;font-weight:600;margin-top:4px;opacity:.92}
+.d-ok{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent);border-top-color:var(--ok)}
+.d-mid{background:var(--mid-soft);color:var(--mid);border-color:color-mix(in srgb,var(--mid) 25%,transparent);border-top-color:var(--mid)}
+.d-bad{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 25%,transparent);border-top-color:var(--bad)}
+
+/* Fiches de défauts (annotations en marge) */
+.def{border:1px solid var(--line);border-left:5px solid var(--bad);border-radius:12px;padding:15px 18px;margin:14px 0;background:var(--paper);box-shadow:var(--shadow)}
+.def.mineur{border-left-color:var(--mid)}
+.def.fatal{border-left-color:var(--fatal-bg);background:color-mix(in srgb,var(--bad-soft) 55%,var(--paper))}
+.def-hd{display:flex;align-items:flex-start;gap:8px;margin:0 0 8px}
+.def h4{margin:0;font-size:16px;line-height:1.3;flex:1}
+.def-idx{font-size:12px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;margin-top:2px;flex:none}
+.sev{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border-radius:999px;padding:3px 9px;margin-right:7px;vertical-align:1px;background:var(--bad-soft);color:var(--bad)}
+.sev.mineur{background:var(--mid-soft);color:var(--mid)}
+.sev.fatal{background:var(--fatal-bg);color:var(--fatal-ink)}
+.def .ch{font-size:13.5px;color:var(--ink2);background:var(--soft);border-radius:8px;padding:6px 10px;margin:0 0 10px}
+.def .ch b{color:var(--ink)}
+.def .cf{font-size:14px;background:var(--soft);border-left:3px solid var(--navy);border-radius:0 8px 8px 0;padding:8px 12px;margin:10px 0 8px;font-variant-numeric:tabular-nums}
+.def .cf small{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--navy);margin-bottom:2px}
+.def .ref{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--navy);margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
+.def .ref a{color:var(--navy);text-decoration:none;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;transition:border-color .15s}
+.def .ref a:hover{border-color:var(--navy)}
+
+/* Machine à corriger les biais (rapport final) */
+.sim-box{border:1.5px solid var(--line2);border-radius:14px;padding:16px 18px;margin:14px 0 18px;background:var(--soft);box-shadow:var(--shadow)}
+.sim-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sim-hd h4{margin:0;font-size:15.5px;color:var(--ink)}
+.sim-acts{display:flex;gap:6px;flex-wrap:wrap}
+.sim-btn{border:1px solid var(--line2);background:var(--paper);color:var(--navy);border-radius:999px;padding:5px 12px;min-height:36px;font-size:12.5px;font-weight:700;transition:border-color .15s,background .15s}
+.sim-btn:hover{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 7%,var(--paper))}
+.sim-sub{font-size:13.5px;color:var(--ink2);margin:0 0 12px}
+.sim-list{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+.sim-chip{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:7px 11px;min-height:40px;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s}
+.sim-chip:hover{border-color:var(--navy)}
+.sim-chip:has(input:checked){border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.sim-chip input{width:16px;height:16px;margin:0;accent-color:var(--ok);flex:none}
+.sim-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--bad)}
+.sim-dot.mineur{background:var(--mid)}
+.sim-dot.fatal{background:var(--fatal-bg)}
+.sim-read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.sim-read div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-variant-numeric:tabular-nums}
+.sim-read span{display:block;font-size:11.5px;font-weight:600;color:var(--ink2)}
+.sim-read b{display:block;font-size:14.5px;color:var(--ink);margin-top:2px}
+.sim-read b.up{color:var(--ok)}
+
+/* Étapes sans reproche */
+.good{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.good span{background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 25%,transparent);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+.good span::before{content:"✓ ";font-weight:700}
+
+.hidden{display:none!important}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  .main.show-side .side{display:flex;position:absolute;inset:0;z-index:15}
+  .tog{display:inline-flex;align-items:center}
+  .stage{padding:18px 16px 48px}
+  .top{padding:8px 12px;gap:8px;flex-wrap:wrap}
+  .tt{font-size:15px}
+  .tt small{display:none}
+  .hard{font-size:10px;padding:1px 7px;margin-left:5px}
+  .chip{order:10;flex:1 1 100%;text-align:center;font-size:12.5px;padding:5px 10px}
+  .calc-grid,.log-hud,.flow-strip,.sim-read{grid-template-columns:minmax(0,1fr)}
+  .back-hub{padding:6px 9px;font-size:12px}
+  .sim-chip{width:100%;min-height:44px}
+  .verdict{flex-direction:column;align-items:flex-start}
+  .niv{align-items:flex-start}
+  .hero{min-height:175px}
+  .hero-in{padding:18px 18px 16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="back-hub" href="index.html" title="Retour au Mode LCA">← LCA</a>
+    <div class="tt">Investigateur<span class="hard">très difficile</span><small id="sous">Concevoir seul, en subir les conséquences</small></div>
+    <span class="chip hidden" id="bud"></span>
+    <button class="theme-btn" id="themeBtn" type="button" title="Basculer thème clair / sombre" aria-label="Basculer thème clair ou sombre"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg></button>
+    <button class="tog hidden" id="tog" type="button">Dossier</button>
+  </header>
+  <div class="main solo" id="main">
+    <section class="stage" id="stage"></section>
+    <aside class="side hidden" id="side">
+      <div class="stabs"><button class="on" data-t="dossier" type="button">Dossier</button><button data-t="proto" type="button">Mon protocole</button></div>
+      <div class="sbody" id="sbody"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ================================================================
+     MOTEUR : pur calcul, sans DOM (testable sous node).
+     Un scénario = étapes de conception + modèle de simulation + règles d'audit.
+     Les quatre autres scénarios (facteur de risque, diagnostic, pronostic, dépistage)
+     se brancheront sous la même forme dans SCENARIOS.
+     ================================================================ -->
+<script id="moteur">
+(function(G){
+"use strict";
+/* ---------------------------------------------------------------- statistiques */
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const Z95=1.959964;
+const ZA={bi5:1.959964,uni5:1.644854,bi10:1.644854};
+const ZB={"80":0.841621,"90":1.281552,"60":0.253347};
+const nPerGroup=(p0,p1,za,zb)=>Math.ceil((za+zb)**2*(p0*(1-p0)+p1*(1-p1))/((p0-p1)**2));
+function power(r0,r1,n0,n1){if(!(n0>0&&n1>0))return 0;const se=Math.sqrt(r0*(1-r0)/n0+r1*(1-r1)/n1);return se>0?Phi(Math.abs(r0-r1)/se-Z95):0}
+const pFromZ=z=>2*(1-Phi(Math.abs(z)));
+/* RR brut, IC par la méthode logarithmique, p du test du Chi 2 (comparaison de deux proportions) */
+function cmp(a,n1,c,n0){
+  const A=a||0.5,Cc=c||0.5,rr=(A/n1)/(Cc/n0),se=Math.sqrt(1/A-1/n1+1/Cc-1/n0);
+  const pp=(a+c)/(n1+n0),den=Math.sqrt(pp*(1-pp)*(1/n1+1/n0));
+  return {a,n1,c,n0,r1:a/n1,r0:c/n0,rr,se,lo:rr*Math.exp(-Z95*se),hi:rr*Math.exp(Z95*se),p:den>0?pFromZ((a/n1-c/n0)/den):1,mesure:"RR"};
+}
+/* RR de Mantel-Haenszel, variance de Greenland-Robins */
+function mh(strata){
+  let R=0,S=0,V=0,a=0,c=0,n1=0,n0=0;
+  for(const s of strata){const N=s.n1+s.n0;if(!N)continue;R+=s.a*s.n0/N;S+=s.c*s.n1/N;V+=(s.n1*s.n0*(s.a+s.c)-s.a*s.c*N)/(N*N);a+=s.a;c+=s.c;n1+=s.n1;n0+=s.n0}
+  const rr=R/S,se=Math.sqrt(V/(R*S));
+  return {a,n1,c,n0,r1:a/n1,r0:c/n0,rr,se,lo:rr*Math.exp(-Z95*se),hi:rr*Math.exp(Z95*se),p:pFromZ(Math.log(rr)/se),mesure:"RR ajusté"};
+}
+/* OR (cas-témoins), IC de Woolf ; a exposés parmi n1 cas, b exposés parmi n0 témoins */
+function orW(a,n1,b,n0){
+  const A=a||0.5,B=b||0.5,Cn=(n1-a)||0.5,D=(n0-b)||0.5,or=A*D/(B*Cn),se=Math.sqrt(1/A+1/B+1/Cn+1/D);
+  return {a,n1,c:b,n0,r1:a/n1,r0:b/n0,rr:or,se,lo:or*Math.exp(-Z95*se),hi:or*Math.exp(Z95*se),p:pFromZ(Math.log(or)/se),mesure:"OR"};
+}
+
+/* ================================================================ SCÉNARIO 1 : un traitement
+   Modèle (fictif, chiffres internes du jeu) :
+   - délirium postopératoire incident sous prévention habituelle : 50 % si démence, 19,2 % sinon ; 35 % de démence, soit 30 % en tout
+   - vrai effet de TX-417 : RR 0,70 sur le délirium (0,85 si débutée à J3), aucun effet sur la mortalité à 6 mois
+   - 15 % de patients déjà confus à l'inclusion ; 12 % d'arrêts pour somnolence sous TX-417, à risque 1,8 fois plus élevé */
+const P={
+  shareD:0.35,prev:0.15,
+  inc:{D:0.50,N:0.192},rrDel:0.70,rrLate:0.85,trend:0.80,
+  mort:{D:0.30,N:0.146},sleep:{D:0.55,N:0.47},rrSleep:0.70,
+  others:0.92*0.88*0.94,                 /* pas de chute, pas de réhospitalisation, pas de décès à J30 */
+  detect:{dossier:0.5,chirurgien:0.6},
+  flow:{multi8:640,mono:80,geria:300},months:30,accept:{rando:0.7,obs:0.9},
+  lost:{std:0.03,mort6:0.08},never:0.02,stopT:0.12,stopC:{placebo:0.04,open:0.04,halo:0.10,placeboSeul:0.04},kStop:1.8,
+  perf:0.95,cls:0.80,clsComp:0.92,ccExpo:0.06,recall:{cas:0.6,tem:0.95},
+  costPatient:0.8,budget:1400
+};
+const EXCL=[["exPrev",0.15],["exDem",0.35],["ex85",0.40],["exAnticoag",0.30],["exHep",0.03]];
+const OBS=new Set(["cohorte","avantapres","castemoin"]);
+const PRED_GEN=new Set(["alterne","naissance","blocs4"]),PRED_CONC=new Set(["liste","translucides"]);
+const SUBJ=new Set(["cam","dossier","chirurgien","composite"]),SOIGNANT=new Set(["dossier","chirurgien"]);
+const DELIR=new Set(["cam","dossier","chirurgien","composite"]);
+const ADJ=new Set(["strat","multi","sigT1"]);
+const SECS={cam:["composite","mort6"],dossier:["mort6"],chirurgien:["mort6"],mort6:["cam"],sommeil:["dossier","mort6"],composite:["cam","mort6"]};
+const OUTLAB={cam:"délirium entre J1 et J5 (CAM)",dossier:"délirium noté au dossier",chirurgien:"confusion jugée par le chirurgien",mort6:"mortalité à 6 mois",sommeil:"nuit de moins de 5 h à J2",composite:"critère composite à J30"};
+const isObs=C=>OBS.has(C.design),isRando=C=>!!C.design&&!OBS.has(C.design);
+
+const STEPS=[
+ {id:"obj",titre:"L'objectif principal",prompt:"Formule la question à laquelle ton étude répondra.",groups:[
+  {key:"obj",type:"single",legend:"Objectif principal",options:[
+   {id:"sup",label:"Chez les patients de 70 ans ou plus opérés d'une fracture de l'extrémité supérieure du fémur (P), comparer TX-417 ajoutée à la prise en charge habituelle (I) à la prise en charge habituelle sans TX-417 (C) sur la survenue d'un délirium postopératoire (O)."},
+   {id:"ni",label:"Chez les patients de 70 ans ou plus opérés d'une fracture de l'extrémité supérieure du fémur (P), montrer que TX-417 (I) n'est pas inférieure à la prévention non médicamenteuse (C) sur la survenue d'un délirium postopératoire (O)."},
+   {id:"desc",label:"Chez les patients de 70 ans ou plus opérés d'une fracture de l'extrémité supérieure du fémur recevant TX-417 (P, E), estimer l'incidence du délirium postopératoire (O) et la tolérance du traitement."},
+   {id:"vague",label:"Chez les patients âgés hospitalisés (P), évaluer si TX-417 (I) améliore l'évolution postopératoire (O) par rapport aux soins habituels (C)."},
+   {id:"sommeilObj",label:"Chez les patients de 70 ans ou plus opérés d'une fracture de l'extrémité supérieure du fémur (P), comparer TX-417 (I) à un placebo (C) sur la qualité du sommeil postopératoire (O)."}]}]},
+ {id:"design",titre:"Le type d'étude",groups:[
+  {key:"design",type:"single",legend:"Plan expérimental",options:[
+   {id:"ecr",label:"Essai contrôlé randomisé en groupes parallèles",desc:"Le traitement reçu est tiré au sort."},
+   {id:"crossover",label:"Essai randomisé en cross-over",desc:"Chaque patient reçoit les deux traitements, dans un ordre tiré au sort."},
+   {id:"cohorte",label:"Cohorte prospective multicentrique",desc:"TX-417 est prescrite librement dans le cadre de l'accès précoce ; on suit tous les patients."},
+   {id:"avantapres",label:"Étude avant-après",desc:"On compare les patients opérés avant puis après l'introduction de TX-417 dans les services."},
+   {id:"castemoin",label:"Étude cas-témoins",desc:"Patients ayant fait un délirium et patients n'en ayant pas fait, comparés sur la prise de TX-417."}]}]},
+ {id:"pop",titre:"Population source et éligibilité",groups:[
+  {key:"source",type:"single",legend:"Où recrutes-tu ?",options:[
+   {id:"multi8",label:"8 services d'orthopédie (4 CHU, 4 CH)",cost:100},
+   {id:"mono",label:"Notre service uniquement",cost:0},
+   {id:"geria",label:"3 services de gériatrie recevant les patients opérés",cost:40}]},
+  {key:"crit",type:"multi",legend:"Critères d'éligibilité retenus",options:[
+   {id:"age70",label:"Inclusion : 70 ans ou plus, fracture de l'extrémité supérieure du fémur opérée dans les 48 heures"},
+   {id:"exPrev",label:"Non-inclusion : délirium présent à l'inclusion (CAM positive)"},
+   {id:"exDem",label:"Non-inclusion : démence connue"},
+   {id:"ex85",label:"Non-inclusion : plus de 85 ans"},
+   {id:"exHep",label:"Non-inclusion : insuffisance hépatique sévère"},
+   {id:"exAnticoag",label:"Non-inclusion : traitement anticoagulant en cours"}]}]},
+ {id:"comp",titre:"Le comparateur",groups:[
+  {key:"comp",type:"single",legend:"Groupe de comparaison",options:[
+   {id:"placebo",label:"Placebo d'apparence identique + prévention non médicamenteuse habituelle",cost:90,when:isRando},
+   {id:"open",label:"Prévention non médicamenteuse habituelle seule",when:isRando},
+   {id:"halo",label:"Halopéridol à faible dose + prévention non médicamenteuse habituelle",cost:20,when:isRando},
+   {id:"placeboSeul",label:"Placebo d'apparence identique, sans le protocole de prévention non médicamenteuse",cost:90,when:isRando},
+   {id:"concurrent",label:"Patients non traités par TX-417, opérés pendant la même période",when:C=>C.design==="cohorte"},
+   {id:"historique",label:"Patients opérés avant l'arrivée de TX-417 (2021-2023, dossiers)",when:C=>C.design==="cohorte"||C.design==="avantapres"},
+   {id:"haloObs",label:"Patients recevant de l'halopéridol en prévention",when:C=>C.design==="cohorte"},
+   {id:"temoins",label:"Témoins : patients opérés pendant la même période, sans délirium",when:C=>C.design==="castemoin"},
+   {id:"temoinsApp",label:"Témoins : patients opérés sans délirium, appariés sur l'âge et la démence",when:C=>C.design==="castemoin"}]}]},
+ {id:"assign",titre:"Répartition entre les groupes",when:isRando,groups:[
+  {key:"gen",type:"single",legend:"Génération de la séquence",options:[
+   {id:"blocsVar",label:"Liste informatique, blocs de taille variable, stratifiée sur le centre et la démence"},
+   {id:"simple",label:"Liste informatique simple, sans blocs"},
+   {id:"blocs4",label:"Liste informatique par blocs de 4, taille communiquée aux centres"},
+   {id:"alterne",label:"Alternance selon l'ordre d'arrivée"},
+   {id:"naissance",label:"Selon l'année de naissance (paire ou impaire)"}]},
+  {key:"conceal",type:"single",legend:"Attribution au moment de l'inclusion",options:[
+   {id:"centrale",label:"Serveur centralisé interrogé après l'inclusion",cost:30},
+   {id:"pharmacie",label:"Traitements préparés par la pharmacie en boîtes numérotées identiques",cost:40},
+   {id:"enveloppes",label:"Enveloppes opaques, scellées, numérotées",cost:5},
+   {id:"liste",label:"Liste imprimée rangée dans le bureau infirmier"},
+   {id:"translucides",label:"Enveloppes numérotées en papier fin",cost:2}]}]},
+ {id:"expo",titre:"Recueil de l'exposition",when:isObs,groups:[
+  {key:"expo",type:"single",legend:"Comment sais-tu qui a reçu TX-417 ?",options:[
+   {id:"crf",label:"Recueil prospectif dans le cahier d'observation, au moment de la prescription"},
+   {id:"dossiers",label:"Extraction après coup dans les dossiers et les ordonnances"},
+   {id:"interro",label:"Interrogatoire du patient ou d'un proche à J30"}]}]},
+ {id:"insu",titre:"L'insu",groups:[
+  {key:"blind",type:"multi",legend:"Qui ignore le groupe (ou l'exposition) de chaque patient ?",options:[
+   {id:"patient",label:"Le patient"},
+   {id:"soignants",label:"Les soignants (médecins, infirmiers)"},
+   {id:"evaluateur",label:"La personne qui évalue le critère de jugement"},
+   {id:"analyste",label:"Le statisticien qui fait l'analyse"}]}]},
+ {id:"cjp",titre:"Le critère de jugement principal",groups:[
+  {key:"cjp",type:"single",legend:"Critère de jugement principal",options:[
+   {id:"cam",label:"Délirium entre J1 et J5, recherché chaque jour par la CAM par un attaché de recherche formé",per:0.4},
+   {id:"dossier",label:"Délirium entre J1 et J5 mentionné dans le dossier médical ou infirmier"},
+   {id:"chirurgien",label:"Confusion postopératoire jugée par le chirurgien à la sortie"},
+   {id:"mort6",label:"Mortalité toutes causes à 6 mois"},
+   {id:"sommeil",label:"Nuit de moins de 5 heures à J2, mesurée par actimétrie",per:0.3},
+   {id:"composite",label:"Critère composite à J30 : délirium, chute, réhospitalisation ou décès",per:0.4}]}]},
+ {id:"nsn",titre:"Le nombre de sujets nécessaires",prompt:"Choisis tes hypothèses ; le logiciel fait le calcul (deux proportions, groupes de même taille).",groups:[
+  {key:"p0",type:"single",legend:"Fréquence attendue de l'événement dans le groupe contrôle",fixed:true,options:[
+   {id:0.30,label:"30 %",desc:"Cohortes multicentriques récentes"},
+   {id:0.45,label:"45 %",desc:"Série monocentrique de 1998"},
+   {id:0.19,label:"19 %",desc:"Patients sans démence, mêmes cohortes"}]},
+  {key:"delta",type:"single",legend:"Différence absolue à mettre en évidence",fixed:true,options:[
+   {id:0.18,label:"18 points",desc:"Résultat de l'essai de phase 2"},
+   {id:0.09,label:"9 points",desc:"Seuil fixé par le comité scientifique"},
+   {id:0.05,label:"5 points"}]},
+  {key:"alpha",type:"single",legend:"Risque α",fixed:true,options:[
+   {id:"bi5",label:"5 %, bilatéral"},{id:"uni5",label:"5 %, unilatéral"},{id:"bi10",label:"10 %, bilatéral"}]},
+  {key:"power",type:"single",legend:"Puissance",fixed:true,options:[
+   {id:"60",label:"60 %"},{id:"80",label:"80 %"},{id:"90",label:"90 %"}]},
+  {key:"pdv",type:"single",legend:"Marge pour perdus de vue",fixed:true,options:[
+   {id:0,label:"Aucune"},{id:0.10,label:"+ 10 %"},{id:0.20,label:"+ 20 %"}]}]},
+ {id:"analyse",titre:"L'analyse",groups:[
+  {key:"analysis",type:"single",legend:"Population analysée",options:[
+   {id:"itt_mi",label:"Tous les patients inclus, dans leur groupe d'origine ; données manquantes par imputation multiple"},
+   {id:"itt_simple",label:"Tous les patients inclus, dans leur groupe d'origine ; sans traitement des données manquantes"},
+   {id:"mitt",label:"Patients ayant reçu au moins une dose et dont le critère est connu"},
+   {id:"pp",label:"Patients ayant pris le traitement jusqu'à J5, conformément au protocole"}]},
+  {key:"adjust",type:"single",legend:"Ajustement",options:[
+   {id:"none",label:"Aucun ajustement"},
+   {id:"strat",label:"Ajustement prévu au protocole sur le centre et la démence",when:isRando},
+   {id:"multi",label:"Modèle multivarié : démence, âge, score ASA",when:isObs},
+   {id:"sigT1",label:"Ajustement sur les variables significativement différentes entre les groupes"}]},
+  {key:"test",type:"single",legend:"Test du critère principal",options:[
+   {id:"chi2",label:"Test du Chi 2"},{id:"fisher",label:"Test exact de Fisher"},{id:"student",label:"Test t de Student"},
+   {id:"wilcoxon",label:"Test de Wilcoxon"},{id:"logrank",label:"Test du log-rank"}]}]},
+ {id:"ethique",titre:"Éthique et enregistrement",groups:[
+  {key:"cpp",type:"single",legend:"Comité de protection des personnes",options:[
+   {id:"avant",label:"Avis du CPP obtenu avant la première inclusion"},
+   {id:"apres",label:"Inclusions démarrées, dossier déposé au CPP en parallèle"},
+   {id:"non",label:"Pas de CPP : TX-417 bénéficie déjà d'un accès précoce"}]},
+  {key:"consent",type:"single",legend:"Consentement",options:[
+   {id:"ecrit",label:"Consentement écrit, libre et éclairé (personne de confiance si troubles cognitifs)"},
+   {id:"oral",label:"Information orale, accord noté dans le dossier"},
+   {id:"aucun",label:"Pas de consentement : la prévention du délirium relève du soin courant"}]},
+  {key:"reg",type:"single",legend:"Enregistrement",options:[
+   {id:"avant",label:"Registre public, avant la première inclusion"},
+   {id:"publication",label:"Registre public, au moment de soumettre l'article"},
+   {id:"aucun",label:"Pas d'enregistrement"}]}]}
+];
+const IDX={};for(const st of STEPS)for(const g of st.groups){IDX[g.key]={};for(const o of g.options)IDX[g.key][String(o.id)]=o}
+const optOf=(k,v)=>IDX[k]&&IDX[k][String(v)];
+
+function costs(C){
+  let fixed=0,per=P.costPatient;
+  for(const k of ["source","comp","conceal","cjp"]){const o=optOf(k,C[k]);if(o){fixed+=o.cost||0;per+=o.per||0}}
+  if(isObs(C)&&optOf("comp",C.comp)&&optOf("comp",C.comp).cost)fixed-=optOf("comp",C.comp).cost;
+  return {fixed,per};
+}
+function planned(C){
+  if(C.p0==null||C.delta==null||!C.alpha||!C.power||C.pdv==null)return null;
+  const nCalc=nPerGroup(C.p0,C.p0-C.delta,ZA[C.alpha],ZB[C.power]);
+  let nPlan=Math.ceil(nCalc*(1+C.pdv));
+  if(C.design==="crossover")nPlan=Math.ceil(nPlan/2);
+  const histo=C.design==="avantapres"||(C.design==="cohorte"&&C.comp==="historique");
+  return {nCalc,nPlan,target:histo?nPlan:2*nPlan};
+}
+
+function simulate(C){
+  const obs=isObs(C),rando=!obs,crit=new Set(C.crit||[]),blind=new Set(C.blind||[]);
+  const ev=[],E=(m,k,t)=>ev.push({m,k,t});
+  const F={obs,rando,cc:C.design==="castemoin"};
+  let months=P.months,comp=C.comp;
+  const cppVu=rando&&(C.cpp==="avant"||C.cpp==="apres");
+  if(rando&&C.cpp==="avant")E(0,"neu","Avis favorable du CPP. Les inclusions peuvent commencer.");
+  if(rando&&C.reg==="avant")E(0,"neu","Essai enregistré sur un registre public, critère principal compris.");
+  F.cppRefus=cppVu&&comp==="placeboSeul";
+  if(F.cppRefus){months-=5;comp="placebo";E(1,"bad","Le CPP refuse le protocole : priver le groupe contrôle de la prévention non médicamenteuse serait une perte de chance. Amendement imposé (placebo + prévention habituelle) : 5 mois perdus.")}
+  F.hepAmend=cppVu&&!crit.has("exHep");
+  if(F.hepAmend){months-=2;E(2,"bad","Le CPP exige de ne pas inclure les patients qui ont une contre-indication à TX-417 (insuffisance hépatique sévère). Amendement : 2 mois perdus.")}
+  if(rando&&C.cpp==="apres"){months-=6;E(6,"bad","L'avis du CPP arrive au 6e mois. Les patients inclus avant l'avis sont exclus, leurs données détruites : 6 mois de recrutement perdus.")}
+  F.halt=rando&&(C.cpp==="non"||C.consent==="aucun");
+  F.comp=comp;
+  F.placebo=rando&&(comp==="placebo"||comp==="placeboSeul");
+  F.predict=rando&&(PRED_GEN.has(C.gen)||PRED_CONC.has(C.conceal));
+  F.blindPS=F.placebo&&blind.has("patient")&&blind.has("soignants");
+  F.declImpossible=!F.placebo&&(blind.has("patient")||blind.has("soignants"));
+  F.histo=C.design==="avantapres"||(C.design==="cohorte"&&comp==="historique");
+  F.late=C.source==="geria";
+  F.prevIn=!crit.has("exPrev");
+  F.base=(F.late?0.6:1)*(crit.has("age70")?1:0.7);
+  F.exDem=crit.has("exDem");
+  const blindEvalFor=out=>SOIGNANT.has(out)?(rando&&F.blindPS):blind.has("evaluateur");
+  F.blindEval=blindEvalFor(C.cjp);
+  F.subj=SUBJ.has(C.cjp);
+
+  const pl=planned(C),nCalc=pl.nCalc,nPlan=pl.nPlan,target=pl.target;
+  let elig=1;for(const [k,f] of EXCL)if(crit.has(k))elig*=1-f;
+  const perMonth=P.flow[C.source]/12*P.accept[obs?"obs":"rando"]*elig;
+  const capacity=Math.floor(perMonth*months);
+  const K=costs(C);
+  const budgetCap=Math.floor((P.budget-K.fixed)/K.per);
+  let recruited,limit="";
+  if(F.cc)recruited=target;
+  else{recruited=Math.min(target,capacity,budgetCap);if(recruited<target)limit=capacity<=budgetCap?"capacite":"budget"}
+  const base={C,F,ev,nCalc,nPlan,target,capacity,budgetCap,K,months,perMonth,elig,limit};
+  if(F.halt){
+    recruited=Math.min(recruited,Math.floor(perMonth*9));recruited-=recruited%2;
+    E(9,"bad",(C.cpp==="non"?"Inspection : l'essai n'a jamais été soumis à un CPP. ":"Inspection : les patients n'ont pas donné de consentement. ")+`L'essai est suspendu. Les données des ${recruited} patients inclus ne pourront pas être utilisées.`);
+    return Object.assign(base,{ev:sortEv(ev),halted:true,recruited});
+  }
+  if(!F.histo&&!F.cc)recruited-=recruited%2;
+  if(!F.cc)E(3,perMonth*months<target?"bad":"neu",`Rythme d'inclusion : environ ${Math.round(perMonth)} patients par mois. Objectif : ${target} patients.`);
+  if(C.design==="crossover")E(4,"bad","Fin de la première période : les patients sont sortis de l'hôpital ou décédés, aucun ne sera réopéré. La seconde période n'aura jamais lieu ; seule la première est analysable.");
+  if(F.late)E(2,"bad","Les patients arrivent en gériatrie vers J3 : une partie a déjà fait son délirium, TX-417 commence tard.");
+  if(F.prevIn&&!F.cc)E(3,"bad","Environ 15 % des patients inclus sont déjà confus avant la première prise.");
+  if(F.predict){
+    const why={alterne:"Dans les centres, chacun sait que les groupes alternent.",naissance:"L'année de naissance figure sur l'étiquette du patient : le groupe se lit d'avance.",blocs4:"Un interne remarque qu'après trois patients d'un bloc de 4, le quatrième groupe est connu d'avance.",liste:"La liste rangée dans le bureau infirmier est consultée avant chaque inclusion.",translucides:"À contre-jour, les enveloppes se lisent."};
+    E(4,"bad",(why[C.gen]||why[C.conceal])+" Les patients les plus fragiles « attendent » que vienne le tour du groupe contrôle.");
+  }
+  if(F.declImpossible)E(1,"bad","Le protocole annonce un patient et des soignants « en aveugle », mais le groupe contrôle ne reçoit aucune gélule identique : l'aveugle n'existe que sur le papier.");
+  if(rando&&!F.blindPS)E(6,"bad",F.placebo?"Patients et soignants savent qui reçoit la gélule active : personne n'a organisé leur aveugle. Dans le groupe contrôle, les équipes compensent (réorientation, sommeil, sorties du lit).":"Sans placebo, tout le monde sait qui reçoit TX-417. Dans le groupe contrôle, les équipes compensent (réorientation, sommeil, sorties du lit).");
+  if(F.subj&&!F.blindEval)E(8,"bad",`Les personnes qui évaluent le critère connaissent ${rando?"le groupe":"l'exposition"}. Devant un patient douteux sous TX-417, on cote plus volontiers « pas de délirium ».`);
+  if(SOIGNANT.has(C.cjp))E(8,"bad","Le délirium n'est noté que lorsqu'il est bruyant : les formes calmes passent inaperçues.");
+  if(rando||C.design==="cohorte")E(10,"neu","12 % des patients sous TX-417 arrêtent la gélule pour somnolence, souvent au début d'un épisode confusionnel.");
+  if(C.design==="cohorte"&&!F.histo)E(5,"bad","Les médecins réservent TX-417 aux patients qu'ils jugent les moins fragiles : la somnolence leur fait peur chez les patients déments.");
+  if(F.histo)E(2,"bad","Période de comparaison 2021-2023 : le délirium est recherché dans les dossiers. Entre-temps, les services ont changé leur protocole d'anesthésie et de mobilisation.");
+  if(F.cc)E(2,"bad","TX-417 n'est disponible que depuis quatre mois : environ 6 % des patients opérés l'ont reçue.");
+  if(F.cc&&C.expo==="interro")E(6,"bad","Les patients qui ont fait un délirium se souviennent mal de leurs traitements ; leurs proches non plus.");
+  if(limit==="budget")E(Math.min(months,Math.ceil(budgetCap/perMonth)),"bad",`Budget épuisé. Inclusions arrêtées à ${recruited} patients sur ${target} prévus.`);
+  else if(limit==="capacite")E(months,"bad",`Fin de la période d'inclusion : ${recruited} patients inclus sur ${target} prévus.`);
+  E(P.months+6,"neu","Gel de la base de données et analyse.");
+
+  let nT,nC;
+  if(F.cc){nT=nPlan;nC=nPlan}
+  else if(F.histo){nT=recruited;nC=nPlan}
+  else if(C.design==="cohorte"){nT=Math.round(recruited*0.45);nC=recruited-nT}
+  else{nT=recruited/2;nC=recruited/2}
+  let shT=P.shareD,shC=P.shareD,wT=1;
+  if(F.predict){shT=0.25;shC=0.45;wT=0.92}
+  if(C.design==="cohorte"&&!F.histo){shT=0.15;shC=0.50;wT=0.85}
+  if(F.exDem){shT=0;shC=0}
+  Object.assign(F,{shT,shC,wT});
+
+  function risk(out,s,tr,pure){
+    let inc=P.inc[s]*F.base;
+    if(tr&&F.histo&&!pure)inc*=P.trend;
+    if(tr)inc*=F.late?P.rrLate:P.rrDel;
+    const del=F.prevIn?P.prev+(1-P.prev)*inc:inc;
+    const dd=F.histo&&!tr&&!pure?P.detect.dossier:1;
+    let r;
+    switch(out){
+      case "cam":r=del*dd;break;
+      case "dossier":r=del*P.detect.dossier;break;
+      case "chirurgien":r=del*P.detect.chirurgien;break;
+      case "composite":r=1-(1-del*dd)*P.others;break;
+      case "mort6":r=P.mort[s];break;
+      case "sommeil":r=P.sleep[s]*(tr?P.rrSleep:1);break;
+    }
+    if(pure)return r;
+    if(tr)r*=wT;
+    if(rando&&!F.blindPS&&!tr&&DELIR.has(out))r*=P.perf;
+    if(tr&&SUBJ.has(out)&&!blindEvalFor(out))r*=out==="composite"?P.clsComp:P.cls;
+    return Math.min(r,1);
+  }
+  function analyse(n,r,tr,out){
+    const lost=out==="mort6"?P.lost.mort6:P.lost.std;
+    const s=tr?P.stopT:(obs?0:(P.stopC[comp]!=null?P.stopC[comp]:0.04));
+    switch(C.analysis){
+      case "itt_simple":return [n,n*(1-lost)*r];
+      case "mitt":{const m=n*(1-P.never)*(1-lost);return [m,m*r]}
+      case "pp":{const rs=Math.min(1,(tr?P.kStop:1)*r),m=n*(1-lost)*(1-s);return [m,m*Math.max(0,(r-s*rs)/(1-s))]}
+      default:return [n,n*r];
+    }
+  }
+  function result(out){
+    if(F.histo&&out==="sommeil")return null;
+    const strata=[];
+    for(const s of ["D","N"]){
+      const t=Math.round(nT*(s==="D"?shT:1-shT)),c=Math.round(nC*(s==="D"?shC:1-shC));
+      if(t+c===0)continue;
+      const [n1,e1]=analyse(t,risk(out,s,true),true,out),[n0,e0]=analyse(c,risk(out,s,false),false,out);
+      strata.push({s,n1:Math.round(n1),a:Math.round(e1),n0:Math.round(n0),c:Math.round(e0)});
+    }
+    const tot=strata.reduce((o,x)=>({a:o.a+x.a,n1:o.n1+x.n1,c:o.c+x.c,n0:o.n0+x.n0}),{a:0,n1:0,c:0,n0:0});
+    const crude=cmp(tot.a,tot.n1,tot.c,tot.n0);
+    const adj=ADJ.has(C.adjust)&&strata.length>1?mh(strata):null;
+    let r0=0,r1=0;const fD=F.exDem?0:P.shareD;
+    for(const s of ["D","N"]){const f=s==="D"?fD:1-fD;r0+=f*risk(out,s,false,true);r1+=f*risk(out,s,true,true)}
+    const nul=Math.abs(r1-r0)<1e-9;
+    return {out,strata,crude,adj,main:adj||crude,truth:{r0,r1,rr:r1/r0,nul,power:power(r0,nul?r0*0.70:r1,tot.n0,tot.n1)}};
+  }
+  function caseControl(){
+    const pE=P.ccExpo,dE=F.exDem?0:0.15,dU=F.exDem?0:(P.shareD-pE*0.15)/(1-pE);
+    const cell=(eff,conf)=>{const o={};let cases=0;
+      for(const s of ["D","N"]){const fE=s==="D"?(conf?dE:fDpure()):1-(conf?dE:fDpure()),fU=s==="D"?(conf?dU:fDpure()):1-(conf?dU:fDpure());
+        const rE=P.inc[s]*F.base*P.rrDel*(conf?0.85:1),rU=P.inc[s]*F.base;
+        o[s]={cE:pE*fE*rE,cU:(1-pE)*fU*rU,tE:pE*fE*(1-rE),tU:(1-pE)*fU*(1-rU)};cases+=o[s].cE+o[s].cU}
+      let eCase=0,eCtl=0;
+      for(const s of ["D","N"])eCase+=o[s].cE/cases;
+      if(comp==="temoinsApp"){for(const s of ["D","N"])eCtl+=(o[s].cE+o[s].cU)/cases*o[s].tE/(o[s].tE+o[s].tU)}
+      else{let tE=0,tAll=0;for(const s of ["D","N"]){tE+=o[s].tE;tAll+=o[s].tE+o[s].tU}eCtl=tE/tAll}
+      return [eCase,eCtl]};
+    const fDpure=()=>F.exDem?0:P.shareD;
+    let [eCase,eCtl]=cell(true,true);
+    if(C.expo==="interro"){eCase*=P.recall.cas;eCtl*=P.recall.tem}
+    const a=Math.round(nPlan*eCase),b=Math.round(nPlan*eCtl);
+    const main=orW(a,nPlan,b,nPlan);
+    const [tc,tt]=cell(true,false);
+    return {out:C.cjp,strata:[],crude:main,adj:null,main,truth:{r0:tt,r1:tc,rr:P.rrDel,nul:false,power:power(tt,tc,nPlan,nPlan)}};
+  }
+
+  const primary=F.cc?caseControl():result(C.cjp);
+  const secondary=F.cc?[]:(SECS[C.cjp]||[]).map(result).filter(Boolean);
+  const ex85=crit.has("ex85"),tilt=F.predict||(C.design==="cohorte"&&!F.histo);
+  const t1={nT,nC,dem:[shT,shC],over85:ex85?[0,0]:tilt?[0.32,0.47]:[0.40,0.40],age:ex85?[78.6,78.8]:tilt?[82.9,85.0]:[84.1,84.3],fem:[0.78,0.77],prev:F.prevIn?[0.15,0.15]:[0,0]};
+  const lostR=C.cjp==="mort6"?P.lost.mort6:P.lost.std;
+  const flow={nT,nC,lostT:Math.round(nT*lostR),lostC:Math.round(nC*lostR),stopT:Math.round(nT*P.stopT),stopC:Math.round(nC*(obs?0:(P.stopC[comp]!=null?P.stopC[comp]:0.04))),anT:primary?primary.main.n1:0,anC:primary?primary.main.n0:0};
+  return Object.assign(base,{ev:sortEv(ev),halted:false,nodata:!primary,recruited,nT,nC,t1,flow,primary,secondary});
+}
+function sortEv(ev){return ev.map((e,i)=>[e,i]).sort((x,y)=>x[0].m-y[0].m||x[1]-y[1]).map(x=>x[0])}
+
+const IDEAL={obj:"sup",design:"ecr",source:"multi8",crit:["age70","exPrev","exHep"],comp:"placebo",gen:"blocsVar",conceal:"centrale",blind:["patient","soignants","evaluateur","analyste"],cjp:"cam",p0:0.30,delta:0.09,alpha:"bi5",power:"80",pdv:0.10,analysis:"itt_mi",adjust:"strat",test:"chi2",cpp:"avant",consent:"ecrit",reg:"avant"};
+
+/* ---------------------------------------------------------------- rapport : chaque défaut, son effet, sa référence au poly */
+const fr=(x,d=2)=>(Math.round(x*10**d)/10**d).toFixed(d).replace(".",",").replace("-","−");
+const pc=(x,d=1)=>fr(x*100,d)+" %";
+const pTxt=p=>p<0.001?"p < 0,001":"p = "+fr(p,3);
+const rrTxt=m=>m?`${m.mesure} ${fr(m.rr)} (IC 95 % ${fr(m.lo)} à ${fr(m.hi)} ; ${pTxt(m.p)})`:"";
+const lab=(k,v)=>{const o=optOf(k,v);return o?o.label:String(v)};
+
+function audit(R,sw){
+  const C=R.C,F=R.F,D=[],crit=new Set(C.crit||[]),blind=new Set(C.blind||[]);
+  const add=o=>D.push(o);
+  const pm=R.primary&&R.primary.main;
+  const delObj=C.obj==="sup"||C.obj==="ni";
+  /* objectif */
+  if(C.obj==="ni")add({step:"obj",sev:"majeur",cat:"pertinence",titre:"Une non-infériorité sans traitement de référence",choix:"Objectif de non-infériorité",
+    effet:"Aucun médicament n'a fait ses preuves dans cette indication : il n'existe pas de référence dont TX-417 pourrait « ne pas faire pire ». La question posée est une question de supériorité (TX-417 ajoutée aux soins fait-elle mieux que les soins seuls ?). Une non-infériorité exigerait en plus une marge fixée à l'avance, que ton protocole ne prévoit pas.",ref:"§ 2.1.1 (p. 52) et § 2.1.10.2 (p. 82)"});
+  if(C.obj==="desc")add({step:"obj",sev:"majeur",cat:"pertinence",titre:"Un objectif sans comparaison",choix:"Estimer l'incidence sous TX-417",
+    effet:"Une incidence observée sous TX-417 ne dit rien de ce qui serait arrivé sans TX-417. Pour juger un traitement, il faut un groupe contrôle et un objectif comparatif."+(OBS.has(C.design)||isRando(C)?" Ton plan est d'ailleurs comparatif : objectif et méthode ne se répondent pas.":""),ref:"§ 1.2 (p. 9) et § 2.1.1 (p. 52)"});
+  if(C.obj==="vague")add({step:"obj",sev:"majeur",cat:"pertinence",titre:"Un PICO flou",choix:"« Patients âgés hospitalisés », « évolution postopératoire »",
+    effet:"Ni la population ni le critère ne sont définis : n'importe quel résultat pourrait être présenté comme une réponse. Un objectif se formule avec une population, une intervention, un comparateur et un critère précis.",ref:"§ 2.1.1 (p. 52)"});
+  if(C.obj==="sommeilObj")add({step:"obj",sev:"majeur",cat:"pertinence",titre:"Un objectif qui n'est pas la question posée",choix:"Objectif sur la qualité du sommeil",
+    effet:"La question était le délirium. Le sommeil est au mieux un mécanisme supposé : un critère intermédiaire, qui peut s'améliorer sans que le patient en tire un bénéfice.",ref:"§ 2.1.1 (p. 52) et § 2.1.6.2 (p. 69)"});
+  /* plan */
+  if(C.design==="crossover")add({step:"design",sev:"majeur",cat:"puissance",titre:"Un cross-over pour un événement aigu",choix:lab("design",C.design),
+    effet:`Le délirium postopératoire survient une fois, après une chirurgie qui ne se répète pas : pas de maladie chronique stable, pas de seconde période possible. Seule la première période a été analysée, avec un effectif calculé comme si chaque patient était son propre témoin : ${R.nPlan} patients par groupe au lieu de ${R.nPlan*2}.`,ref:"§ 2.1.10.1 (p. 81)",fix:{design:"ecr"}});
+  if(C.design==="cohorte"&&!F.histo){
+    const adj=C.adjust!=="none";
+    add({step:"design",sev:"majeur",cat:"interne",titre:"Biais de confusion (biais d'indication)",choix:lab("design",C.design)+(adj?", ajustée":", sans ajustement"),
+      effet:`Les médecins ont prescrit TX-417 aux patients les moins fragiles : ${pc(F.shT,0)} de démence chez les exposés contre ${pc(F.shC,0)} chez les non-exposés. La fragilité augmente le risque de délirium : l'association mesurée mélange l'effet de TX-417 et celui de la fragilité.`+(R.primary?` RR brut ${fr(R.primary.crude.rr)}`+(R.primary.adj?`, ajusté ${fr(R.primary.adj.rr)}`:"")+`, pour un vrai effet de ${fr(P.rrDel)}.`:"")+(adj?" L'ajustement corrige la démence, qui est mesurée, mais pas la fragilité que personne n'a mesurée : il reste une confusion résiduelle.":" Aucun ajustement n'a même tenté de corriger le déséquilibre."),
+      ref:"§ 1.4.2.3 (p. 17-18) et § 2.1.2 (p. 52)",fix:{design:"ecr",comp:"placebo",gen:"blocsVar",conceal:"centrale",adjust:"strat"}});
+  }
+  if(F.histo)add({step:"design",sev:"majeur",cat:"interne",titre:"Des témoins historiques",choix:C.design==="avantapres"?lab("design",C.design):lab("comp",C.comp),
+    effet:`Entre les deux périodes, d'autres choses ont changé (anesthésie, mobilisation) : le risque de base a baissé d'un cinquième sans TX-417. Et le délirium de la période ancienne n'a été cherché que dans les dossiers, qui en repèrent environ un sur deux : les deux groupes ne sont mesurés ni au même moment ni de la même façon.`+(R.primary?` Résultat : ${rrTxt(R.primary.main)}, pour un vrai effet de ${fr(P.rrDel)}.`:" Le critère choisi n'existe même pas pour la période ancienne : rien n'est comparable."),
+    ref:"§ 1.4 (p. 13-18) et § 2.1.2 (p. 52)",fix:{design:"ecr",comp:"placebo",gen:"blocsVar",conceal:"centrale",adjust:"strat"}});
+  if(F.cc){
+    add({step:"design",sev:"fatal",cat:"interne",titre:"Un cas-témoins pour juger un traitement nouveau",choix:lab("design",C.design),
+      effet:`Ce plan remonte vers des expositions passées ; il est fait pour les maladies rares et les facteurs de risque. Ici le délirium touche 30 % des patients (l'OR s'éloigne alors du RR) et TX-417 n'est disponible que depuis quatre mois : ${pm?pm.c:0} témoins exposés sur ${pm?pm.n0:0}. Et ceux qui l'ont reçue ont été choisis par leur médecin. Un traitement se juge par un essai randomisé.`+(pm?` Résultat : ${rrTxt(pm)}.`:""),
+      ref:"§ 2.1.2 (p. 52) et § 2.2.2.2 (p. 90)"});
+    if(C.expo==="interro")add({step:"expo",sev:"majeur",cat:"interne",titre:"Biais de mémorisation",choix:lab("expo",C.expo),
+      effet:"Un patient qui a fait un délirium se souvient mal de ses traitements : l'exposition est sous-déclarée chez les cas, plus que chez les témoins. C'est un biais de classement différentiel, qui pousse l'OR vers la protection.",ref:"§ 2.2.4.2 (p. 94) et § 2.2.5 (p. 95)",fix:{expo:"dossiers"}});
+  }
+  if(C.design==="cohorte"&&C.expo==="dossiers")add({step:"expo",sev:"mineur",cat:"interne",titre:"Une cohorte reconstituée après coup",choix:lab("expo",C.expo),
+    effet:"Extraire l'exposition des dossiers transforme ta cohorte en cohorte historique : sa qualité dépend de ce qui a été noté, et les données manquantes s'accumulent.",ref:"§ 2.2.2.1 (p. 88)"});
+  if(C.design==="cohorte"&&C.comp==="haloObs")add({step:"comp",sev:"majeur",cat:"pertinence",titre:"Un comparateur sans efficacité démontrée",choix:lab("comp",C.comp),
+    effet:"Comparer TX-417 à des patients sous halopéridol ne dit pas si TX-417 fait mieux que les soins habituels, et ces patients ont reçu un neuroleptique parce qu'ils inquiétaient leur médecin.",ref:"§ 2.1.3 (p. 53)"});
+  /* population */
+  if(!crit.has("age70"))add({step:"pop",sev:"majeur",cat:"externe",titre:"Une population source non définie",choix:"Pas de critère d'inclusion sur l'âge et la fracture",
+    effet:"Sans critère d'inclusion, n'importe quel patient opéré pouvait entrer : plus jeune, moins à risque (risque de base réduit de 30 %). On ne sait plus à qui s'appliquent les résultats, et la puissance baisse.",ref:"§ 1.3.1 (p. 11) et § 1.5 (p. 19)",fix:{crit:[...crit,"age70"]}});
+  if(F.prevIn&&!F.cc&&DELIR.has(C.cjp))add({step:"pop",sev:"majeur",cat:"interne",titre:"Des délirium déjà présents comptés comme événements",choix:"Délirium à l'inclusion non exclu",
+    effet:`Environ 15 % des patients étaient confus avant la première gélule. Ils comptent comme « délirium » dans les deux groupes : TX-417 ne peut rien pour eux, l'effet mesurable est dilué (RR réel ${fr(R.primary?R.primary.truth.rr:0.745)} au lieu de ${fr(F.late?P.rrLate:P.rrDel)}) et la puissance chute.`,
+    ref:"§ 1.4.2.2 (p. 15) et § 2.1.7 (p. 72)",fix:{crit:[...crit,"exPrev"]}});
+  if(F.exDem)add({step:"pop",sev:"majeur",cat:"externe",titre:"La population à risque a été exclue",choix:"Non-inclusion des patients déments",
+    effet:"La démence concerne 35 % des patients et plus de la moitié des délirium. Sans eux, le risque de base tombe à 19 %, le recrutement perd un tiers, et le résultat ne s'applique pas aux patients qui en auraient le plus besoin.",ref:"§ 1.5 (p. 19) et § 2.1.7 (p. 72)",fix:{crit:[...crit].filter(x=>x!=="exDem")}});
+  if(crit.has("ex85"))add({step:"pop",sev:"mineur",cat:"externe",titre:"Les plus âgés exclus",choix:"Non-inclusion au-delà de 85 ans",
+    effet:"40 % des patients opérés d'une fracture de l'extrémité supérieure du fémur ont plus de 85 ans : tu en perds autant au recrutement, et le résultat se transpose mal à la population réellement soignée.",ref:"§ 1.5 (p. 19)",fix:{crit:[...crit].filter(x=>x!=="ex85")}});
+  if(crit.has("exAnticoag"))add({step:"pop",sev:"mineur",cat:"externe",titre:"Un critère sans justification",choix:"Non-inclusion des patients anticoagulés",
+    effet:"Rien dans le dossier de TX-417 ne justifiait d'écarter les patients anticoagulés : 30 % du recrutement perdu, pour une population plus éloignée de la pratique.",ref:"§ 1.5 (p. 19)",fix:{crit:[...crit].filter(x=>x!=="exAnticoag")}});
+  if(F.hepAmend)add({step:"pop",sev:"mineur",cat:"ethique",titre:"Clause d'ambivalence oubliée",choix:"Insuffisance hépatique sévère non exclue",
+    effet:"Un patient qui a une contre-indication à TX-417 ne peut pas être tiré au sort entre les deux groupes. Le CPP l'a relevé : amendement, deux mois de recrutement perdus.",ref:"§ 2.1.8.1 (p. 73)",fix:{crit:[...crit,"exHep"]}});
+  if(C.source==="mono"&&!F.cc)add({step:"pop",sev:"majeur",cat:"puissance",titre:"Un seul centre",choix:lab("source",C.source),
+    effet:`Environ 80 patients éligibles par an dans le service : ${R.capacity} inclusions possibles en ${R.months} mois pour ${R.target} prévues. Et un essai monocentrique se transpose moins bien qu'un essai multicentrique.`,ref:"§ 2.1.2 (p. 53) et § 1.5 (p. 19)",fix:{source:"multi8"}});
+  if(F.late)add({step:"pop",sev:"majeur",cat:"interne",titre:"Des patients recrutés trop tard",choix:lab("source",C.source),
+    effet:`Les patients arrivent en gériatrie vers J3 : une partie des délirium est déjà passée et TX-417 commence trop tard pour agir pleinement (vrai effet réduit à RR ${fr(P.rrLate)}). Ta population source ne correspond pas à la question posée.`,ref:"§ 1.3.1 (p. 11) et § 1.5 (p. 19)",fix:{source:"multi8"}});
+  if(R.limit&&!R.halted)add({step:"nsn",sev:"majeur",cat:"puissance",titre:"Objectif de recrutement non atteint",choix:`${R.target} patients prévus`,
+    effet:(R.limit==="budget"?`Le budget a été épuisé avant la fin : ${R.recruited} patients inclus.`:`Les centres choisis ne pouvaient fournir que ${R.recruited} patients dans le temps imparti.`)+(R.primary?` Puissance réelle de ton essai pour le vrai effet : ${pc(R.primary.truth.power,0)}.`:""),ref:"§ 2.1.7 (p. 72-73)"});
+  /* comparateur */
+  if(C.comp==="open")add({step:"comp",sev:"majeur",cat:"interne",titre:"Pas de placebo, donc pas d'aveugle",choix:lab("comp",C.comp),
+    effet:"Sans placebo, patients et soignants savent qui reçoit TX-417. Les équipes ont compensé dans le groupe contrôle (biais de performance), ce qui rapproche artificiellement les deux groupes."+(SOIGNANT.has(C.cjp)?" Et ce sont ces mêmes soignants qui notent le critère.":""),ref:"§ 2.1.5.1 (p. 62-63)",fix:{comp:"placebo",blind:[...new Set([...blind,"patient","soignants"])]}});
+  if(C.comp==="halo")add({step:"comp",sev:"majeur",cat:"pertinence",titre:"Un comparateur sans efficacité démontrée",choix:lab("comp",C.comp),
+    effet:"L'halopéridol n'a pas fait la preuve de son efficacité en prévention : le comparer à TX-417 ne dit pas si TX-417 fait mieux que les soins habituels. Il expose en plus le groupe contrôle à ses effets indésirables, et des gouttes ne ressemblent pas à une gélule : l'aveugle tombe.",ref:"§ 2.1.3 (p. 53-54)",fix:{comp:"placebo",blind:[...new Set([...blind,"patient","soignants"])]}});
+  if(C.comp==="placeboSeul")add({step:"comp",sev:"majeur",cat:"ethique",publi:!F.cppRefus,titre:"Une perte de chance pour le groupe contrôle",choix:lab("comp",C.comp),
+    effet:"La prévention non médicamenteuse est la prise en charge de référence : un placebo s'ajoute à elle, il ne la remplace pas."+(F.cppRefus?" Le CPP a refusé : 5 mois perdus en amendement.":" Personne ne l'a arrêté : les patients du groupe contrôle en ont été privés."),ref:"§ 2.1.3 (p. 53) et § 2.1.8.1 (p. 73)"});
+  /* randomisation */
+  if(F.predict){
+    const causes=[];
+    if(C.gen==="alterne"||C.gen==="naissance")causes.push("une séquence qui n'est pas aléatoire ("+lab("gen",C.gen).toLowerCase()+")");
+    if(C.gen==="blocs4")causes.push("des blocs de taille fixe connue des centres");
+    if(PRED_CONC.has(C.conceal))causes.push("une assignation qui n'est pas secrète ("+lab("conceal",C.conceal).toLowerCase()+")");
+    add({step:"assign",sev:"majeur",cat:"interne",titre:"Biais de sélection à l'inclusion",choix:causes.join(", et "),
+      effet:`Quand on peut prévoir le groupe du patient suivant, on choisit qui inclure et quand. Ton Tableau 1 le montre : ${pc(F.shT,0)} de démence sous TX-417 contre ${pc(F.shC,0)} dans le groupe contrôle, toujours au profit du même groupe. TX-417 a reçu les patients les moins fragiles.`+(pm?` Ton ${pm.mesure} est de ${fr(pm.rr)} pour un vrai effet de ${fr(R.primary.truth.rr)}.`:""),
+      ref:"§ 2.1.4.1 (p. 55-57), § 2.1.4.2 (p. 59-60) et § 2.1.4.3 (p. 60-61)",fix:{gen:"blocsVar",conceal:"centrale"}});
+  }
+  if(isRando(C)&&C.conceal==="enveloppes")add({step:"assign",sev:"mineur",cat:"interne",titre:"Des enveloppes, faute de mieux",choix:lab("conceal",C.conceal),
+    effet:"Opaques, scellées et numérotées, elles respectent la clause d'ignorance, mais restent plus fragiles qu'une randomisation centralisée, qui était possible ici : elles se justifient surtout en urgence.",ref:"§ 2.1.4.2 (p. 60)"});
+  /* insu */
+  if(F.declImpossible)add({step:"insu",sev:"majeur",cat:"interne",titre:"Un aveugle impossible, annoncé quand même",choix:"Patient ou soignants déclarés en aveugle sans placebo",
+    effet:"Sans traitement d'apparence identique, ni le patient ni les soignants ne peuvent ignorer le groupe. Un relecteur le voit immédiatement, et cela jette le doute sur tout le reste de la méthode.",ref:"§ 2.1.5.1 (p. 63-64)"});
+  if(F.placebo&&!F.blindPS)add({step:"insu",sev:"majeur",cat:"interne",titre:"Un placebo, mais pas d'aveugle",choix:"Patient et soignants non tenus dans l'ignorance du groupe",
+    effet:"Le placebo n'a de sens que si personne ne sait qui reçoit quoi. Les soignants ont compensé dans le groupe contrôle : biais de performance, qui rapproche les deux groupes.",ref:"§ 2.1.5.1 (p. 62-63)",fix:{blind:[...new Set([...blind,"patient","soignants"])]}});
+  if(F.subj&&!F.blindEval&&!F.cc){
+    const pr=R.primary;
+    add({step:"insu",sev:"majeur",cat:"interne",titre:"Biais de classement : l'évaluateur savait",choix:SOIGNANT.has(C.cjp)?"Critère noté par des soignants qui connaissent le groupe":"Évaluateur du critère non aveugle",
+      effet:`Ton critère demande une interprétation. Un évaluateur qui connaît ${F.rando?"le groupe":"l'exposition"} cote moins de délirium sous TX-417 devant un cas douteux : environ un sur cinq est passé inaperçu dans ce groupe.`+(pr?` Taux observé sous TX-417 : ${pc(pr.crude.r1)}.`:""),
+      ref:"§ 2.1.6.3 (p. 70) et § 2.1.12 (p. 85)",fix:SOIGNANT.has(C.cjp)?{cjp:"cam",blind:[...new Set([...blind,"evaluateur"])]}:{blind:[...new Set([...blind,"evaluateur"])]}});
+  }
+  /* critère de jugement principal */
+  if(C.cjp==="dossier"||C.cjp==="chirurgien")add({step:"cjp",sev:"majeur",cat:"interne",titre:"Un critère ni standardisé ni validé",choix:lab("cjp",C.cjp),
+    effet:`${C.cjp==="dossier"?"Le dossier ne mentionne qu'environ un délirium sur deux":"Le chirurgien en repère environ six sur dix"}, surtout les formes agitées. Moins d'événements, c'est moins de puissance ; un jugement sans échelle validée, c'est de la variabilité entre évaluateurs.`+(R.primary&&!F.cc?` Taux observé dans le groupe contrôle : ${pc(R.primary.crude.r0)}, quand la CAM en aurait trouvé bien plus.`:""),
+    ref:"§ 2.1.6.3 (p. 70)",fix:{cjp:"cam",blind:[...new Set([...blind,"evaluateur"])]}});
+  if(C.cjp==="mort6")add({step:"cjp",sev:"majeur",cat:"pertinence",titre:"Un critère principal qui ne répond pas à la question",choix:lab("cjp",C.cjp),
+    effet:"La mortalité toutes causes est objective et pertinente, mais ce n'est pas ta question : TX-417 vise le délirium. Elle n'a d'ailleurs aucun effet sur la mortalité, et il faudrait des milliers de patients pour détecter un effet modéré sur un événement que tant d'autres causes déterminent.",ref:"§ 2.1.6.1 (p. 68)",fix:{cjp:"cam",blind:[...new Set([...blind,"evaluateur"])]}});
+  if(C.cjp==="sommeil")add({step:"cjp",sev:"majeur",cat:"pertinence",titre:"Un critère intermédiaire",choix:lab("cjp",C.cjp),
+    effet:"Une nuit plus longue n'est pas un délirium évité. Ce critère, objectif et rapide, répond à une question que le patient ne pose pas ; un bénéfice sur le sommeil ne garantit rien sur le délirium."+(delObj?" Il ne correspond pas non plus à ton objectif.":""),ref:"§ 2.1.6.2 (p. 69)",fix:{cjp:"cam",blind:[...new Set([...blind,"evaluateur"])]}});
+  if(C.cjp==="composite"){
+    const del=R.secondary&&R.secondary.find(s=>s.out==="cam");
+    add({step:"cjp",sev:"majeur",cat:"pertinence",titre:"Un composite tiré par sa composante la plus fréquente",choix:lab("cjp",C.cjp),
+      effet:"Chutes, réhospitalisations et décès ne bougent pas sous TX-417 : ils diluent l'effet et compliquent la conclusion, qui ne peut porter que sur le composite entier."+(del&&R.primary?` Composite : ${rrTxt(R.primary.main)}. Délirium seul : ${rrTxt(del.main)}.`:""),
+      ref:"§ 2.1.6.4 (p. 71-72)",fix:{cjp:"cam"}});
+  }
+  /* nombre de sujets */
+  const refInc=(F.exDem?P.inc.N:P.shareD*P.inc.D+(1-P.shareD)*P.inc.N)*F.base;
+  if(C.delta===0.18)add({step:"nsn",sev:"majeur",cat:"puissance",titre:"Une différence attendue trop optimiste",choix:"18 points, résultat de la phase 2",
+    effet:`Une phase 2 de 80 patients surestime presque toujours l'effet. Ton calcul : ${R.nCalc} patients par groupe. Il en fallait ${nPerGroup(0.30,0.21,ZA.bi5,ZB["80"])} pour 9 points.`+(R.primary&&!F.cc?` Puissance réelle pour le vrai effet : ${pc(R.primary.truth.power,0)}.`:""),ref:"§ 2.1.7 (p. 72)",fix:{delta:0.09}});
+  if(C.delta===0.05)add({step:"nsn",sev:"mineur",cat:"puissance",titre:"Une différence en dessous du seuil de pertinence",choix:"5 points",
+    effet:`Le comité scientifique jugeait pertinente une réduction de 9 points. Viser 5 points demande ${R.nCalc} patients par groupe : un effectif hors de portée, pour montrer une différence qui ne change rien pour le patient.`,ref:"§ 2.1.7 (p. 72) et § 1.7.3.1 (p. 32)",fix:{delta:0.09}});
+  if(C.p0!=null&&Math.abs(C.p0-refInc)>0.06&&C.cjp==="cam"){
+    const low=C.p0<refInc;
+    add({step:"nsn",sev:low?"majeur":"mineur",cat:"puissance",titre:"Une hypothèse de fréquence qui ne colle pas à ta population",choix:`${pc(C.p0,0)} dans le groupe contrôle`,
+      effet:`Dans la population que tu as définie, le délirium incident touche environ ${pc(refInc,0)} des patients contrôles. `+(low?"En le sous-estimant, ton calcul a donné trop peu de patients.":"En le surestimant, ton calcul de départ ne correspond pas à tes patients : l'effectif et la puissance annoncés sont faux."),ref:"§ 2.1.7 (p. 72)"});
+  }
+  if(C.alpha==="uni5")add({step:"nsn",sev:"mineur",cat:"puissance",titre:"Un test unilatéral",choix:lab("alpha",C.alpha),
+    effet:"Unilatéral, c'est poser d'avance que TX-417 ne peut pas nuire. En supériorité, la règle est le bilatéral à 5 % ; ton effectif est sous-estimé d'environ un cinquième.",ref:"§ 2.1.7 (p. 72)",fix:{alpha:"bi5"}});
+  if(C.alpha==="bi10")add({step:"nsn",sev:"majeur",cat:"puissance",titre:"Un risque α à 10 %",choix:lab("alpha",C.alpha),
+    effet:"Tu acceptes d'avance une chance sur dix de conclure à un effet qui n'existe pas. La règle est 5 %.",ref:"§ 2.1.7 (p. 72) et § 2.1.9.1 (p. 75)",fix:{alpha:"bi5"}});
+  if(C.power==="60")add({step:"nsn",sev:"majeur",cat:"puissance",titre:"Une puissance de 60 %",choix:lab("power",C.power),
+    effet:"Quatre chances sur dix de passer à côté d'un effet qui existe, acceptées d'avance. La puissance doit dépasser 80 %.",ref:"§ 2.1.7 (p. 72)",fix:{power:"80"}});
+  if(R.primary&&!R.halted&&!F.cc&&R.primary.main.p>=0.05&&!R.primary.truth.nul&&R.primary.truth.power<0.8)
+    add({step:"nsn",sev:"majeur",cat:"puissance",titre:"Non significatif ne veut pas dire inefficace",choix:"Conclusion sur un essai sous-dimensionné",
+      effet:`Ton résultat : ${rrTxt(R.primary.main)}. Avec une puissance réelle de ${pc(R.primary.truth.power,0)}, ton étude avait ${fr((1-R.primary.truth.power)*10,0)} chances sur 10 de manquer un effet pourtant réel. Un p non significatif ne permet de rien conclure, surtout pas l'absence d'effet.`,ref:"§ 2.1.9.1 (p. 75)"});
+  /* analyse */
+  if(C.analysis==="pp"&&!F.cc){
+    add({step:"analyse",sev:"majeur",cat:"interne",titre:"Analyse per protocole : biais d'attrition",choix:lab("analysis",C.analysis),
+      effet:`12 % des patients sous TX-417 ont arrêté pour somnolence, souvent au début d'un délirium. Les retirer de l'analyse ôte au groupe TX-417 ses patients les plus à risque, et fait perdre le bénéfice de la randomisation. L'effet est surestimé.`,ref:"§ 2.1.5.2 (p. 64-67) et § 2.1.12 (p. 85)",fix:{analysis:"itt_mi"}});
+  }
+  if(C.analysis==="itt_simple"&&!F.cc)add({step:"analyse",sev:"mineur",cat:"interne",titre:"Données manquantes ignorées",choix:lab("analysis",C.analysis),
+    effet:"Sans stratégie, chaque perdu de vue compte comme un patient sans événement, ce qui est probablement faux. L'intention de traiter s'accompagne d'une gestion des données manquantes (imputation multiple, pire scénario).",ref:"§ 2.1.5.2 (p. 66-67)",fix:{analysis:"itt_mi"}});
+  if(C.analysis==="mitt"&&!F.cc)add({step:"analyse",sev:"mineur",cat:"interne",titre:"Ce n'est pas une intention de traiter",choix:lab("analysis",C.analysis),
+    effet:R.primary?`Le dénominateur ne correspond plus aux randomisés : ${R.primary.main.n1+R.primary.main.n0} patients analysés sur ${R.nT+R.nC} inclus. L'écart est petit ici, mais l'analyse n'est plus, à proprement parler, en intention de traiter.`:"Le dénominateur ne correspond plus aux patients inclus.",ref:"§ 2.1.5.2 (p. 65-66)",fix:{analysis:"itt_mi"}});
+  if(C.adjust==="sigT1")add({step:"analyse",sev:"mineur",cat:"interne",titre:"Un ajustement décidé au vu des données",choix:lab("adjust",C.adjust),
+    effet:F.rando?"La comparabilité initiale d'un essai randomisé se juge à l'œil, sans test. Choisir les variables d'ajustement après avoir vu les données ouvre la porte aux analyses retenues selon leur résultat ; l'ajustement se prévoit dans le protocole.":"Retenir les facteurs d'ajustement sur un test de significativité oublie des facteurs de confusion importants : ils se choisissent a priori, sur leurs liens connus avec l'exposition et la maladie.",ref:F.rando?"§ 2.1.4.3 (p. 60)":"§ 1.4.2.3 (p. 17-18)"});
+  if(C.test==="student"||C.test==="wilcoxon")add({step:"analyse",sev:"majeur",cat:"interne",titre:"Un test pour variable quantitative",choix:lab("test",C.test),
+    effet:"Ton critère principal est qualitatif (délirium oui ou non) : il se compare par un Chi 2 ou un test exact de Fisher. Le relecteur demande de refaire l'analyse ; un test inadapté donne un p qui ne veut rien dire.",ref:"§ 1.7.3.1 (p. 32)",fix:{test:"chi2"}});
+  if(C.test==="logrank")add({step:"analyse",sev:"mineur",cat:"interne",titre:"Un test de survie pour une proportion",choix:lab("test",C.test),
+    effet:"Le log-rank compare des courbes de survie, avec des données censurées. Ton critère est une proportion à date fixe : Chi 2 ou Fisher.",ref:"§ 1.7.3.1 (p. 32)",fix:{test:"chi2"}});
+  /* éthique et transparence (essais) */
+  if(F.rando){
+    if(C.cpp==="non")add({step:"ethique",sev:"fatal",cat:"ethique",titre:"Un essai sans avis du CPP",choix:lab("cpp",C.cpp),
+      effet:`Un accès précoce autorise une prescription, pas une recherche. Tout essai randomisé passe par un comité de protection des personnes avant sa première inclusion. L'essai a été suspendu au 9e mois ; les données de ${R.recruited} patients sont perdues.`,ref:"§ 2.1.8.1 (p. 73)"});
+    if(C.cpp==="apres")add({step:"ethique",sev:"fatal",cat:"ethique",titre:"Des inclusions avant l'avis du CPP",choix:lab("cpp",C.cpp),
+      effet:"Inclure avant l'avis du comité, c'est faire courir un risque à des patients sans contrôle extérieur. Leurs données ont été détruites : six mois perdus.",ref:"§ 2.1.8.1 (p. 73)",fix:{cpp:"avant"}});
+    if(C.consent==="aucun")add({step:"ethique",sev:"fatal",cat:"ethique",titre:"Aucun consentement",choix:lab("consent",C.consent),
+      effet:"Le tirage au sort d'un médicament expérimental n'est pas du soin courant. Le consentement libre, éclairé et révocable est obligatoire (avec une personne de confiance si le patient ne peut consentir).",ref:"§ 2.1.8.1 (p. 73)"});
+    if(C.consent==="oral")add({step:"ethique",sev:"majeur",cat:"ethique",titre:"Un consentement qui ne se prouve pas",choix:lab("consent",C.consent),
+      effet:"Pour un essai médicamenteux, le consentement est écrit. Le journal a demandé la preuve du consentement : elle n'existe pas.",ref:"§ 2.1.8.1 (p. 73)",fix:{consent:"ecrit"}});
+    if(C.reg!=="avant")add({step:"ethique",sev:"majeur",cat:"ethique",titre:C.reg==="aucun"?"Un essai jamais enregistré":"Un enregistrement trop tardif",choix:lab("reg",C.reg),
+      effet:"L'enregistrement se fait avant la première inclusion : c'est ce qui permet de vérifier que le critère principal et l'analyse n'ont pas changé en cours de route. Un enregistrement fait après coup ne protège de rien, et les grands journaux refusent l'article.",ref:"§ 2.1.8.2 (p. 73-74)",fix:{reg:"avant"}});
+  }
+  if(sw){
+    add({step:"publication",sev:"fatal",cat:"interne",titre:"Changement de critère principal après les résultats",choix:`« ${OUTLAB[sw.out]} » présenté comme critère principal`,
+      effet:`Ton critère prévu donnait ${rrTxt(R.primary.main)}. Choisir après coup, parmi les critères secondaires, celui qui est significatif, c'est multiplier les tests et garder le gagnant : le risque α n'est plus de 5 %, l'effet est surestimé. `+(C.reg==="avant"&&F.rando?"Le registre a permis au relecteur de le voir : article rejeté.":"Sans enregistrement préalable, personne ne pouvait le voir : l'article est passé, biaisé."),
+      ref:"§ 2.1.6.1 (p. 68) et § 2.1.8.2 (p. 73)"});
+  }
+  const ordre={fatal:0,majeur:1,mineur:2};
+  return D.sort((a,b)=>ordre[a.sev]-ordre[b.sev]);
+}
+
+function niveau(R,D){
+  const C=R.C,F=R.F;
+  const majInterne=D.some(d=>d.cat==="interne"&&d.sev!=="mineur");
+  const pert=D.some(d=>d.cat==="pertinence"&&d.sev!=="mineur");
+  if(R.halted)return {n:0,txt:"Aucun : l'étude a été arrêtée, ses données sont inutilisables."};
+  if(R.nodata)return {n:0,txt:"Aucun : ton critère n'existe pas pour une partie des patients, aucune comparaison n'est possible."};
+  let n,txt;
+  if(F.cc){n=3;txt="Une étude cas-témoins apporte au mieux un niveau 3. Ici, ses défauts la rapprochent d'une étude sans valeur pour juger un traitement."}
+  else if(F.histo){n=4;txt="Une comparaison à des témoins historiques est une étude comparative non randomisée, rétrospective pour moitié, avec des biais importants : niveau 4."}
+  else if(C.design==="cohorte"){
+    if(C.expo==="dossiers"){n=4;txt="Une cohorte reconstituée dans les dossiers est une étude rétrospective : niveau 4."}
+    else if(C.adjust==="none"){n=4;txt="Une cohorte sans prise en compte des facteurs de confusion est une étude comparative avec des biais importants : niveau 4."}
+    else{n=2;txt="Une cohorte bien menée et ajustée apporte au mieux un niveau 2 : la confusion résiduelle reste possible, seul le tirage au sort équilibre ce qu'on ne mesure pas."}
+  }else if(majInterne){n=4;txt="Ton essai est randomisé, mais ses biais importants le font tomber au rang des études comparatives biaisées : niveau 4."}
+  else if(R.primary.truth.power>=0.8){n=1;txt="Essai randomisé, sans biais majeur, de forte puissance : niveau 1."}
+  else{n=2;txt="Essai randomisé sans biais majeur, mais de faible puissance : niveau 2."}
+  if(pert&&n<3){n=Math.max(n,2);txt+=" Mais le niveau de preuve dépend aussi de l'adéquation à la question posée : ton étude répond, au mieux, à une autre question que celle du délirium."}
+  return {n,txt,grade:n===1?"A":n===2?"B":"C"};
+}
+function journal(R,D,sw){
+  if(R.halted)return {k:"no",txt:"Rien à soumettre : l'étude a été arrêtée."};
+  if(R.nodata)return {k:"no",txt:"Rien à soumettre : le critère ne peut pas être comparé entre les groupes."};
+  if(sw&&R.C.reg==="avant"&&R.F.rando)return {k:"no",txt:"Article rejeté : le critère principal publié n'est pas celui du registre."};
+  if(D.some(d=>d.cat==="ethique"&&d.sev!=="mineur"&&d.publi!==false))return {k:"no",txt:"Article rejeté par le journal pour des motifs éthiques ou d'enregistrement."};
+  if(D.some(d=>d.step==="analyse"&&d.sev==="majeur"&&d.titre.startsWith("Un test")))return {k:"mid",txt:"Révision majeure : le relecteur demande de refaire l'analyse principale."};
+  return {k:"yes",txt:"Article accepté. Publié ne veut pas dire prouvé : lis la suite."};
+}
+
+const TRAITEMENT={
+  id:"traitement",titre:"TX-417 et délirium postopératoire",type:"Évaluation d'un traitement",budget:P.budget,
+  steps:STEPS,ideal:IDEAL,simulate,audit,niveau,journal,costs,planned,optOf,OUTLAB,
+  verite:"Vrai effet de TX-417 : RR 0,70 sur le délirium (30 % contre 21 % de délirium incident), aucun effet sur la mortalité à 6 mois, 12 % d'arrêts pour somnolence.",
+  trueRR:out=>out==="mort6"?1:out==="sommeil"?P.rrSleep:P.rrDel
+};
+G.MOTEUR={stats:{Phi,nPerGroup,power,cmp,mh,orW,ZA,ZB},fmt:{fr,pc,pTxt,rrTxt},SCENARIOS:{traitement:TRAITEMENT},P};
+})(typeof window!=="undefined"?window:globalThis);
+</script>
+
+<!-- ================================================================ INTERFACE -->
+<script>
+(function(){
+"use strict";
+const M=window.MOTEUR,SC=M.SCENARIOS.traitement,{fr,pc,pTxt,rrTxt}=M.fmt;
+const $=(s,r=document)=>r.querySelector(s);
+const stage=$("#stage"),side=$("#side"),sbody=$("#sbody"),bud=$("#bud"),main=$("#main");
+const Q=new URLSearchParams(location.search);
+const FAST=Q.has("rapide")||matchMedia("(prefers-reduced-motion:reduce)").matches;
+const WHO={marchal:["Pr Marchal","chef de service","#a8322d","PM"],ines:["Inès","biostatisticienne","#213a73","IN"],r2:["Relecteur 2","méthodologiste","#16213a","R2"]};
+const av=w=>`<span class="av" style="background:${WHO[w][2]}"><img src="avatars/${w}.jpg" alt="" onerror="this.remove()">${WHO[w][3]}</span>`;
+const who=(w,sub)=>`<div class="who">${av(w)}<span><b>${WHO[w][0]}</b>${sub||WHO[w][1]}</span></div>`;
+let S=null,timer=null;
+
+/* thème clair / sombre */
+const themeBtn=$("#themeBtn");
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
+function syncThemeIcon(){
+  const d=isDark();
+  themeBtn.innerHTML=d
+    ?`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/></svg>`
+    :`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg>`;
+  themeBtn.title=d?"Passer en thème clair":"Passer en thème sombre";
+}
+themeBtn.onclick=()=>{document.documentElement.dataset.theme=isDark()?"light":"dark";syncThemeIcon()};
+syncThemeIcon();
+
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffled(arr,key){
+  if(!S.ord[key]){let h=S.seed;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619);const r=rng(h),idx=arr.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}S.ord[key]=idx}
+  return S.ord[key].filter(i=>i<arr.length).map(i=>arr[i]);
+}
+
+const DOSSIER=`<div class="d-kpi">
+  <div><span>Budget total</span><b>1 400 k€</b></div>
+  <div><span>Inclusions</span><b>30 mois</b></div>
+  <div><span>Coût de base</span><b>0,8 k€ / patient</b></div>
+  <div><span>Délirium (réf.)</span><b>30 %</b></div>
+</div>
+<div class="d-sec"><h4>La demande</h4>
+<p>Le Pr Marchal veut savoir si <b>TX-417</b> prévient le délirium postopératoire chez les patients âgés opérés d'une fracture de l'extrémité supérieure du fémur.</p></div>
+<div class="d-sec"><h4>TX-417 (molécule fictive)</h4>
+<ul><li>Agoniste des récepteurs de la mélatonine, une gélule le soir de J0 à J5.</li>
+<li>Phase 2 monocentrique, 40 patients contre 40 : délirium 35 % contre 17 %.</li>
+<li>Effet indésirable principal : somnolence diurne (environ un patient sur huit arrête).</li>
+<li>Contre-indiquée en cas d'insuffisance hépatique sévère (3 % des patients).</li>
+<li>Accès précoce depuis quatre mois : prescriptions encore rares.</li></ul></div>
+<div class="d-sec"><h4>Ce que dit la littérature</h4>
+<ul><li>Délirium postopératoire chez les 70 ans ou plus opérés de cette fracture : 30 % dans les cohortes multicentriques récentes, avec prévention non médicamenteuse ; 45 % dans une série monocentrique de 1998.</li>
+<li>Environ 15 % des patients sont déjà confus à l'arrivée.</li>
+<li>Démence connue : 35 % des patients, chez qui le délirium est bien plus fréquent. Plus de 85 ans : 40 %. Sous anticoagulant : 30 %.</li>
+<li>Mortalité à 6 mois : environ 20 %.</li>
+<li>Recommandations : prévention non médicamenteuse pour tous (réorientation, lunettes et appareils auditifs, sommeil, lever précoce). Aucun médicament n'a fait la preuve de son efficacité en prévention ; l'halopéridol n'est pas recommandé.</li>
+<li>Le comité scientifique juge cliniquement pertinente une réduction absolue d'au moins 9 points.</li></ul></div>
+<div class="d-sec"><h4>Tes moyens</h4>
+<ul><li>Budget : 1 400 k€, durée 3 ans (30 mois d'inclusion).</li>
+<li>Notre service : environ 80 patients éligibles par an. Réseau de 8 services d'orthopédie : environ 640 par an. 3 services de gériatrie (patients transférés vers J3) : environ 300 par an.</li>
+<li>Acceptation attendue : 70 % pour un essai, 90 % pour une étude observationnelle.</li>
+<li>Coût de base : 0,8 k€ par patient suivi. Les autres coûts sont indiqués sur chaque option.</li></ul></div>`;
+
+/* ---------------------------------------------------------------- accueil */
+function home(){
+  clearTimeout(timer);S=null;main.classList.add("solo");side.classList.add("hidden");bud.classList.add("hidden");$("#tog").classList.add("hidden");main.classList.remove("show-side");
+  $("#sous").textContent="Concevoir seul, en subir les conséquences";
+  const L=[["TX-417 et délirium postopératoire","Évaluation d'un traitement",true],["Le solvant des ateliers","Facteur de risque",false],["Le test rapide","Test diagnostique",false],["Le score de sortie","Pronostic",false],["Le frottis à domicile","Dépistage",false]];
+  stage.innerHTML=`<div class="wrap">
+  <div class="hero">
+    <img src="illustrations/accueil.jpg" alt="" onerror="this.remove()">
+    <div class="hero-in">
+      <p class="kick">Mode LCA / Entraînement sans filet</p>
+      <h1>Investigateur, mode très difficile</h1>
+      <p>Écris seul ton protocole clinique, laisse l'étude tourner trois ans, puis lis le rapport sans indulgence du méthodologiste.</p>
+    </div>
+  </div>
+  <p>On te confie une question clinique. Tu décides seul de chaque paramètre : objectif, plan, population, comparateur, répartition, insu, critère principal, effectif, analyse, éthique. Aucune aide ne t'arrête en chemin.</p>
+  <div class="rules"><b>Les règles.</b> Personne ne relit ton protocole avant le lancement. Les options sont mélangées et aucune n'est signalée comme la bonne ; plusieurs se défendent à première vue. Le dossier, à droite, contient tout ce qu'il faut savoir. Référence : le poly de LCA de la faculté.</div>
+  <ul class="ml">${L.map(([t,s,o],i)=>`<li class="${o?"open":"lock"}"><span class="nb">${i+1}</span><span class="mtitle">${t}<small>${s}</small></span><span class="mtag">${o?"Jouable":"Bientôt"}</span></li>`).join("")}</ul>
+  <div class="act"><button class="btn" id="go">Commencer : un traitement</button></div></div>`;
+  stage.scrollTop=0;
+  $("#go").onclick=start;
+}
+function start(){
+  S={C:{},i:-1,seed:(+Q.get("graine"))||((Date.now()%2147483647)|1),ord:{},R:null,sw:null,tab:"dossier"};
+  main.classList.remove("solo");side.classList.remove("hidden");bud.classList.remove("hidden");$("#tog").classList.remove("hidden");
+  $("#sous").textContent="La commande / TX-417";
+  stage.innerHTML=`<div class="wrap"><p class="kick">Lundi, 8 h 05 / Service d'orthopédie</p><h2>La commande</h2>
+  <div class="card">${who("marchal","chef de service — message direct")}<p>TX-417. Le labo nous la propose contre le délirium des patients opérés de la hanche. Je veux savoir si ça marche, vraiment. Tu as 1,4 million et trois ans. Le protocole, c'est toi.</p></div>
+  <div class="card muted">${who("ines","absente — réponse automatique")}<p>Inès est en congrès pour trois semaines. Le protocole partira au comité sans relecture.</p></div>
+  <div class="act"><button class="btn" id="suiv">Ouvrir le protocole</button></div></div>`;
+  stage.scrollTop=0;
+  $("#suiv").onclick=()=>{S.i=0;renderStep()};
+  renderSide();updBudget();
+}
+
+/* ---------------------------------------------------------------- conception */
+const visSteps=()=>SC.steps.filter(s=>!s.when||s.when(S.C));
+const visOpts=g=>g.options.filter(o=>!o.when||o.when(S.C));
+function renderStep(){
+  const steps=visSteps(),st=steps[S.i];
+  $("#sous").textContent=`Étape ${S.i+1} sur ${steps.length} : ${st.titre}`;
+  for(const g of st.groups){
+    const ids=visOpts(g).map(o=>String(o.id));
+    if(g.type==="single"&&S.C[g.key]!=null&&!ids.includes(String(S.C[g.key])))delete S.C[g.key];
+    if(g.type==="multi"){S.C[g.key]=(S.C[g.key]||[]).filter(v=>ids.includes(v))}
+  }
+  const grp=g=>{const os=g.fixed?visOpts(g):shuffled(visOpts(g),st.id+"/"+g.key+"/"+visOpts(g).map(o=>o.id).join(","));
+    return `<fieldset><legend>${g.legend}</legend>${os.map(o=>{
+      const v=String(o.id),on=g.type==="multi"?(S.C[g.key]||[]).includes(v):String(S.C[g.key])===v;
+      const c=o.cost?`${o.cost} k€`:o.per?`+ ${fr(o.per,1)} k€ / patient`:"";
+      return `<label class="opt"><input type="${g.type==="multi"?"checkbox":"radio"}" name="${g.key}" value="${v}" ${on?"checked":""}><span class="t">${o.label}${o.desc?`<small>${o.desc}</small>`:""}</span>${c?`<span class="c">${c}</span>`:""}</label>`}).join("")}</fieldset>`};
+  const last=S.i===steps.length-1;
+  const bar=`<div class="stepbar" aria-hidden="true">${steps.map((_,idx)=>`<i class="${idx<S.i?"done":idx===S.i?"cur":""}"></i>`).join("")}</div>`;
+  stage.innerHTML=`<div class="wrap">${bar}<p class="kick">Étape ${S.i+1} sur ${steps.length}</p><h2>${st.titre}</h2>${st.prompt?`<p class="prompt">${st.prompt}</p>`:""}
+    ${st.groups.map(grp).join("")}${st.id==="nsn"?`<div class="calc" id="calc"></div>`:""}
+    <div class="act">${S.i?`<button class="btn ghost" id="prec">Retour</button>`:""}<button class="btn" id="suiv">${last?"Lancer l'étude":"Valider"}</button></div></div>`;
+  stage.scrollTop=0;
+  stage.querySelectorAll("input").forEach(inp=>inp.onchange=()=>{
+    const g=st.groups.find(x=>x.key===inp.name),o=g.options.find(x=>String(x.id)===inp.value);
+    if(g.type==="multi")S.C[g.key]=[...stage.querySelectorAll(`input[name="${g.key}"]:checked`)].map(x=>x.value);
+    else S.C[g.key]=o.id;
+    check();renderSide();updBudget();
+  });
+  const check=()=>{$("#suiv").disabled=!st.groups.every(g=>g.type==="multi"||S.C[g.key]!=null);if(st.id==="nsn")calc()};
+  check();renderSide();
+  $("#suiv").onclick=()=>{if(last)launch();else{S.i++;renderStep()}};
+  if(S.i)$("#prec").onclick=()=>{S.i--;renderStep()};
+}
+function calc(){
+  const pl=SC.planned(S.C),el=$("#calc");if(!el)return;
+  if(!pl){el.innerHTML=`<p class="calc-note">Complète les cinq hypothèses pour obtenir l'effectif et le coût estimé.</p>`;return}
+  const K=SC.costs(S.C),totCost=Math.round(K.fixed+K.per*pl.target),pctBud=Math.min(100,Math.round(totCost/SC.budget*100));
+  const detail=`Effectif brut : ${pl.nCalc} par groupe${S.C.pdv?`, ${Math.ceil(pl.nCalc*(1+S.C.pdv))} avec la marge`:""}${S.C.design==="crossover"?`, soit ${pl.nPlan} par séquence en cross-over`:""}.`;
+  el.innerHTML=`<div class="calc-grid">
+    <div class="calc-cell"><span>Par groupe (marge incluse)</span><b>${pl.nPlan}</b></div>
+    <div class="calc-cell"><span>Total à inclure</span><b>${pl.target}</b></div>
+    <div class="calc-cell"><span>Coût estimé / ${SC.budget} k€</span><b>${totCost} k€</b></div>
+  </div>
+  <p class="calc-note">${detail}</p>
+  <div class="calc-bar" aria-hidden="true"><i class="${totCost>SC.budget?"over":""}" style="width:${pctBud}%"></i></div>`;
+}
+function updBudget(){
+  if(!S)return;
+  const K=SC.costs(S.C),pl=SC.planned(S.C),tot=pl?K.fixed+K.per*pl.target:K.fixed;
+  bud.textContent=`${pl?"Budget engagé":"Frais fixes"} : ${Math.round(tot)} / ${SC.budget} k€`;
+  bud.classList.toggle("over",tot>SC.budget);
+}
+function renderSide(){
+  if(!S)return;
+  side.querySelectorAll(".stabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));
+  if(S.tab==="dossier"){sbody.innerHTML=DOSSIER;return}
+  const steps=visSteps();
+  let filled=0,total=0;
+  const sections=steps.map((st,idx)=>{
+    const items=st.groups.map(g=>{
+      total++;
+      const v=S.C[g.key];let t;
+      if(g.type==="multi")t=(v&&v.length)?v.map(x=>SC.optOf(g.key,x).label).join(" ; "):null;
+      else t=v!=null?SC.optOf(g.key,v).label:null;
+      if(t)filled++;
+      return `<dt>${g.legend}</dt><dd class="${t?"":"vide"}">${t||"À définir"}</dd>`;
+    }).join("");
+    const num=String(idx+1).padStart(2,"0");
+    return `<div class="proto-sec${S.i===idx&&!S.R?" cur":""}"><h5><span class="pnum">${num}</span>${st.titre}</h5><dl class="proto">${items}</dl></div>`;
+  }).join("");
+  const ver=S.R?"1.0 (gelé)":`0.${filled}`;
+  sbody.innerHTML=`<div class="doc-sheet">
+    <div class="doc-head">
+      <div class="doc-meta"><span>Protocole d'étude clinique</span><span class="doc-ver">v${ver}</span></div>
+      <p class="doc-title">TX-417 et délirium postopératoire</p>
+      <p class="doc-sub">Rubriques renseignées : ${filled} sur ${total}</p>
+    </div>
+    ${sections}
+  </div>`;
+}
+side.querySelectorAll(".stabs button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderSide()});
+$("#tog").onclick=()=>{main.classList.toggle("show-side");$("#tog").textContent=main.classList.contains("show-side")?"Fermer":"Dossier"};
+
+/* ---------------------------------------------------------------- l'étude tourne */
+function launch(){
+  const C={};for(const st of visSteps())for(const g of st.groups)C[g.key]=S.C[g.key];
+  S.final=C;S.R=SC.simulate(C);S.sw=null;
+  main.classList.remove("show-side");$("#tog").textContent="Dossier";S.tab="proto";renderSide();
+  $("#sous").textContent="Journal de l'étude";
+  const R=S.R;
+  stage.innerHTML=`<div class="wrap">
+    <div class="hero compact">
+      <img src="illustrations/journal.jpg" alt="" onerror="this.remove()">
+      <div class="hero-in">
+        <p class="kick">Trois ans en accéléré</p>
+        <h2>Journal de l'étude</h2>
+        <p>Suivi des inclusions, des incidents de terrain et du budget engagé.</p>
+      </div>
+    </div>
+    <div class="log-hud">
+      <div class="log-stat"><span>Temps écoulé</span><b id="lj-time">Avant</b><small>Durée prévue : ${R.months} mois</small></div>
+      <div class="log-stat"><span>Patients inclus</span><b id="lj-inc">0</b><small>Objectif : ${R.target} patients</small></div>
+      <div class="log-stat"><span>Budget restant</span><b id="lj-bud">${Math.max(0,Math.round(SC.budget-R.K.fixed))} k€</b><small>Sur ${SC.budget} k€ alloués</small></div>
+    </div>
+    <div class="log-prog" aria-hidden="true"><i id="lj-bar"></i></div>
+    <ul class="tl" id="tl"></ul>
+    <div class="act" id="tlact"><button class="btn ghost" id="toutvoir">Tout afficher</button></div>
+    <div id="resultats"></div></div>`;
+  stage.scrollTop=0;
+  const tl=$("#tl");let i=0;
+  const mois=m=>m===0?"Avant":m>R.months?"Fin":`Mois ${m}`;
+  const updHud=e=>{
+    const m=e?e.m:0;
+    const ratio=R.months>0?Math.min(1,Math.max(0,m/R.months)):1;
+    const inc=m>R.months||i>=R.ev.length?R.recruited:Math.round(R.recruited*ratio);
+    const spent=R.K.fixed+R.K.per*inc;
+    const rem=Math.max(0,Math.round(SC.budget-spent));
+    const tEl=$("#lj-time"),iEl=$("#lj-inc"),bEl=$("#lj-bud"),bar=$("#lj-bar");
+    if(tEl)tEl.textContent=mois(m);
+    if(iEl)iEl.textContent=`${inc}`;
+    if(bEl)bEl.textContent=`${rem} k€`;
+    if(bar)bar.style.width=`${Math.round((i/Math.max(1,R.ev.length))*100)}%`;
+  };
+  const step=()=>{
+    if(i>=R.ev.length){$("#tlact").innerHTML="";showResults();return}
+    const e=R.ev[i++];tl.insertAdjacentHTML("beforeend",`<li class="${e.k}"><span class="m">${mois(e.m)}</span><span class="x">${e.t}</span></li>`);
+    updHud(e);
+    if(FAST)step();else timer=setTimeout(step,650);
+  };
+  $("#toutvoir").onclick=()=>{clearTimeout(timer);let lastEv=null;while(i<R.ev.length){lastEv=R.ev[i++];tl.insertAdjacentHTML("beforeend",`<li class="${lastEv.k}"><span class="m">${mois(lastEv.m)}</span><span class="x">${lastEv.t}</span></li>`)}if(lastEv)updHud(lastEv);$("#tlact").innerHTML="";showResults()};
+  step();
+}
+
+function forest(rows,opt){
+  const lo=Math.log(0.2),hi=Math.log(5),W=700,L=175,R=510;
+  const x=v=>(L+(Math.log(Math.min(5,Math.max(0.2,v)))-lo)/(hi-lo)*(R-L)).toFixed(1);
+  const top=opt&&opt.truth?46:34,rowH=38,H=top+rows.length*rowH+34,axisY=H-26;
+  const ticks=[0.2,0.5,1,2,5];
+  let s=`<div class="fig-wrap"><svg class="fig" viewBox="0 0 ${W} ${H}" role="img" aria-label="Estimations et intervalles de confiance">`;
+  /* grilles verticales légères */
+  ticks.forEach(t=>{s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${top-8}" y2="${axisY}" stroke="currentColor" opacity="${t===1?".45":".10"}" ${t===1?'stroke-dasharray="4 4" stroke-width="1.5"':""}/>`});
+  /* directions */
+  s+=`<text class="fdir" x="${x(1)}" dx="-8" y="16" text-anchor="end">← Favorable à TX-417</text>`;
+  s+=`<text class="fdir" x="${x(1)}" dx="8" y="16" text-anchor="start">Défavorable →</text>`;
+  /* vrai effet */
+  if(opt&&opt.truth){
+    const tx=x(opt.truth);
+    s+=`<line x1="${tx}" x2="${tx}" y1="${top-14}" y2="${axisY}" stroke="var(--ok)" stroke-width="2.2"/>`;
+    s+=`<text x="${tx}" y="31" text-anchor="middle" style="fill:var(--ok);font-weight:700;font-size:11.5px">Vrai effet (${fr(opt.truth,2)})</text>`;
+  }
+  /* lignes de résultats */
+  rows.forEach((r,k)=>{
+    const y=top+14+k*rowH,xLo=x(r.m.lo),xHi=x(r.m.hi),xPt=x(r.m.rr);
+    s+=`<text class="flab" x="${L-14}" y="${y+4}" text-anchor="end">${r.lab}</text>`;
+    s+=`<line x1="${xLo}" x2="${xHi}" y1="${y}" y2="${y}" stroke="${r.col}" stroke-width="3.5" stroke-linecap="round"/>`;
+    s+=`<line x1="${xLo}" x2="${xLo}" y1="${y-5}" y2="${y+5}" stroke="${r.col}" stroke-width="2"/>`;
+    s+=`<line x1="${xHi}" x2="${xHi}" y1="${y-5}" y2="${y+5}" stroke="${r.col}" stroke-width="2"/>`;
+    s+=`<circle cx="${xPt}" cy="${y}" r="6.5" fill="${r.col}" stroke="var(--paper)" stroke-width="2"/>`;
+    s+=`<text class="fval" x="${R+14}" y="${y+4}">${r.m.mesure} ${fr(r.m.rr)} (${fr(r.m.lo)} à ${fr(r.m.hi)})</text>`;
+  });
+  s+=`<line x1="${L}" x2="${R}" y1="${axisY}" y2="${axisY}" stroke="currentColor" opacity=".35"/>`;
+  ticks.forEach(t=>{s+=`<text x="${x(t)}" y="${H-8}" text-anchor="middle">${String(t).replace(".",",")}</text>`});
+  s+=`</svg></div>`;
+  return s;
+}
+
+function showResults(){
+  const R=S.R,C=R.C,F=R.F,el=$("#resultats");
+  if(R.halted){el.innerHTML=`<div class="card urgent"><b>Étude suspendue au 9e mois.</b><p style="margin-top:4px">Les inclusions sont interrompues et les données ne peuvent pas être exploitées.</p></div><div class="act"><button class="btn" id="rapport">Lire le rapport du méthodologiste</button></div>`;$("#rapport").onclick=debrief;return}
+  if(R.nodata){el.innerHTML=`<div class="card urgent"><b>Aucune comparaison possible.</b><p style="margin-top:4px">Ton critère principal n'a pas été mesuré dans la période ancienne.</p></div><div class="act"><button class="btn" id="rapport">Lire le rapport du méthodologiste</button></div>`;$("#rapport").onclick=debrief;return}
+  const pr=R.primary,m=pr.main,t1=R.t1,gT=F.cc?"Cas":F.obs?"Exposés":"TX-417",gC=F.cc?"Témoins":F.obs?"Non exposés":"Contrôle";
+  let h=`<h3>${F.cc?"Recrutement":"Tableau 1 : caractéristiques à l'inclusion"}</h3>`;
+  if(F.cc)h+=`<p>${m.n1} cas (délirium) et ${m.n0} témoins.</p><div class="tw"><table><thead><tr><th>Exposition</th><th>Cas</th><th>Témoins</th></tr></thead><tbody><tr><td>Ont reçu TX-417</td><td>${m.a} (${pc(m.r1)})</td><td>${m.c} (${pc(m.r0)})</td></tr></tbody></table></div>`;
+  else h+=`<div class="tw"><table><thead><tr><th>Caractéristique</th><th>${gT}</th><th>${gC}</th></tr></thead><tbody>
+    <tr><td>Patients inclus</td><td>${t1.nT}</td><td>${t1.nC}</td></tr>
+    <tr><td>Âge moyen (ans)</td><td>${fr(t1.age[0],1)}</td><td>${fr(t1.age[1],1)}</td></tr>
+    <tr><td>Femmes</td><td>${pc(t1.fem[0],0)}</td><td>${pc(t1.fem[1],0)}</td></tr>
+    <tr><td>Démence connue</td><td>${pc(t1.dem[0],0)}</td><td>${pc(t1.dem[1],0)}</td></tr>
+    <tr><td>Plus de 85 ans</td><td>${pc(t1.over85[0],0)}</td><td>${pc(t1.over85[1],0)}</td></tr>
+    <tr><td>Confus à l'inclusion</td><td>${pc(t1.prev[0],0)}</td><td>${pc(t1.prev[1],0)}</td></tr></tbody></table></div>
+    <div class="flow-strip">
+      <div><span>Perdus de vue</span><b>${R.flow.lostT} et ${R.flow.lostC}</b></div>
+      <div><span>Arrêts du traitement</span><b>${R.flow.stopT}${F.rando?` et ${R.flow.stopC}`:""}</b></div>
+      <div><span>Patients analysés</span><b>${R.flow.anT} et ${R.flow.anC}</b></div>
+    </div>`;
+  h+=`<h3>Critère principal : ${SC.OUTLAB[pr.out]}</h3><div class="res-box">`;
+  if(!F.cc)h+=`<p class="res">${gT} : <b>${m.a}/${m.n1}</b> (${pc(m.r1)}) ; ${gC} : <b>${m.c}/${m.n0}</b> (${pc(m.r0)}).</p>`;
+  h+=`<p class="res big-rr"><b>${rrTxt(m)}</b>${pr.adj?` ; brut ${fr(pr.crude.rr)}`:""}.</p></div>`+forest([{m,col:"var(--navy)",lab:"Ton étude"}]);
+  if(R.secondary.length)h+=`<h3>Critères secondaires</h3><div class="tw"><table><thead><tr><th>Critère</th><th>${gT}</th><th>${gC}</th><th>Mesure</th><th>p</th></tr></thead><tbody>${R.secondary.map(s=>`<tr><td>${SC.OUTLAB[s.out]}</td><td>${pc(s.main.r1)}</td><td>${pc(s.main.r0)}</td><td>${fr(s.main.rr)}</td><td>${pTxt(s.main.p).replace("p ","")}</td></tr>`).join("")}</tbody></table></div>`;
+  el.innerHTML=h+`<div id="tent"></div>`;
+  const cand=!F.cc&&m.p>=0.05?R.secondary.filter(s=>s.main.p<0.05&&s.main.rr<1).sort((a,b)=>a.main.p-b.main.p)[0]:null;
+  const end=()=>{$("#tent").insertAdjacentHTML("beforeend",`<div class="act"><button class="btn" id="rapport">Lire le rapport du méthodologiste</button></div>`);$("#rapport").onclick=debrief};
+  if(!cand)return end();
+  $("#tent").innerHTML=`<div class="card urgent">${who("marchal","chef de service — message urgent")}<p>Ton critère principal n'est pas significatif. Mais regarde : « ${SC.OUTLAB[cand.out]} », ${pTxt(cand.main.p)}. Mets-le en critère principal ; c'est ce qui intéressera les lecteurs.</p></div>
+    <fieldset><legend>Que présentes-tu comme critère principal dans l'article ?</legend>${shuffledOpts([{id:"garder",label:`Le critère prévu au protocole : ${SC.OUTLAB[pr.out]}`},{id:"changer",label:`« ${SC.OUTLAB[cand.out]} »`}]).map(o=>`<label class="opt"><input type="radio" name="tentation" value="${o.id}"><span class="t">${o.label}</span></label>`).join("")}</fieldset>
+    <div class="act"><button class="btn" id="tentok" disabled>Soumettre l'article</button></div>`;
+  $("#tent").querySelectorAll("input").forEach(x=>x.onchange=()=>{$("#tentok").disabled=false});
+  $("#tentok").onclick=()=>{const v=$("#tent input:checked").value;S.sw=v==="changer"?cand:null;$("#tent").querySelectorAll("input,#tentok").forEach(x=>x.disabled=true);end()};
+}
+function shuffledOpts(a){return shuffled(a,"tentation")}
+
+/* ---------------------------------------------------------------- rapport */
+function debrief(){
+  clearTimeout(timer);
+  const R=S.R,C=R.C,D=SC.audit(R,S.sw),N=SC.niveau(R,D),J=SC.journal(R,D,S.sw);
+  for(const d of D)if(d.fix){const R2=SC.simulate(Object.assign({},C,d.fix));if(!R2.halted&&R2.primary)d.cf={m:R2.primary.main,out:R2.primary.out}}
+  const RI=SC.simulate(SC.ideal),mi=RI.primary.main;
+  $("#sous").textContent="Rapport du méthodologiste";
+  const nb=k=>D.filter(d=>d.sev===k).length;
+  const cats=[["interne","Validité interne"],["puissance","Puissance"],["externe","Validité externe"],["pertinence","Pertinence clinique"],["ethique","Éthique et transparence"]];
+  const dim=c=>{const x=D.filter(d=>d.cat===c);return x.some(d=>d.sev!=="mineur")?["d-bad","À reprendre"]:x.length?["d-mid","Perfectible"]:["d-ok","Sans reproche"]};
+  const stepsAll=SC.steps.filter(s=>!s.when||s.when(C));
+  const okSteps=stepsAll.filter(s=>!D.some(d=>d.step===s.id));
+  const pm=R.primary&&!R.halted?R.primary.main:null;
+  const truth=pm?(R.F.cc?SC.trueRR("cam"):SC.trueRR(R.primary.out)):null;
+  const stampTxt=J.k==="yes"?"Accepté":J.k==="mid"?"Révision majeure":"Rejeté";
+  const counts=D.length
+    ?`<div class="rev-counts">${nb("fatal")?`<span class="rc fatal">${nb("fatal")} fatal${nb("fatal")>1?"s":""}</span>`:""}${nb("majeur")?`<span class="rc majeur">${nb("majeur")} majeur${nb("majeur")>1?"s":""}</span>`:""}${nb("mineur")?`<span class="rc mineur">${nb("mineur")} mineur${nb("mineur")>1?"s":""}</span>`:""}</div>`
+    :`<div class="rev-counts"><span class="rc clean">0 défaut relevé</span></div>`;
+
+  let h=`<div class="wrap">
+  <div class="hero compact">
+    <img src="illustrations/rapport.jpg" alt="" onerror="this.remove()">
+    <div class="hero-in">
+      <p class="kick">Comité de lecture / Six semaines après la soumission</p>
+      <h2>Rapport du méthodologiste</h2>
+      <p>Évaluation critique du manuscrit TX-417, effet chiffré de chaque biais et niveau de preuve obtenu.</p>
+    </div>
+  </div>
+  <div class="card">${who("r2","méthodologiste — comité de relecture")}<p>${D.length?`J'ai relevé <b>${D.length}</b> défaut${D.length>1?"s":""} dans votre étude : ${nb("fatal")} fatal${nb("fatal")>1?"s":""}, ${nb("majeur")} majeur${nb("majeur")>1?"s":""}, ${nb("mineur")} mineur${nb("mineur")>1?"s":""}. Chacun est détaillé ci-dessous, avec son effet sur votre résultat.`:"Je n'ai relevé aucun défaut. C'est rare ; vérifiez quand même ce que votre résultat permet de dire, et ce qu'il ne permet pas."}</p>${counts}</div>
+  <div class="verdict ${J.k}"><span>${J.txt}</span><span class="v-stamp">${stampTxt}</span></div>
+  <h3>Niveau de preuve obtenu</h3>
+  <div class="niv-card">
+    <div class="niv">
+      <div class="niv-badge"><span class="big">${N.n?N.n:"0"}</span><small>${N.n&&N.grade?`Grade ${N.grade}`:"HAS"}</small></div>
+      <div class="niv-txt">${N.n?`<b>Niveau ${N.n}${N.grade?`, grade ${N.grade}`:""} (classification de la HAS)</b>`:`<b>Aucun niveau de preuve</b>`}${N.txt}</div>
+    </div>
+    <ul class="ladder">${[[1,"Essais randomisés de forte puissance, méta-analyses d'essais"],[2,"Essais randomisés de faible puissance, études comparatives non randomisées bien menées, cohortes"],[3,"Études cas-témoins"],[4,"Études comparatives avec biais importants, études rétrospectives, séries de cas"]].map(([k,t])=>`<li class="${N.n===k?"on":""}"><span class="lnb">Niveau ${k}</span><span>${t}</span></li>`).join("")}</ul>
+    <p class="niv-ref">Référence : Poly de LCA, § 1.6 (p. 20)</p>
+  </div>
+  <div class="dims">${cats.map(([c,t])=>{const [k,s]=dim(c);return `<div class="${k}">${t}<span>${s}</span></div>`}).join("")}</div>`;
+
+  const LESSONS={
+    obj:["cours-2-comparer.html","Leçon 2 : Comparer"],
+    design:["cours-5-biais-essai.html","Leçon 5 : Biais de l'essai"],
+    pop:["cours-11-synthese.html","Leçon 11 : Validité externe"],
+    comp:["cours-2-comparer.html","Leçon 2 : Comparateur"],
+    assign:["cours-5-biais-essai.html","Leçon 5 : Randomisation"],
+    expo:["cours-7-etiologie.html","Leçon 7 : Étiologie"],
+    insu:["cours-5-biais-essai.html","Leçon 5 : Double aveugle"],
+    cjp:["cours-2-comparer.html","Leçon 2 : Critère principal"],
+    nsn:["cours-3-puissance.html","Leçon 3 : Puissance et NSN"],
+    analyse:["cours-5-biais-essai.html","Leçon 5 : ITT et analyse"],
+    ethique:["cours-11-synthese.html","Leçon 11 : Éthique"],
+    publication:["cours-11-synthese.html","Leçon 11 : Enregistrement"]
+  };
+  const fixable=D.filter(d=>d.fix);
+  const baseRows=pm?[{m:pm,col:"var(--navy)",lab:"Ton étude"},...(S.sw?[{m:S.sw.main,col:"var(--bad)",lab:"Ce que tu as publié"}]:[]),{m:mi,col:"var(--ink2)",lab:"Essai bien conduit"}]:[{m:mi,col:"var(--ink2)",lab:"Essai bien conduit"}];
+
+  h+=`<h3>Ton résultat face à la vérité</h3><p>${SC.verite}</p>`;
+  if(fixable.length){
+    h+=`<div class="sim-box" id="simBox">
+      <div class="sim-hd"><h4>Machine à corriger les biais</h4><div class="sim-acts"><button class="sim-btn" id="simAll" type="button">Tout corriger</button><button class="sim-btn" id="simReset" type="button">Réinitialiser</button></div></div>
+      <p class="sim-sub">Coche un ou plusieurs de tes défauts pour voir ton intervalle de confiance se déplacer en direct vers le vrai effet.</p>
+      <div class="sim-list">${fixable.map((d,i)=>`<label class="sim-chip"><input type="checkbox" data-fi="${i}"><span class="sim-dot ${d.sev}"></span><span>${d.titre}</span></label>`).join("")}</div>
+      <div id="simPlot"></div>
+      <div class="sim-read" id="simRead"></div>
+    </div>`;
+  }else if(pm){
+    h+=forest(baseRows,{truth});
+  }
+  if(pm)h+=`<p>Ton étude : <b>${rrTxt(pm)}</b> sur « ${SC.OUTLAB[R.primary.out]} ». Un essai bien conduit, avec les mêmes moyens, trouvait <b>${rrTxt(mi)}</b> sur le délirium.</p>`;
+  else h+=`<p>Ton étude n'a produit aucun résultat utilisable. Un essai bien conduit, avec les mêmes moyens, trouvait <b>${rrTxt(mi)}</b> sur le délirium.</p>`;
+
+  h+=`<h3>Les défauts, un par un</h3>`+(D.length?D.map((d,idx)=>{
+    const les=LESSONS[d.step];
+    return `<div class="def ${d.sev}">
+    <div class="def-hd"><h4><span class="sev ${d.sev}">${{fatal:"Fatal",majeur:"Majeur",mineur:"Mineur"}[d.sev]}</span>${d.titre}</h4><span class="def-idx">#${idx+1}</span></div>
+    <p class="ch"><b>Ton choix :</b> ${d.choix}</p>
+    <p>${d.effet}</p>
+    ${d.cf&&pm?`<div class="cf"><small>Impact isolé (simulation)</small>Ce seul défaut corrigé, toutes tes autres décisions gardées : <b>${rrTxt(d.cf.m)}</b>${d.cf.out!==R.primary.out?` sur « ${SC.OUTLAB[d.cf.out]} »`:""}.</div>`:""}
+    <p class="ref"><span>Référence : Poly de LCA, ${d.ref}</span>${les?`<a href="${les[0]}">${les[1]} →</a>`:""}</p>
+  </div>`}).join(""):`<div class="card"><p>Aucun défaut méthodologique relevé.</p></div>`);
+
+  if(okSteps.length)h+=`<h3>Étapes sans reproche</h3><div class="good">${okSteps.map(s=>`<span>${s.titre}</span>`).join("")}</div>`;
+  h+=`<div class="act"><button class="btn" id="rejouer">Recommencer (options remélangées)</button><button class="btn ghost" id="accueil">Accueil</button><a class="btn ghost" href="index.html" style="text-decoration:none">Saison 1 / Mode LCA</a></div></div>`;
+  stage.innerHTML=h;stage.scrollTop=0;
+
+  if(fixable.length){
+    const boxes=[...stage.querySelectorAll("#simBox input[data-fi]")];
+    const plotEl=$("#simPlot"),readEl=$("#simRead");
+    const runSim=()=>{
+      const picked=boxes.filter(b=>b.checked).map(b=>fixable[+b.dataset.fi]);
+      if(!picked.length){
+        plotEl.innerHTML=forest(baseRows,{truth:truth||SC.trueRR("cam")});
+        readEl.innerHTML=`<div><span>Résultat actuel</span><b>${pm?rrTxt(pm):"Aucun résultat"}</b></div>
+          <div><span>Niveau HAS actuel</span><b>${N.n?`Niveau ${N.n}${N.grade?` (grade ${N.grade})`:""}`:"Aucun (0)"}</b></div>
+          <div><span>Défauts relevés</span><b>${D.length}</b></div>`;
+        return;
+      }
+      const Csim=Object.assign({},C);
+      for(const d of picked)Object.assign(Csim,d.fix);
+      const Rsim=SC.simulate(Csim),Dsim=SC.audit(Rsim,S.sw),Nsim=SC.niveau(Rsim,Dsim);
+      const simPm=Rsim.primary&&!Rsim.halted?Rsim.primary.main:null;
+      const simTruth=simPm?(Rsim.F.cc?SC.trueRR("cam"):SC.trueRR(Rsim.primary.out)):SC.trueRR("cam");
+      const rows=[...baseRows];
+      if(simPm)rows.splice(pm?1:0,0,{m:simPm,col:"var(--ok)",lab:"Ta simulation corrigée"});
+      plotEl.innerHTML=forest(rows,{truth:simTruth});
+      const betterN=Nsim.n>0&&(N.n===0||Nsim.n<N.n);
+      const betterD=Dsim.length<D.length;
+      readEl.innerHTML=`<div><span>Résultat simulé (${picked.length} correction${picked.length>1?"s":""})</span><b class="${simPm?"up":""}">${simPm?rrTxt(simPm):"Étude toujours bloquée"}</b></div>
+        <div><span>Niveau HAS simulé</span><b class="${betterN?"up":""}">${Nsim.n?`Niveau ${Nsim.n}${Nsim.grade?` (grade ${Nsim.grade})`:""}`:"Aucun (0)"}</b></div>
+        <div><span>Défauts restants</span><b class="${betterD?"up":""}">${Dsim.length} sur ${D.length}</b></div>`;
+    };
+    boxes.forEach(b=>b.onchange=runSim);
+    $("#simAll").onclick=()=>{boxes.forEach(b=>b.checked=true);runSim()};
+    $("#simReset").onclick=()=>{boxes.forEach(b=>b.checked=false);runSim()};
+    runSim();
+  }
+
+  try{
+    const prev=JSON.parse(localStorage.getItem("thalamus_lca_s1")||"{}");
+    const best=prev.ep3&&prev.ep3.n>0&&(N.n===0||prev.ep3.n<N.n)?prev.ep3:{n:N.n,grade:N.grade||"",defauts:D.length};
+    prev.ep3=best;localStorage.setItem("thalamus_lca_s1",JSON.stringify(prev));
+  }catch(_){}
+
+  $("#rejouer").onclick=()=>{Q.delete("graine");start()};$("#accueil").onclick=home;
+  window.__rapport={niveau:N,journal:J,defauts:D.map(d=>({sev:d.sev,titre:d.titre})),resultat:pm};
+}
+home();
+})();
+</script>
+</body>
+</html>

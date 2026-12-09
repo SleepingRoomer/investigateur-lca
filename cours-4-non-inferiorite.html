@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 4 : la non-infériorité</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 4 : la non-infériorité<small>Marge, borne de l'IC, équivalence, ITT et per protocole</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 à 3 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   la non-infériorité : une marge fixée a priori, la borne basse de l'IC qu'on compare à − Δ, et les pièges (ITT qui arrange, comparateur, dérive) */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w:o.align==="center"?x-w/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,align:"left",color:col});ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent : animer des propriétés indépendantes sur des objets séparés */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+
+/* ---------------------------------------------------------------- l'axe des différences (nouveau − référence, en points de guérison) */
+const sg=v=>(v>0.04?"+ ":v<-0.04?"− ":"")+fr(Math.abs(v),1);
+const ic=(d,lo,hi)=>`${sg(d)} (IC ${sg(lo)} ; ${sg(hi)})`;
+const XMIN=-20,XMAX=15;
+function geoD(){const sm=small(),L=sm?16:36,R=W-(sm?16:36),base=H-(sm?46:52),top=sm?52:64;return {sm,L,R,base,top,px:v=>L+(Math.max(XMIN,Math.min(XMAX,v))-XMIN)/(XMAX-XMIN)*(R-L)}}
+function axisD(g){ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  [-20,-15,-10,-5,0,5,10,15].forEach(t=>{const x=g.px(t);line(x,g.base,x,g.base+4);text((t>0?"+":t<0?"−":"")+Math.abs(t),x,g.base+17,{size:11,color:C.mute,align:"center"})});
+  text(g.sm?"Différence de guérison (nouveau − référence)":"Différence de guérison, nouveau − référence (en points)",(g.L+g.R)/2,g.base+33,{size:11,color:C.mute,align:"center"});
+  text("← le nouveau fait moins bien",g.L,g.top-34,{size:11,color:C.salmon,weight:600});
+  text("mieux →",g.R,g.top-34,{size:11,color:C.sky,weight:600,align:"right"})}
+function zone(g,mode,M,a=1){if(!mode||a<=0)return;const [x0,x1]=mode==="sup"?[0,XMAX]:mode==="ni"?[-M,XMAX]:[-M,M];
+  ctx.save();ctx.globalAlpha*=.17*a;ctx.fillStyle=C.sky;ctx.fillRect(g.px(x0),g.top-6,g.px(x1)-g.px(x0),g.base-g.top+6);ctx.restore()}
+function refs(g,M,both){dashed(g.px(0),g.top-8,g.px(0),g.base,C.yellow);text("0",g.px(0),g.top-13,{align:"center",size:12,color:C.yellow,weight:700});
+  if(M!=null){dashed(g.px(-M),g.top-8,g.px(-M),g.base,C.salmon,2);text(`−Δ = −${fr(M,0)}`,g.px(-M),g.top-13,{align:"center",size:12,color:C.salmon,weight:700});
+    if(both){dashed(g.px(M),g.top-8,g.px(M),g.base,C.salmon,2);text(`+Δ = +${fr(M,0)}`,g.px(M),g.top-13,{align:"center",size:12,color:C.salmon,weight:700})}}}
+function rowsD(g,rows,act){const top=g.top+6,gy=Math.min(g.sm?46:60,(g.base-top-4)/Math.max(1,rows.length));
+  rows.forEach((r,i)=>{if((r.a??1)<=0)return;const y=top+i*gy+gy*.64,col=r.col||C.light,hl=i===act;ctx.save();ctx.globalAlpha*=r.a??1;
+    ctx.strokeStyle=col;ctx.lineWidth=hl?4:3;line(g.px(r.lo),y,g.px(r.hi),y);ctx.lineWidth=2;line(g.px(r.lo),y-5,g.px(r.lo),y+5);line(g.px(r.hi),y-5,g.px(r.hi),y+5);
+    ctx.fillStyle=col;ctx.fillRect(g.px(r.d)-5,y-5,10,10);
+    text(r.lab,g.L,y-11,{size:g.sm?11:12,color:col,weight:hl?700:600});ctx.restore()})}
+function sceneDiff(rows,st={}){const g=geoD();axisD(g);zone(g,st.mode,st.M??10,st.za??1);refs(g,st.M??(st.noM?null:10),st.mode==="eq");rowsD(g,rows,st.act)}
+
+/* scène : la marge et le nombre de sujets */
+const nsnNI=M=>Math.ceil((1.96+.8416)**2*2*.85*.15/((M/100)**2));
+const MG={M:10};
+function sceneMargin(){const g=geoD();axisD(g);zone(g,"ni",MG.M);refs(g,MG.M);
+  const n=nsnNI(MG.M);text(`Δ = ${fr(MG.M,0)} points`,g.L,g.sm?18:24,{size:g.sm?13:14,weight:700,color:C.salmon});
+  text(`${nf(n)} patients par groupe`,g.R,g.sm?18:24,{size:g.sm?13:15,weight:700,color:C.sky,align:"right"});
+  const y=(g.top+g.base)/2+10;text(MG.M>=20?"perte de 20 points « acceptée » : absurde":MG.M<=3?"marge très exigeante : essai énorme":"zone où doit tenir l'IC",(g.px(-MG.M)+g.R)/2,y,{size:13,weight:700,color:MG.M>=20||MG.M<=3?C.yellow:C.sky,align:"center"})}
+
+/* scène : le calcul, ligne par ligne */
+const MLINES=["guérison : 332 / 400 = 83,0 %  (nouveau)    340 / 400 = 85,0 %  (référence)","d = 83,0 − 85,0 = − 2,0 points","σ = √( 0,83 × 0,17 / 400 + 0,85 × 0,15 / 400 ) = 2,59 points","IC 95 % = − 2,0 ± 1,96 × 2,59 = − 7,1 à + 3,1","− 7,1 > − 10 : non-infériorité démontrée","2 × 100 patients : IC = − 12,2 à + 8,2 : non démontrée"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const sm=small(),n=MLINES.length,lh=Math.min(sm?40:64,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(24,W/30);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===4?C.sky:C.ink});ctx.restore()})}
+
+/* scène : ITT contre per protocole quand des patients du groupe « nouveau » passent au traitement de référence */
+const IT={s:0};
+function ittRows(s){const n=1000,pr=.85,pn=.75*(1-s)+.85*s,d=(pn-pr)*100,se=Math.sqrt(pn*(1-pn)/n+pr*(1-pr)/n)*100,npp=n*(1-s),se2=Math.sqrt(.75*.25/npp+pr*(1-pr)/n)*100;
+  const r1={lab:"Intention de traiter : "+ic(d,d-1.96*se,d+1.96*se),d,lo:d-1.96*se,hi:d+1.96*se},r2={lab:"Per protocole : "+ic(-10,-10-1.96*se2,-10+1.96*se2),d:-10,lo:-10-1.96*se2,hi:-10+1.96*se2};
+  [r1,r2].forEach(r=>r.col=r.lo>-10?C.sky:C.salmon);return [r1,r2]}
+function sceneITT(){const g=geoD();g.top+=g.sm?34:40;axisD(g);refs(g,10);rowsD(g,ittRows(IT.s));
+  text(`${fr(IT.s*100,0)} % du groupe « nouveau » passés au traitement de référence`,g.L,g.sm?18:24,{size:g.sm?11:13,weight:700,color:C.yellow});
+  text("vraie différence : − 10 points",g.L,g.sm?34:42,{size:11,color:C.mute,weight:600})}
+
+/* scène : la dérive des non-infériorités en chaîne */
+const CR={a:0,b:0};
+function sceneCreep(){const sm=small(),L=sm?20:44,R=W-(sm?20:44),y=H*.56,xmin=-30,xmax=5,px=v=>L+(v-xmin)/(xmax-xmin)*(R-L);
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,y,R,y);[-30,-20,-10,0].forEach(t=>{line(px(t),y,px(t),y+4);text((t<0?"−":"")+Math.abs(t),px(t),y+18,{size:11,color:C.mute,align:"center"})});
+  text("Efficacité par rapport à A (en points de guérison)",(L+R)/2,y+36,{size:11,color:C.mute,align:"center"});
+  const mark=(v,lab,col,a)=>{if(a<=0)return;ctx.save();ctx.globalAlpha*=a;dot(px(v),y,8,col);text(lab,px(v),y-16,{size:14,weight:700,color:col,align:"center"});ctx.restore()};
+  mark(0,"A",C.ink,1);
+  const hop=(a0,a1,t,col,lab,lev)=>{if(t<=0)return;ctx.save();ctx.globalAlpha*=Math.min(1,t);const yy=y-50-lev*34;ctx.strokeStyle=col;ctx.lineWidth=1.5;line(px(a0),yy,px(a0+(a1-a0)*Math.min(1,t)),yy);
+    text(lab,(px(a0)+px(a1))/2,yy-8,{size:12,weight:600,color:col,align:"center"});ctx.restore()};
+  hop(0,-9,CR.a,C.light,"B non inférieur à A",0);mark(-9,"B",C.light,CR.a);
+  hop(-9,-18,CR.b,C.light,"C non inférieur à B",1);mark(-18,"C",C.salmon,CR.b);
+  if(CR.b>.9){dashed(px(-10),H*.12,px(-10),y,C.salmon,1.5);text("marge vis-à-vis de A",px(-10)+6,H*.12+12,{size:11,color:C.salmon,weight:700})}}
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+
+const QRM=[
+ {stem:"Un essai de non-infériorité est justifié quand le nouveau traitement, par rapport au traitement de référence :",
+  o:[["a un meilleur profil de tolérance",1,"Moins d'effets indésirables : un avantage qui justifie de vérifier seulement qu'il est au moins aussi efficace."],
+     ["coûte moins cher",1,"Autre avantage classique."],
+     ["a un mode d'administration plus pratique, par exemple oral plutôt qu'injectable",1,"Idem."],
+     ["est attendu nettement plus efficace",0,"Il faut alors un essai de supériorité."],
+     ["doit être comparé à un placebo",0,"Le comparateur est le traitement de référence, d'efficacité démontrée."]]},
+ {stem:"Un essai de non-infériorité (marge Δ = 10 points de guérison) trouve une différence nouveau − référence de − 6 points (IC 95 % : − 11 ; − 1).",
+  o:[["la non-infériorité est démontrée",0,"La borne basse, − 11, passe sous − 10."],
+     ["le nouveau traitement est statistiquement moins efficace",1,"L'IC est tout entier en dessous de 0."],
+     ["la borne inférieure de l'IC dépasse la marge de non-infériorité",1,"− 11 < − 10."],
+     ["les auteurs peuvent élargir la marge à 12 points après avoir vu les résultats",0,"La marge est fixée a priori, dans le protocole."],
+     ["on peut conclure à l'équivalence",0,"Ni équivalence ni non-infériorité."]]},
+ {stem:"Concernant l'analyse d'un essai de non-infériorité :",
+  o:[["il faut réaliser une analyse en intention de traiter et une analyse per protocole",1,"Et vérifier que leurs conclusions concordent."],
+     ["l'analyse en intention de traiter tend à diminuer les différences entre les groupes",1,"Elle mélange, par exemple, des patients qui ont changé de traitement."],
+     ["l'analyse en intention de traiter seule suffit, puisque c'est l'analyse de référence des essais",0,"Référence des essais de supériorité ; ici, elle favorise à tort la conclusion de non-infériorité."],
+     ["l'analyse per protocole tend à augmenter les différences entre les groupes",1,"Elle ne garde que les patients traités comme prévu."],
+     ["des conclusions discordantes entre les deux analyses renforcent le résultat",0,"Elles l'affaiblissent : la conclusion n'est pas robuste."]]},
+ {stem:"Concernant les essais d'équivalence et de non-infériorité :",
+  o:[["l'équivalence est démontrée si l'IC de la différence est strictement compris entre − Δ et + Δ",1,"Ni trop inférieur, ni trop supérieur."],
+     ["la non-infériorité est démontrée si l'IC de la différence est strictement supérieur à − Δ",1,"Seule la borne basse compte."],
+     ["plus la marge est petite, plus il faut inclure de patients",1,"Marge divisée par 2 : 4 fois plus de patients."],
+     ["un essai de supériorité non significatif démontre l'équivalence des deux traitements",0,"Non significatif ne veut pas dire équivalent."],
+     ["un traitement non inférieur peut être supérieur au traitement de référence",1,"Si l'IC est tout entier au-dessus de 0."]]},
+];
+
+const MX=[
+ "<b>Les données.</b> Un essai de non-infériorité de 2 × 400 patients : 83 % de guérison avec le nouveau traitement, 85 % avec le traitement de référence. Marge fixée au protocole : 10 points.",
+ "<b>La différence absolue.</b> C'est elle, avec son IC à 95 %, qu'on compare à la marge : nouveau − référence = − 2 points.",
+ "<b>Son écart-type.</b> La variance d'une proportion de la leçon 1, p(1 − p) / n, un terme par groupe, qu'on additionne. Comme à la leçon 3, n est au dénominateur : plus de patients, IC plus étroit.",
+ "<b>L'IC.</b> ± 1,96 écart-type, comme toujours : de − 7,1 à + 3,1. Il contient 0 : on ne peut dire ni que le nouveau traitement est moins bon, ni qu'il est meilleur. Mais ce n'était pas la question.",
+ "<b>La question posée.</b> On compare la borne basse à − Δ : − 7,1 est au-dessus de − 10. Au pire, le nouveau traitement ferait 7,1 points de moins que la référence, moins que ce qu'on s'était autorisé. Sous le capot, l'hypothèse nulle est retournée : H0 dit « le nouveau est moins bon d'au moins Δ », et c'est elle qu'on rejette.",
+];
+
+const CASES=[
+ {lab:"Essai 1 : "+ic(-1.5,-4,1),d:-1.5,lo:-4,hi:1,ni:true,fb:"Borne basse à − 4, au-dessus de − 10 : non-infériorité démontrée."},
+ {lab:"Essai 2 : "+ic(-7,-13,-1),d:-7,lo:-13,hi:-1,ni:false,fb:"La borne basse, − 13, passe sous la marge : le nouveau traitement pourrait faire jusqu'à 13 points de moins."},
+ {lab:"Essai 3 : "+ic(4.5,1,8),d:4.5,lo:1,hi:8,ni:true,fb:"Borne basse à + 1 : non inférieur, et même supérieur, puisque l'IC est tout entier au-dessus de 0."},
+ {lab:"Essai 4 : "+ic(-5.5,-9,-2),d:-5.5,lo:-9,hi:-2,ni:true,fb:"Le piège : l'IC est tout entier sous 0, le nouveau traitement est statistiquement moins bon… mais de moins de 10 points. La non-infériorité est démontrée, au sens de la marge choisie. D'où l'importance de cette marge."},
+ {lab:"Essai 5 : "+ic(-5,-15,5),d:-5,lo:-15,hi:5,ni:false,fb:"IC trop large : l'essai manque de puissance. Rien n'est démontré."}];
+const EQR=[{lab:"Essai A : "+ic(3,1,5),d:3,lo:1,hi:5},{lab:"Essai B : "+ic(-2,-6,2),d:-2,lo:-6,hi:2},{lab:"Essai C : "+ic(4,-3,12),d:4,lo:-3,hi:12}];
+const okMode=(r,m,M=10)=>m==="sup"?r.lo>0:m==="ni"?r.lo>-M:r.lo>-M&&r.hi<M;
+const RECALL=[{lab:"Essai classique non significatif : "+ic(-3,-12,6),d:-3,lo:-12,hi:6,col:C.light}];
+const TRIAL=[{lab:"Intention de traiter : "+ic(-3,-7.2,1.2),d:-3,lo:-7.2,hi:1.2,col:C.sky},{lab:"Per protocole : "+ic(-3.5,-7.7,0.7),d:-3.5,lo:-7.7,hi:0.7,col:C.sky}];
+
+const PH1=[
+ ["« La borne inférieure de l'IC (− 7,2) est au-dessus de la marge de − 10 points : le nouveau traitement est non inférieur au traitement de référence.",0,"C'est la bonne lecture."],
+ ["L'analyse per protocole (borne inférieure à − 7,7) conclut dans le même sens, ce qui rend le résultat plus solide.",0,"Exact : dans un essai de non-infériorité, les deux analyses doivent concorder."],
+ ["C'est l'absence de différence significative, l'IC contenant 0, qui démontre la non-infériorité.",1,"Non : une différence non significative ne démontre rien. Ce qui compte ici, c'est la position de la borne basse par rapport à la marge fixée à l'avance."],
+ ["Le nouveau traitement est même probablement supérieur, puisque la différence observée est proche de 0.",1,"La différence observée est de − 3 points, et l'IC contient 0 : aucune supériorité n'est démontrée."],
+ ["Reste à justifier qu'une perte de guérison allant jusqu'à 10 points serait acceptable en échange d'un traitement par voie orale. »",0,"Exact : c'est la vraie question clinique d'un essai de non-infériorité."]];
+
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+const CL={act:0},EQ={mode:null};
+
+const STEPS=[
+ {title:"Rappel",aria:"Un intervalle de confiance de différence qui contient 0 : un essai classique non significatif.",scene:()=>sceneDiff(RECALL,{noM:true}),
+  html:()=>`<h2>D'abord, trois questions sur la leçon 3</h2>
+   <p>Réponds sans regarder, et mise sur ta réponse.</p>
+   ${pred("r1","La puissance d'un essai, c'est…",["La probabilité de mettre en évidence une différence qui existe réellement","La probabilité que le traitement soit efficace","1 − α"])}
+   ${pred("r2","Pour détecter une différence 2 fois plus petite, il faut…",["2 fois plus de patients","4 fois plus de patients","8 fois plus de patients"])}
+   ${pred("r3","On teste un traitement inefficace dans 20 sous-groupes. La probabilité qu'au moins un soit significatif est d'environ…",["5 %","64 %","100 %"])}
+   <div class="later" id="lr"><p>Le tableau montre l'image qu'on a croisée dans chaque leçon : un essai classique non significatif. Son IC contient 0, et il est compatible avec un nouveau traitement 12 points moins bon comme 6 points meilleur. On ne peut rien conclure.</p>
+   <p>Aujourd'hui, une autre question : comment <b>démontrer</b> qu'un traitement n'est pas moins bon qu'un autre ?</p></div>`,
+  enter(){const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",0,["C'est la définition. Puissance = 1 − β.","Non : la puissance suppose que la différence existe, et mesure la chance de la voir.","1 − α n'est pas la puissance. Puissance = 1 − β."],gate);
+   wirePred("r2",1,["Plus que ça : la différence est au carré dans la formule.","Bien : la différence est au carré dans la formule.","Moins que ça : 2² = 4."],gate);
+   wirePred("r3",1,["5 %, c'est pour un seul test.","1 − 0,95²⁰ = 0,64 : l'inflation du risque α.","Pas tout à fait : 1 − 0,95²⁰ = 0,64."],gate)}},
+
+ {title:"Aussi bien, mais plus simple",aria:"L'intervalle de confiance de la différence de guérison d'un essai classique, de − 12 à + 6 points.",scene:()=>sceneDiff(RECALL,{noM:true}),
+  html:()=>`<h2>Aussi bien, mais plus simple</h2>
+   <p>Une infection guérit dans <b>85 %</b> des cas avec le traitement de référence, une perfusion de 10 jours à l'hôpital. Un nouveau traitement se prend en comprimés, 5 jours, à la maison, avec moins d'effets indésirables.</p>
+   <p>On ne lui demande pas d'être meilleur : seulement de ne pas être <b>moins bon</b>.</p>
+   ${pred("p1","Un essai classique de 2 × 150 patients trouve 82 % de guérison avec le nouveau, 85 % avec la référence, p = 0,51. Conclusion ?",["Le nouveau est aussi efficace : la différence n'est pas significative","On ne peut rien conclure : il pourrait faire jusqu'à 12 points de moins","Le nouveau est moins efficace"])}
+   <div class="later" id="l1"><p>On réalise un <b>essai de non-infériorité</b> quand le nouveau traitement a un avantage par ailleurs :</p>
+   <ul><li>un meilleur profil de tolérance ;</li><li>un coût moindre ;</li><li>un mode d'administration plus pratique, comme ici.</li></ul>
+   <p>Il suffit alors de vérifier qu'il est au moins aussi efficace. Mais montrer que deux traitements sont <i>strictement</i> équivalents est impossible : il faudrait un IC de largeur nulle. On se donne donc une tolérance, la <b>borne</b> (ou marge) de non-infériorité, notée Δ.</p>
+   <div class="key">L'absence de différence significative ne démontre pas que deux traitements se valent. Pour le démontrer, il faut un essai d'équivalence ou de non-infériorité.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p1",1,["Le piège des leçons 2 et 3 : non significatif ne veut pas dire équivalent. L'IC va de − 12 à + 6.","C'est ça : l'IC de la différence va de − 12 à + 6 points.","Ce n'est pas démontré non plus : l'IC contient 0."],()=>{ok();later("l1")})}},
+
+ {title:"La marge",aria:"L'axe des différences de guérison, avec la marge − Δ et la zone où l'IC doit tenir ; l'effectif nécessaire est affiché en haut.",scene:sceneMargin,
+  html:()=>`<h2>Combien de points accepte-t-on de perdre ?</h2>
+   <p>La marge Δ, c'est la plus grande perte d'efficacité qu'on accepterait en échange des avantages du nouveau traitement. Elle se fixe <b>avant</b> l'essai, dans le protocole.</p>
+   ${pred("p2","Avec une marge de 10 points, il faut environ 200 patients par groupe. Avec une marge de 5 points, il en faut…",["Environ 400","Environ 800","Environ 200 : la marge ne change pas l'effectif"])}
+   <div class="later" id="ms"><div class="rng"><label for="rm">Marge Δ <span id="vm">10 points</span></label><input type="range" id="rm" min="2" max="25" value="10"></div></div>
+   <div class="later" id="l2"><p>Le choix de la borne est difficile. Il dépend de la spécialité et du critère de jugement : perdre 5 points de guérison d'une infection banale n'a pas le même poids que 5 points de mortalité.</p>
+   <ul><li>Trop petite, elle exige des milliers de patients.</li><li>Trop large, elle n'a plus de sens : déclarer « comparable » un traitement qui guérit 20 points de moins serait faux.</li></ul>
+   <div class="key">La borne se fixe a priori et se justifie cliniquement. Plus elle est petite, plus il faut de patients.</div></div>`,
+  enter(){need("Parie d'abord");const seen=S.mseen||(S.mseen={lo:false,hi:false});
+   const gate=()=>{if(seen.lo&&seen.hi){later("l2");ok()}else need(seen.lo?"Essaie une marge large (20 points ou plus)":"Essaie une marge très petite (3 points ou moins)")};
+   wirePred("p2",1,["Plus que ça : marge divisée par 2, effectif multiplié par 4, comme à la leçon 3.","Bien : la marge joue le rôle de la différence à détecter, et elle est au carré.","La marge joue le rôle de la différence à détecter de la leçon 3 : elle change tout."],()=>{later("ms");const r=$("#rm",txt);
+     const upd=()=>{MG.M=+r.value;S.M=MG.M;$("#vm",txt).textContent=`${r.value} points`;if(MG.M<=3)seen.lo=true;if(MG.M>=20)seen.hi=true;gate()};
+     r.oninput=upd;if(S.M)r.value=S.M;upd()})}},
+
+ {title:"Lire la borne",aria:"Cinq intervalles de confiance de différences de guérison, avec la ligne 0 et la marge − 10.",scene:()=>sceneDiff(CASES.map((c,i)=>({...c,col:(("cl"+i) in S.pick)?(c.ni?C.sky:C.salmon):i===CL.act?C.ink:C.light})),{M:10,act:CL.act}),
+  html:()=>{const O=["Non-infériorité démontrée","Non démontrée"];return `<h2>À toi de lire</h2>
+   <p>Marge fixée à 10 points. Pour conclure à la non-infériorité, il faut que l'IC à 95 % de la différence (nouveau − référence) soit <b>strictement au-dessus de − Δ</b>. Classe les cinq essais du tableau.</p>
+   ${CASES.map((c,i)=>pred("cl"+i,`<b>${c.lab}</b>`,O,"Classe")).join("")}
+   <div class="later" id="l3"><div class="key">On regarde la borne, pas la valeur : seule la borne basse de l'IC compte, comparée à − Δ.</div></div>`},
+  enter(){need("Classe les 5 essais");CL.act=CASES.findIndex((c,i)=>!(("cl"+i) in S.pick));if(CL.act<0)CL.act=-1;
+   const done=()=>{const n=CASES.filter((c,i)=>("cl"+i) in S.pick).length;CL.act=CASES.findIndex((c,i)=>!(("cl"+i) in S.pick));if(n===CASES.length){ok();later("l3")}else need(`Encore ${CASES.length-n} essai${CASES.length-n>1?"s":""}`)};
+   CASES.forEach((c,i)=>wirePred("cl"+i,c.ni?0:1,c.fb,done,false))}},
+
+ {title:"Trois questions",aria:"Trois intervalles de confiance et la zone où l'IC doit tenir selon le type d'essai : supériorité, équivalence ou non-infériorité.",scene:()=>sceneDiff(EQR.map(r=>({...r,col:EQ.mode?(okMode(r,EQ.mode)?C.sky:C.salmon):C.light})),{M:10,mode:EQ.mode}),
+  html:()=>`<h2>Supériorité, équivalence, non-infériorité</h2>
+   <p>Trois types d'essai, trois questions, et donc trois zones où l'IC de la différence doit tenir.</p>
+   ${pred("p4","Essai C : + 4 (IC − 3 ; + 12), marge 10. Peut-on conclure à l'équivalence ?",["Oui : il n'est pas moins bon","Non : l'IC dépasse + 10, il pourrait être nettement meilleur","Non : l'IC contient 0"])}
+   <div class="later" id="eqw"><p>Choisis le type d'essai : la zone s'affiche, et les essais qui concluent passent en bleu.</p>
+   <div class="seg" id="eqs"><button data-m="sup">Supériorité</button><button data-m="eq">Équivalence</button><button data-m="ni">Non-infériorité</button></div></div>
+   <div class="later" id="l4"><table><thead><tr><th>Essai</th><th>Pour conclure, l'IC 95 % de la différence doit être…</th></tr></thead><tbody>
+   <tr><td><b>Supériorité</b></td><td>strictement au-dessus de 0</td></tr>
+   <tr><td><b>Équivalence</b></td><td>strictement compris entre − Δ et + Δ : ni trop inférieur, ni trop supérieur</td></tr>
+   <tr><td><b>Non-infériorité</b></td><td>strictement au-dessus de − Δ : le nouveau peut être supérieur</td></tr></tbody></table>
+   <div class="key">Un essai de non-infériorité regarde une seule borne, la basse. Un essai d'équivalence regarde les deux.</div></div>`,
+  enter(){need("Parie d'abord");const tried=S.eqt||(S.eqt=new Set());
+   const show=m=>{EQ.mode=m;tried.add(m);txt.querySelectorAll("#eqs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+     if(tried.size===3){later("l4");ok()}else need(`Essaie encore ${3-tried.size} type${3-tried.size>1?"s":""} d'essai`)};
+   txt.querySelectorAll("#eqs button").forEach(b=>b.onclick=()=>show(b.dataset.m));
+   wirePred("p4",1,["Pour l'équivalence, l'IC doit aussi rester sous + Δ. Ici, il monte à + 12.","Exact : l'équivalence exige les deux bornes dans la zone. Il est en revanche non inférieur.","Contenir 0 ne gêne pas l'équivalence, c'est même ce qu'on attend. Le problème est la borne haute, + 12."],()=>{later("eqw");if(EQ.mode)show(EQ.mode);else need("Choisis un type d'essai")})}},
+
+ {title:"Sous le capot",aria:"Le calcul de l'IC d'une différence de proportions et sa comparaison à la marge, ligne par ligne.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : l'IC d'une différence</h2>
+   <p class="aside">Section mathématique. Le calcul ne tombe pas à l'EDN, mais il montre ce qui fait réussir ou échouer un essai de non-infériorité.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Mêmes pourcentages, 83 % contre 85 %, mais 2 × 100 patients seulement. Non-infériorité démontrée ?",["Oui : la différence est toujours de − 2 points","Non : l'IC serait 2 fois plus large et passerait sous − 10","Impossible à dire"])}</div>
+   <div class="later" id="m7"><p>Avec 2 × 100, l'écart-type double : l'IC va de − 12,2 à + 8,2, et la non-infériorité n'est pas démontrée. Un essai de non-infériorité trop petit échoue aussi : c'est la puissance de la leçon 3.</p>
+   <div class="key">En non-infériorité, la marge joue le rôle de la différence à détecter : c'est elle qui fixe le nombre de sujets.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",1,["La différence observée est la même, mais 4 fois moins de patients, c'est un IC 2 fois plus large : de − 12,2 à + 8,2.","Exact : de − 12,2 à + 8,2.","On peut le calculer : √4 = 2, l'IC est 2 fois plus large."],()=>{tween(MA[5],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"L'ITT qui arrange",aria:"Deux intervalles de confiance, en intention de traiter et per protocole, qui changent avec la part de patients passés au traitement de référence.",scene:sceneITT,
+  html:()=>`<h2>Quand l'intention de traiter arrange</h2>
+   <p>Rappel : en <b>intention de traiter</b> (ITT), tous les patients randomisés sont analysés dans leur groupe de tirage au sort, quel que soit le traitement réellement reçu. En <b>per protocole</b>, on ne garde que ceux qui ont reçu le traitement prévu.</p>
+   <p>Imaginons que le nouveau traitement soit en réalité <b>10 points moins efficace</b> : exactement la marge. Il ne devrait pas être déclaré non inférieur. Mais au fil de l'essai, des patients du groupe « nouveau » passent au traitement de référence.</p>
+   ${pred("p6","Dans un essai de supériorité, l'ITT est prudente : en diluant les différences, elle protège contre un faux effet. Dans un essai de non-infériorité, diluer les différences…",["Reste prudent","Favorise à tort la conclusion de non-infériorité"])}
+   <div class="later" id="iw"><div class="rng"><label for="rs">Patients passés au traitement de référence <span id="vs">0 %</span></label><input type="range" id="rs" min="0" max="50" step="5" value="0"></div>
+   <p class="big" id="iv"></p></div>
+   <div class="later" id="l6"><p>À partir d'environ un tiers de patients passés au traitement de référence, l'ITT conclut à la non-infériorité d'un traitement qui fait 10 points de moins. Les deux groupes se ressemblent de plus en plus : la différence fond vers 0. L'analyse per protocole, elle, garde la vraie différence et ne conclut pas.</p>
+   <p class="aside">Les valeurs du tableau sont les valeurs attendues pour 2 × 1 000 patients, en supposant pour simplifier que ceux qui changent de traitement ressemblent aux autres.</p>
+   <div class="key">Dans un essai de non-infériorité, il faut faire l'analyse en intention de traiter ET l'analyse per protocole, et vérifier qu'elles concluent dans le même sens.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p6",1,["C'est l'inverse : en rapprochant les groupes, l'ITT rapproche la différence de 0, donc l'éloigne de la marge. Essaie.","Exact. Vérifie avec le curseur.",""],()=>{later("iw");const r=$("#rs",txt);
+     const upd=()=>{IT.s=r.value/100;S.s=IT.s;$("#vs",txt).textContent=`${r.value} %`;const [a,b]=ittRows(IT.s),A=a.lo>-10,B=b.lo>-10;
+       $("#iv",txt).textContent=`ITT : ${A?"non inférieur":"non démontré"}. Per protocole : ${B?"non inférieur":"non démontré"}.`;
+       if(A&&!B)S.itt=true;if(S.itt){later("l6");ok()}else need("Augmente la part de patients qui changent")};
+     r.oninput=upd;if(S.s!=null)r.value=Math.round(S.s*100);upd()})}},
+
+ {title:"Trouve l'erreur",aria:"Les intervalles de confiance en intention de traiter et per protocole d'un essai de non-infériorité, tous deux au-dessus de la marge.",scene:()=>sceneDiff(TRIAL,{M:10,mode:"ni"}),
+  html:()=>`<h2>Une conclusion à corriger</h2>
+   <p>Essai de non-infériorité, 2 × 600 patients : nouveau traitement oral contre traitement de référence injectable. Marge fixée au protocole : 10 points. Guérison : <b>82,0 %</b> contre <b>85,0 %</b>.</p>
+   <p>ITT : − 3,0 points (IC 95 % : − 7,2 ; + 1,2). Per protocole : − 3,5 points (IC 95 % : − 7,7 ; + 0,7).</p>
+   ${fte("e1","La conclusion des auteurs contient deux erreurs. Touche-les.",PH1)}
+   <div class="later" id="l7"><div class="key">La non-infériorité se lit avec la borne basse de l'IC et la marge, jamais avec le p d'un test de différence.</div></div>`,
+  enter(){wireFte("e1",PH1,()=>{ok();later("l7")})}},
+
+ {title:"Non inférieur à quoi ?",aria:"Un axe d'efficacité par rapport au traitement A : B à − 9 points, puis C à − 18 points.",scene:sceneCreep,
+  html:()=>`<h2>Non inférieur à quoi ?</h2>
+   <p>Un nouveau traitement B est déclaré non inférieur au traitement A, avec une marge de 10 points. Quelques années plus tard, un traitement C est déclaré non inférieur à B, avec la même marge.</p>
+   ${pred("p8","C est-il non inférieur à A ?",["Oui, forcément","Pas forcément : C pourrait faire jusqu'à 20 points de moins que A"])}
+   <div class="later" id="l8"><p>Chaque essai de non-infériorité tolère une petite perte. Enchaînés, ils peuvent faire glisser l'efficacité vers le bas, sans qu'aucun essai ne soit faux : c'est une <b>dérive</b> (on parle de <i>biocreep</i>).</p>
+   <p>Même logique pour le comparateur. Un traitement « non inférieur » à une référence mal choisie, sous-dosée ou dont l'efficacité n'a jamais été démontrée, ne prouve rien. Quand tu lis un essai de non-infériorité, demande-toi :</p>
+   <ul><li>le comparateur est-il le traitement de référence actuel, d'efficacité démontrée ?</li><li>est-il utilisé à la bonne dose et selon les bonnes modalités ?</li><li>la marge est-elle justifiée cliniquement, et fixée a priori ?</li></ul>
+   <div class="key">Non inférieur à quoi ? Le comparateur doit être le traitement de référence, d'efficacité démontrée, utilisé au mieux.</div></div>`,
+  enter(tok){need("Parie d'abord");if(!S.creep){CR.a=0;CR.b=0}else{CR.a=1;CR.b=1}
+   wirePred("p8",1,["Chaque essai autorise une perte de 10 points : B peut faire 9 points de moins que A, et C 9 de moins que B. Regarde.","Exact. Regarde.",""],async(r,replay)=>{later("l8");ok();if(replay)return;S.creep=true;await tween(CR,{a:1},900);if(tok===TOK)tween(CR,{b:1},900)})}},
+
+ {title:"Vérifie",aria:"Les intervalles de confiance d'un essai de non-infériorité concluant.",scene:()=>sceneDiff(TRIAL,{M:10,mode:"ni"}),
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Cinq intervalles de confiance lus contre la marge de non-infériorité.",scene:()=>sceneDiff(CASES.map(c=>({...c,col:c.ni?C.sky:C.salmon})),{M:10,mode:"ni"}),
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Réponses justes : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li>Essai de <b>non-infériorité</b> : quand le nouveau traitement a un autre avantage (tolérance, coût, administration). Un essai classique non significatif ne démontre jamais l'équivalence.</li>
+   <li>La <b>borne Δ</b> se fixe a priori et se justifie cliniquement. Plus elle est petite, plus il faut de sujets.</li>
+   <li>Non-infériorité : IC de la différence strictement au-dessus de − Δ. Équivalence : strictement entre − Δ et + Δ. Supériorité : strictement au-dessus de 0.</li>
+   <li>On regarde la <b>borne basse</b>, pas la valeur ni le p. Un traitement non inférieur peut être statistiquement un peu moins bon, ou au contraire supérieur.</li>
+   <li>Analyses en <b>intention de traiter et per protocole</b>, qui doivent concorder : l'ITT favorise à tort la non-infériorité.</li>
+   <li>Non inférieur à quoi ? Comparateur de référence, bien utilisé ; attention aux non-infériorités en chaîne.</li></ol>
+   <div class="next"><b><a href="cours-5-biais-essai.html">Leçon 5 : les biais de l'essai thérapeutique</a></b><br>Randomisation et assignation secrète, insu, perdus de vue et analyse en intention de traiter.</div>`},
+  enter(){ok()}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});MG.M=10;IT.s=0;EQ.mode=null;CR.a=0;CR.b=0;go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur}};
+}
+</script>
+</body>
+</html>

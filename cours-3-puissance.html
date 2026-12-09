@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leçon 3 : la puissance</title>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(polices/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1627);--soft:light-dark(#f1f4f9,#18223a);--line:light-dark(#dce2ec,#2a3654);
+  --ink:light-dark(#16213a,#e8edf7);--ink2:light-dark(#586277,#a7b1c6);--navy:light-dark(#213a73,#9db7ec);--on-navy:light-dark(#ffffff,#0f1627);
+  --salmon:#ec9ba1;--salmon-soft:light-dark(#fcebec,#3a2229);--yellow:light-dark(#9a6b00,#ffd166);
+  --ok:light-dark(#1b6e3c,#7dd3a0);--ok-soft:light-dark(#e6f4ea,#173326);--bad:light-dark(#a8322d,#f1928d);--bad-soft:light-dark(#fbe4e4,#3b1d1d);
+  --board:#0e1730;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.tt{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
+.tt small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.prog{display:flex;gap:4px;flex:0 1 260px}
+.prog button{flex:1;height:6px;border:0;border-radius:3px;background:var(--line);padding:0;min-width:8px}
+.prog button.seen{background:color-mix(in srgb,var(--navy) 45%,var(--line))}
+.prog button.cur{background:var(--navy)}
+.prog button:disabled{cursor:default}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.stage{position:relative;margin:0;background:var(--board);min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:22px 24px 28px}
+.kick{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 4px}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px}
+.aside{color:var(--ink2);font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.key{background:var(--salmon-soft);border-left:4px solid var(--salmon);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:600}
+.key::before{content:"À retenir";display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.big{font-size:20px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.later{display:none}.later.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:none;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.act{margin:4px 0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips span{background:var(--soft);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-weight:600;min-height:44px}
+.choice:hover:not(:disabled){border-color:var(--navy)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}.choice.ko{border-color:var(--bad);background:var(--bad-soft)}
+.fb{border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px;animation:in .3s}
+.fb.ok{background:var(--ok-soft)}.fb.ko{background:var(--bad-soft)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:13px;color:var(--ink2)}
+.red{color:var(--bad);font-weight:700}.yel{color:var(--yellow);font-weight:700}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.qo{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.qo input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy);flex:none}
+.qo.ok{background:var(--ok-soft)}.qo.ko{background:var(--bad-soft)}
+.qo .ex{display:none;font-size:13px;color:var(--ink2)}.done .qo .ex{display:block}
+.res{font-weight:700;margin:6px 0 4px}
+ol.keys{padding-left:20px}ol.keys li{margin-bottom:10px}
+.pred{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px 4px;margin:4px 0 14px}
+.pq{font-weight:600;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:var(--on-navy);border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.formula{text-align:center;font-weight:700;font-size:18px;background:var(--soft);border-radius:10px;padding:10px;font-variant-numeric:tabular-nums}
+.mxl{animation:in .35s;border-left:3px solid var(--navy);padding-left:12px}
+.next{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--ink2);font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.hint{flex:1;font-size:13px;color:var(--ink2);text-align:right;line-height:1.25}
+@media (max-width:899px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(220px,40vh,380px) minmax(0,1fr)}
+  .panel{border-left:0}
+  .scroll{padding:16px 18px 22px}
+  h2{font-size:20px}
+  .prog{flex:0 1 150px;gap:3px}.prog button{min-width:4px}
+  .top{gap:10px}
+  .tt small{display:none}
+}
+.choice.sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.cfq{font-size:14px;font-weight:600;color:var(--ink2);margin:6px 0 4px}
+.cfl{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.fb.neu{background:var(--soft)}
+.doc{background:var(--soft);border-radius:12px;padding:6px;margin:0 0 10px}
+.phr{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.45;min-height:40px}
+.phr:hover:not(:disabled){background:var(--bg)}
+.phr:disabled{cursor:default;color:var(--ink)}
+.phr.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.phr.fine{border-left-color:var(--ok)}
+.tag.alt{background:var(--salmon);color:#16213a}
+@media (max-width:899px){.tt .lg{display:none}}
+.rng{margin:4px 0 10px}.rng label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:6px}
+.rng input{width:100%;accent-color:var(--navy)}
+.cite{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-style:italic}
+.scroll ul{padding-left:20px;margin:0 0 12px}.scroll li{margin-bottom:6px}
+.ctl{font-size:14px;font-weight:700;color:var(--ink2);margin:8px 0 2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tt">Leçon 3 : la puissance<small>Risques α et β, nombre de sujets nécessaire, inflation du risque α</small></div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <main class="main">
+    <figure class="stage" id="stage"><canvas id="cv" role="img"></canvas></figure>
+    <section class="panel">
+      <div class="scroll" id="txt" aria-live="polite"></div>
+      <nav class="nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←</button><span class="hint" id="hint"></span><button class="btn" id="next">Continuer →</button></nav>
+    </section>
+  </main>
+</div>
+<script>
+/* VOICE  le même tuteur que les leçons 1 et 2 : on parie, on mise, on voit, on nomme, on vérifie
+   IDEA   la puissance : un vrai effet ne donne pas toujours un résultat significatif ; combien de sujets pour le voir ; et le revers, l'inflation du risque α
+   REUSE  rappel de la leçon précédente, mise de confiance, « Trouve l'erreur », « Sous le capot », QRM au barème EDN */
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FAST=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fr=(x,d=1)=>x.toFixed(d).replace(".",",");
+const nf=n=>Math.round(n).toLocaleString("fr-FR");
+function binom(n,p){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function icRR(e1,n1,e0,n0){const rr=(e1/n1)/(e0/n0),se=Math.sqrt(1/e1-1/n1+1/e0-1/n0),z=Math.abs(Math.log(rr))/se;return {rr,lo:rr*Math.exp(-1.96*se),hi:rr*Math.exp(1.96*se),se,p:2*(1-Phi(z))}}
+const fp=p=>p<.001?"p < 0,001":`p = ${fr(p,2)}`;
+
+/* puissance et nombre de sujets nécessaire (critère binaire, groupe contrôle à 20 %) */
+const ZA={"5b":1.96,"1b":2.5758,"5u":1.6449},ZB={80:.8416,90:1.2816},P0=.2;
+const seOf=(n,d,p0=P0)=>{const p1=p0-d;return Math.sqrt((p0*(1-p0)+p1*(1-p1))/n)};
+const power=(n,d,a="5b",p0=P0)=>Phi(d/seOf(n,d,p0)-ZA[a]);
+function nsn(d,a="5b",pw=80,p0=P0){const p1=p0-d;return Math.ceil((ZA[a]+ZB[pw])**2*(p0*(1-p0)+p1*(1-p1))/(d*d))}
+
+/* 100 essais d'un traitement qui marche (20 % → 14 %) ; on garde un tirage représentatif */
+function trial(n){const x=binom(n,.2)/n,y=binom(n,.14)/n,se=Math.sqrt((x*(1-x)+y*(1-y))/n);return se>0&&Math.abs(x-y)/se>1.96}
+function batch(n){const target=Math.round(power(n,.06)*100);let r=[];for(let t=0;t<60;t++){r=Array.from({length:100},()=>trial(n));if(Math.abs(r.filter(Boolean).length-target)<=3)return r}return r}
+const T100=batch(100);let _t612=null;const T612=()=>_t612||(_t612=batch(612));
+
+/* ---------------------------------------------------------------- tableau */
+const C={bg:"#0e1730",dim:"#33426a",light:"#8e9bbb",ink:"#e8edf7",mute:"#93a0bb",salmon:"#ec9ba1",sky:"#7fb0ff",yellow:"#ffd166",red:"#ff7070"};
+const FONT='"Plus Jakarta Sans",system-ui,sans-serif';
+const cv=$("#cv"),ctx=cv.getContext("2d");let W=300,H=200,DPR=1;
+function fit(){const r=$("#stage").getBoundingClientRect();DPR=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px"}
+new ResizeObserver(fit).observe($("#stage"));fit();
+function text(s,x,y,o={}){ctx.font=`${o.weight||500} ${o.size||12}px ${FONT}`;ctx.fillStyle=o.color||C.ink;ctx.textAlign=o.align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y)}
+/* plusieurs morceaux de couleurs différentes sur une même ligne */
+function texts(parts,x,y,o={}){ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;const w=parts.reduce((a,p)=>a+ctx.measureText(p[0]).width,0);let cx=o.align==="right"?x-w:o.align==="center"?x-w/2:x;
+  parts.forEach(([s,col])=>{text(s,cx,y,{...o,align:"left",color:col});ctx.font=`${o.weight||700} ${o.size||12}px ${FONT}`;cx+=ctx.measureText(s).width})}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function dashed(x1,y1,x2,y2,col,lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.lineWidth=lw;line(x1,y1,x2,y2);ctx.restore()}
+const small=()=>W<520;
+
+const TW=new Set();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* un tween sur un objet annule le précédent : animer des propriétés indépendantes sur des objets séparés */
+function tween(o,to,d=600,delay=0){
+  return new Promise(res=>{
+    if(o.__tw){TW.delete(o.__tw);o.__tw.res()}
+    if(FAST||d===0){Object.assign(o,to);o.__tw=null;return res()}
+    const from={};for(const k in to)from[k]=o[k];
+    const tw={o,from,to,t0:performance.now()+delay,d,res};o.__tw=tw;TW.add(tw);
+  });
+}
+function tick(t){for(const tw of [...TW]){let k=(t-tw.t0)/tw.d;if(k<0)continue;if(k>1)k=1;const e=ease(k);for(const p in tw.to)tw.o[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;if(k===1){TW.delete(tw);tw.o.__tw=null;tw.res()}}}
+const V={alpha:1};let scene=()=>{};
+function loop(t){tick(t);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=V.alpha;scene(t);ctx.globalAlpha=1;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* axe logarithmique des RR, forêt d'IC (comme la leçon 2) */
+function geoR(lo,hi){const L=small()?22:40,R=W-(small()?18:28),base=H-40,top=small()?34:44,a=Math.log(lo),b=Math.log(hi);return {L,R,base,top,px:v=>L+(Math.log(Math.min(hi,Math.max(lo,v)))-a)/(b-a)*(R-L)}}
+function axisR(g,ticks,label="Risque relatif (échelle logarithmique)"){
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(g.L,g.base,g.R,g.base);
+  ticks.forEach(t=>{const x=g.px(t);line(x,g.base,x,g.base+5);text(String(t).replace(".",","),x,g.base+18,{size:11,color:C.mute,align:"center"})});
+  text(label,(g.L+g.R)/2,g.base+34,{size:11,color:C.mute,align:"center"})}
+function one(g){dashed(g.px(1),g.top-4,g.px(1),g.base,C.yellow);text("RR = 1",g.px(1),g.top-10,{size:12,color:C.yellow,weight:600,align:"center"})}
+function sceneForest(rows,lo,hi,ticks){
+  const g=geoR(lo,hi),sm=small();axisR(g,ticks);one(g);
+  const top=g.top+14,gy=Math.min(sm?48:64,(g.base-top-8)/rows.length);
+  rows.forEach((r,i)=>{const y=top+i*gy+gy*.62;
+    const sig=r.hi<1||r.lo>1,col=r.col||(sig?C.sky:C.light);
+    ctx.strokeStyle=col;ctx.lineWidth=3;line(g.px(r.lo),y,g.px(r.hi),y);ctx.lineWidth=2;if(r.lo!==r.hi){line(g.px(r.lo),y-5,g.px(r.lo),y+5);line(g.px(r.hi),y-5,g.px(r.hi),y+5)}
+    ctx.fillStyle=col;ctx.fillRect(g.px(r.rr)-5,y-5,10,10);
+    text(r.lab,g.L,y-11,{size:sm?11:12,color:col,weight:600})})}
+
+/* scène : les deux cloches. Écart observé (placebo − traitement, en points) sous H0 et sous H1 */
+function sceneBells(st){
+  const sm=small(),L=sm?14:32,R=W-(sm?14:32),base=H-(sm?50:58),top=sm?58:62,xmin=-14,xmax=20,px=v=>L+(v-xmin)/(xmax-xmin)*(R-L),hh=base-top-(sm?28:34);
+  const d=st.d*100,se=seOf(st.n,st.d)*100,uni=st.a==="5u",c=ZA[st.a]*se,pw=Phi(d/se-ZA[st.a]);
+  const pdf=(v,m)=>Math.exp(-((v-m)**2)/(2*se*se));
+  const area=(m,a,b,col,al)=>{a=Math.max(a,xmin);b=Math.min(b,xmax);if(b<=a)return;ctx.beginPath();ctx.moveTo(px(a),base);
+    for(let i=0;i<=120;i++){const v=a+(b-a)*i/120;ctx.lineTo(px(v),base-hh*pdf(v,m))}ctx.lineTo(px(b),base);ctx.closePath();ctx.save();ctx.globalAlpha*=al;ctx.fillStyle=col;ctx.fill();ctx.restore()};
+  const curve=(m,col)=>{ctx.beginPath();for(let i=0;i<=280;i++){const v=xmin+(xmax-xmin)*i/280,y=base-hh*pdf(v,m);i?ctx.lineTo(px(v),y):ctx.moveTo(px(v),y)}ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke()};
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,base,R,base);
+  [-12,-8,-4,0,4,8,12,16,20].forEach(t=>{line(px(t),base,px(t),base+4);text((t>0?"+":"")+t,px(t),base+17,{size:11,color:C.mute,align:"center"})});
+  text(sm?"Écart observé, en points":"Écart observé entre les groupes (placebo − traitement), en points",(L+R)/2,base+33,{size:11,color:C.mute,align:"center"});
+  area(d,c,xmax,C.sky,.42);area(d,xmin,c,C.yellow,.2);
+  area(0,c,xmax,C.salmon,.75);if(!uni)area(0,xmin,-c,C.salmon,.75);
+  curve(0,C.light);curve(d,C.sky);
+  if(c<xmax){dashed(px(c),top-6,px(c),base,C.yellow);text("seuil",px(c)+5,base-6,{size:11,color:C.yellow,weight:700})}
+  text("H0 : aucun effet",px(0),base-hh-8,{align:d<4?"right":"center",size:12,weight:700,color:C.light});
+  text(`H1 : vrai écart de ${fr(d,0)} points`,px(d),base-hh-(d<4?8:24),{align:d<4?"left":"center",size:12,weight:700,color:C.sky});
+  const y1=sm?18:26,y2=sm?38:26;
+  text(`n = ${nf(st.n)} patients par groupe`,L,y1,{size:sm?12:13,weight:700});
+  texts([[`puissance ${fr(pw*100,0)} %`,C.sky],["   ",C.ink],[`β ${fr((1-pw)*100,0)} %`,C.yellow],["   ",C.ink],[`α ${uni?"5 % unilatéral":st.a==="1b"?"1 %":"5 %"}`,C.salmon]],sm?L:R,y2,{size:sm?12:13,align:sm?"left":"right"})}
+
+/* scène : 100 essais, un carré chacun */
+function sceneTrials(R,st,n){
+  const sm=small(),head=sm?40:56,foot=sm?48:60,size=Math.min(W-40,H-head-foot),x0=(W-size)/2,c=size/10,k=Math.floor(st.shown);
+  text(`100 essais de 2 × ${nf(n)} patients, vrai RR = 0,70`,x0,head-14,{size:sm?12:13,weight:700});
+  let sig=0;
+  for(let i=0;i<100;i++){const x=x0+(i%10)*c+c*.12,y=head+Math.floor(i/10)*c+c*.12,s=c*.76;
+    ctx.strokeStyle=C.dim;ctx.lineWidth=1;ctx.strokeRect(x,y,s,s);
+    if(i<k){ctx.fillStyle=R[i]?C.sky:C.dim;ctx.fillRect(x,y,s,s);if(R[i])sig++}}
+  if(k>0)text(`${sig} significatifs sur ${k}`,W/2,head+size+(sm?22:30),{size:sm?14:16,weight:700,color:C.sky,align:"center"});
+  text("bleu : p < 0,05     gris : non significatif",W-10,H-8,{size:11,color:C.mute,align:"right"})}
+
+/* scène : le calcul, ligne par ligne */
+const MLINES=["n = ( zα + zβ )² × [ p₀(1 − p₀) + p₁(1 − p₁) ] / Δ²","zα = 1,96  (α 5 %, bilatéral)      zβ = 0,84  (puissance 80 %)","( 1,96 + 0,84 )² = 2,80² = 7,84","0,20 × 0,80 + 0,14 × 0,86 = 0,280","n = 7,84 × 0,280 / 0,06² ≈ 610 par groupe","événement rare, 2 % → 1,4 % :  n ≈ 7 300 par groupe"];
+const MA=MLINES.map(()=>({a:0}));
+function sceneMath(){
+  const sm=small(),n=MLINES.length,lh=Math.min(sm?40:64,(H-30)/n),y0=(H-lh*n)/2+lh*.62;
+  MLINES.forEach((s,i)=>{if(MA[i].a<=0)return;let size=sm?15:Math.min(24,W/30);ctx.font=`600 ${size}px ${FONT}`;const w=ctx.measureText(s).width;if(w>W-24)size*=(W-24)/w;
+    ctx.save();ctx.globalAlpha*=MA[i].a;text(s,W/2,y0+i*lh,{size,weight:600,align:"center",color:i===n-1?C.salmon:i===4?C.sky:C.ink});ctx.restore()})}
+
+/* scène : 20 sous-groupes d'un traitement qui ne fait rien */
+const SUBN=["Hommes","Femmes","Moins de 65 ans","65 ans et plus","Diabétiques","Non diabétiques","Fumeurs","Non-fumeurs","IMC < 30","IMC ≥ 30","Insuffisance rénale","Fonction rénale normale","Europe","Amérique du Nord","Asie","Hypertendus","Non hypertendus","Fibrillation atriale","Sans fibrillation atriale","Antécédent d'infarctus"];
+const subSig=r=>r.hi<1||r.lo>1;
+function subDraw(force){for(let t=0;t<200;t++){const rows=SUBN.map(()=>icRR(Math.max(1,binom(150,.17)),150,Math.max(1,binom(150,.17)),150));if(!force||rows.some(subSig))return rows}}
+const SB={a:0};let SUBR=null;
+function sceneSub(){
+  const sm=small(),lw=sm?0:150,L=(sm?14:24)+lw,R=W-(sm?14:24),base=H-40,top=sm?30:40,lo=.33,hi=3,a=Math.log(lo),b=Math.log(hi),px=v=>L+(Math.log(Math.min(hi,Math.max(lo,v)))-a)/(b-a)*(R-L);
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,base,R,base);
+  [.5,1,2].forEach(t=>{line(px(t),base,px(t),base+5);text(String(t).replace(".",","),px(t),base+18,{size:11,color:C.mute,align:"center"})});
+  text("Risque relatif (échelle logarithmique)",(L+R)/2,base+33,{size:11,color:C.mute,align:"center"});
+  dashed(px(1),top-6,px(1),base,C.yellow);
+  if(!SUBR){text("20 sous-groupes, un traitement qui ne fait rien",(L+R)/2,(top+base)/2,{size:13,color:C.mute,weight:600,align:"center"});return}
+  const gy=(base-top-8)/SUBR.length;
+  SUBR.forEach((r,i)=>{const y=top+gy*(i+.5),sig=subSig(r),col=sig?C.salmon:C.light;ctx.save();ctx.globalAlpha*=Math.min(1,Math.max(0,SB.a*SUBR.length-i));
+    ctx.strokeStyle=col;ctx.lineWidth=sig?2.5:1.5;line(px(r.lo),y,px(r.hi),y);ctx.fillStyle=col;ctx.fillRect(px(r.rr)-3,y-3,6,6);
+    if(lw)text(SUBN[i],L-10,y+4,{align:"right",size:11,color:sig?C.salmon:C.mute,weight:sig?700:500});
+    else if(sig){const right=px(r.hi)<W*.6;text(`${SUBN[i]} : ${fp(r.p)}`,right?px(r.hi)+6:px(r.lo)-6,y+4,{size:11,color:C.salmon,weight:700,align:right?"left":"right"})}
+    ctx.restore()})}
+
+/* scène : analyses intermédiaires répétées sur 20 essais inefficaces */
+function seqBatch(){let P=[];for(let t=0;t<300;t++){P=[];for(let k=0;k<20;k++){let s=0,stop=-1;const z=[0];for(let j=1;j<=100;j++){s+=gauss();const zz=s/Math.sqrt(j);z.push(zz);if(stop<0&&j%10===0&&Math.abs(zz)>1.96)stop=j}P.push({z,stop})}
+  const ns=P.filter(p=>p.stop>0).length,nfin=P.filter(p=>Math.abs(p.z[100])>1.96).length;if(ns>=3&&ns<=5&&nfin<=2)break}
+  return P.sort((a,b)=>(a.stop>0)-(b.stop>0))}
+const SQ={t:0};let SQP=null;
+function sceneSeq(){
+  const sm=small(),L=sm?16:28,R=W-(sm?52:72),top=sm?34:44,base=H-(sm?40:48),ym=3.5,py=z=>top+(ym-Math.max(-ym,Math.min(ym,z)))/(2*ym)*(base-top),px=j=>L+j/100*(R-L);
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,py(0),R,py(0));line(L,top,L,base);
+  for(let k=1;k<=10;k++){const x=px(k*10);ctx.save();ctx.globalAlpha*=.4;line(x,top,x,base);ctx.restore()}
+  [1.96,-1.96].forEach(z=>{dashed(L,py(z),R,py(z),C.yellow);text("p = 0,05",R+6,py(z)+4,{size:11,color:C.yellow,weight:700})});
+  text(sm?"Écart entre les groupes":"Écart entre les groupes (en écarts-types)",L,top-12,{size:11,color:C.mute,weight:600});
+  text("Inclusions → (un coup d'œil tous les 10 %)",R,base+20,{size:11,color:C.mute,align:"right"});
+  if(!SQP)return;const jmax=Math.floor(SQ.t*100);
+  SQP.forEach(p=>{const stopped=p.stop>0&&jmax>=p.stop,end=Math.min(jmax,p.stop>0?p.stop:100);ctx.beginPath();for(let j=0;j<=end;j++){const x=px(j),y=py(p.z[j]);j?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+    ctx.save();ctx.strokeStyle=stopped?C.salmon:C.light;ctx.lineWidth=stopped?2:1;ctx.globalAlpha*=stopped?1:.45;ctx.stroke();ctx.restore();
+    if(stopped)dot(px(p.stop),py(p.z[p.stop]),4.5,C.salmon)})}
+
+/* scène : effectif d'un critère simple et d'un critère composite */
+const CB={h:0};
+function sceneComp(){
+  const sm=small(),top=sm?64:80,base=H-(sm?56:64),L=sm?16:50,R=W-L,cw=(R-L)/2,bw=Math.min(90,cw*.45);
+  text(sm?"Patients nécessaires par groupe":"Patients nécessaires par groupe (α 5 %, puissance 80 %, baisse relative de 30 %)",L,sm?20:28,{size:sm?12:12,color:C.mute,weight:600});
+  ctx.strokeStyle=C.dim;ctx.lineWidth=1;line(L,base,R,base);
+  [["Décès seul","5 % → 3,5 %",nsn(.015,"5b",80,.05),C.light],["Décès, infarctus ou AVC","15 % → 10,5 %",nsn(.045,"5b",80,.15),C.sky]].forEach(([t,s,v,col],i)=>{
+    const cx=L+cw*(i+.5),h=(base-top)*v/3000*CB.h;ctx.fillStyle=col;ctx.fillRect(cx-bw/2,base-h,bw,h);
+    if(CB.h>.3)text(nf(v),cx,base-h-8,{align:"center",size:sm?14:16,weight:700,color:col});
+    text(t,cx,base+18,{align:"center",size:sm?11:13,weight:700});text(s,cx,base+34,{align:"center",size:11,color:C.mute})})}
+
+/* les forêts d'IC */
+const RECALL=[{lab:"2 × 500 : significatif",...icRR(70,500,100,500)},{lab:"2 × 100 : même RR, non significatif",...icRR(14,100,20,100)},{lab:"2 × 50 000 : significatif, mais minuscule",rr:.97,lo:.95,hi:.99}];
+const PNEU=[{lab:"Effet espéré au protocole : 20 % → 10 %",rr:.5,lo:.5,hi:.5,col:C.yellow},{lab:"Résultat : RR 0,78, p = 0,25",...icRR(32,200,41,200)}];
+const ARTH=[{lab:"Critère principal : RR 0,90, p = 0,23",rr:.9,lo:.76,hi:1.07},{lab:"Critère secondaire (douleur) : p = 0,03",rr:.8,lo:.66,hi:.98},{lab:"Sous-groupe femmes < 50 ans : p = 0,04",rr:.62,lo:.39,hi:.98},{lab:"Effets indésirables graves : RR 1,40, p = 0,30",rr:1.4,lo:.74,hi:2.65,col:C.salmon}];
+
+/* ---------------------------------------------------------------- état partagé */
+const S={seen:0,pick:{},good:{},conf:{},fte:{},ans:{}};
+const TG={shown:0},TH={shown:0};
+const BS={n:100,d:.06,a:"5b"},BI={n:100,d:.06,a:"5b"},BLv={n:612,d:.06,a:"5b"},BA={n:437,d:.08,a:"5b"},BF={n:612,d:.06,a:"5b"};
+const LV={d:.06,a:"5b",pw:80};
+
+/* ---------------------------------------------------------------- panneau et navigation */
+let TOK=0,cur=0;
+const txt=$("#txt"),next=$("#next"),prev=$("#prev"),hint=$("#hint");
+function need(msg){next.disabled=true;hint.textContent=msg}
+function ok(){next.disabled=false;hint.textContent=""}
+function reveal(e){setTimeout(()=>{const r=e.getBoundingClientRect(),c=txt.getBoundingClientRect();if(r.bottom>c.bottom)txt.scrollBy({top:Math.min(r.bottom-c.bottom+16,r.top-c.top-8),behavior:FAST?"auto":"smooth"})},60)}
+function later(id){const e=$("#"+id,txt);if(!e||e.classList.contains("on"))return;e.classList.add("on");reveal(e)}
+const isOn=id=>$("#"+id,txt)?.classList.contains("on");
+
+/* paris : on choisit, on mise, puis on voit. Une erreur commise avec assurance puis corrigée se retient mieux que toute autre (effet d'hypercorrection) */
+const CONF=["J'hésite","Je pense que oui","Main au feu"];
+function pred(id,q,opts,tag="Ton intuition"){return `<div class="pred" id="${id}"><p class="pq"><span class="tag">${tag}</span>${q}</p>${opts.map((o,i)=>`<button class="choice" data-c="${i}">${o}</button>`).join("")}<div class="cf"></div><div class="fbs"></div></div>`}
+function wirePred(id,good,fbs,done,conf=true){
+  const box=$("#"+id,txt);if(!box)return;S.good[id]=good;
+  const finish=(c,k,replay)=>{
+    box.querySelectorAll(".choice").forEach(x=>{const j=+x.dataset.c;x.disabled=true;x.classList.toggle("ok",j===good);x.classList.toggle("ko",j===c&&c!==good)});
+    const right=c===good;let note="";
+    if(k===2&&!right)note=" <i>Tu y aurais mis ta main au feu : c'est exactement le genre d'erreur qu'on retient le mieux.</i>";
+    if(k===0&&right)note=" <i>Tu hésitais, et tu avais raison.</i>";
+    box.querySelector(".cf").innerHTML=k!=null?`<p class="cfl">Ta mise : ${CONF[k]}</p>`:"";
+    box.querySelector(".fbs").innerHTML=`<div class="fb ${right?"ok":"ko"}"><b>${right?(conf?"Bonne intuition.":"Exact."):(conf?"Intuition piégée.":"Non.")}</b> ${Array.isArray(fbs)?fbs[c]:fbs}${note}</div>`;
+    if(!replay){S.pick[id]=c;if(k!=null)S.conf[id]=k}
+    if(!replay)reveal(box.querySelector(".fbs"));if(done)done(right,replay)};
+  const choose=c=>{box.querySelectorAll(".choice").forEach(x=>{x.disabled=true;x.classList.toggle("sel",+x.dataset.c===c)});
+    if(!conf)return finish(c,null,false);
+    const cf=box.querySelector(".cf");cf.innerHTML=`<p class="cfq">Tu mises combien sur ta réponse ?</p><div class="seg">${CONF.map((t,k)=>`<button data-k="${k}">${t}</button>`).join("")}</div>`;
+    cf.querySelectorAll("button").forEach(b=>b.onclick=()=>finish(c,+b.dataset.k,false));reveal(cf)};
+  box.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.c));
+  if(id in S.pick)finish(S.pick[id],S.conf[id]??null,true);
+}
+
+/* trouve l'erreur : on touche les phrases fausses d'une conclusion */
+function fte(id,intro,phr){return `<div class="pred" id="${id}"><p class="pq"><span class="tag alt">Trouve l'erreur</span>${intro}</p><div class="doc">${phr.map((p,i)=>`<button class="phr" data-i="${i}">${p[0]}</button>`).join("")}</div><div class="fbs"></div></div>`}
+function wireFte(id,phr,done){
+  const box=$("#"+id,txt);if(!box)return;const bad=phr.map((p,i)=>p[1]?i:-1).filter(i=>i>=0);const st=S.fte[id]||(S.fte[id]={clicked:[],miss:0,n:bad.length});
+  const mark=(i,replay)=>{const b=box.querySelector(`.phr[data-i="${i}"]`);if(b.disabled)return;b.disabled=true;const isBad=!!phr[i][1];b.classList.add(isBad?"bad":"fine");
+    box.querySelector(".fbs").insertAdjacentHTML("beforeend",`<div class="fb ${isBad?"ok":"neu"}"><b>${isBad?"Bien vu, c'est faux.":"Non, cette phrase est juste."}</b> ${phr[i][2]}</div>`);
+    if(!replay){st.clicked.push(i);if(!isBad)st.miss++}
+    const found=bad.filter(j=>box.querySelector(`.phr[data-i="${j}"]`).classList.contains("bad")).length;
+    if(found===bad.length){box.querySelectorAll(".phr").forEach(x=>x.disabled=true);if(done)done()}
+    else{need(`Encore ${bad.length-found} erreur${bad.length-found>1?"s":""} à trouver`);if(!replay)reveal(box.querySelector(".fbs").lastElementChild)}};
+  need(`Trouve les ${bad.length} erreurs`);
+  box.querySelectorAll(".phr").forEach(b=>b.onclick=()=>mark(+b.dataset.i,false));
+  st.clicked.forEach(i=>mark(i,true))}
+
+const QRM=[
+ {stem:"Concernant la puissance d'un essai thérapeutique :",
+  o:[["c'est la probabilité de mettre en évidence une différence qui existe réellement",1,"C'est la définition."],
+     ["elle est égale à 1 − β",1,"β est le risque de ne pas mettre en évidence une différence qui existe."],
+     ["elle est égale à 1 − α",0,"α concerne l'erreur inverse : conclure à une différence qui n'existe pas. La puissance vaut 1 − β."],
+     ["elle augmente avec le nombre de sujets inclus",1,"Plus de sujets, cloches plus étroites, puissance plus grande."],
+     ["elle se calcule à la fin de l'essai, à partir de la valeur de p",0,"Elle se fixe a priori, au protocole, pour une différence attendue."]]},
+ {stem:"Pour calculer le nombre de sujets nécessaires d'un essai de supériorité dont le critère de jugement principal est binaire, il faut connaître :",
+  o:[["le risque α",1,"En général 5 %."],
+     ["la puissance souhaitée",1,"En général au moins 80 %."],
+     ["la fréquence attendue de l'événement dans le groupe contrôle",1,"Idéalement tirée d'études antérieures."],
+     ["la différence minimale cliniquement pertinente entre les groupes",1,"Plus elle est petite, plus il faut de sujets."],
+     ["la valeur de p attendue",0,"p se calcule après l'essai, sur les données. Il n'entre pas dans le calcul."]]},
+ {stem:"Un essai de 2 × 150 patients ne montre pas de différence significative sur le critère de jugement principal (p = 0,31). Son calcul d'effectif visait à détecter une baisse absolue de 15 points avec une puissance de 80 %.",
+  o:[["on peut conclure que les deux traitements sont équivalents",0,"Non significatif ne veut pas dire équivalent."],
+     ["l'essai avait 20 % de risque de ne pas montrer une baisse de 15 points si elle existait",1,"C'est le risque β, 1 − 0,80."],
+     ["si l'effet réel est inférieur à 15 points, la puissance de l'essai était inférieure à 80 %",1,"La puissance ne vaut que pour la différence attendue."],
+     ["le risque α de l'essai est de 31 %",0,"α est fixé avant l'essai, en général à 5 %. 0,31 est la valeur de p."],
+     ["un critère secondaire significatif permettrait de conclure à l'efficacité du traitement",0,"Surtout pas quand le critère principal n'est pas significatif : inflation du risque α."]]},
+ {stem:"Concernant l'inflation du risque α :",
+  o:[["multiplier les analyses en sous-groupe augmente le risque de trouver une différence significative due au seul hasard",1,"Avec 20 sous-groupes, environ 2 chances sur 3."],
+     ["les analyses en sous-groupe doivent être prédéfinies dans le protocole et en nombre limité",1,"Et considérées comme exploratoires."],
+     ["des analyses intermédiaires répétées sans ajustement augmentent le risque α",1,"Avec 10 coups d'œil, environ 19 % au lieu de 5 %."],
+     ["un critère de jugement composite impose une correction du risque α",0,"Un composite est un critère unique : pas de correction nécessaire."],
+     ["un sous-groupe significatif permet de conclure à l'efficacité dans ce sous-groupe, même si le critère principal n'est pas significatif",0,"On n'interprète pas un sous-groupe quand le résultat global n'est pas significatif."]]},
+];
+function qrmHTML(q,i){return `<div class="q" data-i="${i}"><div class="stem">${i+1}. ${q.stem}</div>${q.o.map((o,j)=>`<label class="qo"><input type="checkbox"><span><b>${"ABCDE"[j]}.</b> ${o[0]}<span class="ex">${o[2]}</span></span></label>`).join("")}<button class="btn ghost" style="min-height:38px;padding:6px 16px;margin-top:6px">Valider</button><div class="res"></div></div>`}
+function qrmWire(){
+  txt.querySelectorAll(".q").forEach(box=>{const i=+box.dataset.i,q=QRM[i];
+    box.querySelector("button").onclick=e=>{let errs=0;box.querySelectorAll(".qo").forEach((l,j)=>{const inp=l.querySelector("input"),good=!!q.o[j][1];inp.disabled=true;if(inp.checked!==good)errs++;l.classList.add(good?"ok":"ko")});
+      box.classList.add("done");e.target.remove();const pts=[1,.5,.2][errs]||0;S.ans[i]=pts;
+      box.querySelector(".res").textContent=`${errs} discordance${errs>1?"s":""}, ${fr(pts,1)} point au barème EDN`;
+      if(Object.keys(S.ans).length===QRM.length)ok();else hint.textContent=`Encore ${QRM.length-Object.keys(S.ans).length} question(s)`}})}
+
+const MX=[
+ "<b>La formule.</b> Inutile de l'apprendre par cœur : l'EDN ne demande pas de la calculer, mais de savoir ce qui la fait varier. En haut, le bruit du hasard ; en bas, le carré du signal qu'on cherche : Δ, l'écart attendu entre les deux groupes.",
+ "<b>Les deux z.</b> 1,96, c'est le seuil de la leçon 1 : 95 % de la cloche H0 tient entre −1,96 et +1,96 écart-type. 0,84, c'est ce qu'il faut pour que 80 % de la cloche H1 passe le seuil : 80 % d'une cloche se trouve au-dessus de −0,84 écart-type.",
+ "<b>La distance entre les cloches.</b> Pour α = 5 % et une puissance de 80 %, le centre de la cloche H1 doit se trouver à 1,96 + 0,84 = 2,80 écarts-types du centre de H0. Autrement dit, Δ doit valoir 2,80 fois l'écart-type de l'écart observé. Et comme cet écart-type décroît en 1/√n, on élève au carré pour retrouver n.",
+ "<b>Le bruit.</b> p(1 − p), c'est la variance d'une proportion vue sous le capot de la leçon 1, un terme par groupe. Elle est maximale quand p vaut 50 %.",
+ "<b>Le résultat.</b> Environ 610 patients par groupe (612 avec les valeurs exactes des z). Et Δ est au carré au dénominateur : une différence 2 fois plus petite demande 4 fois plus de patients.",
+];
+
+const PH1=[
+ ["« La différence n'est pas statistiquement significative.",0,"p = 0,25 et l'IC contient 1."],
+ ["L'essai ayant une puissance de 80 %, on peut conclure que le traitement est inefficace.",1,"La puissance de 80 % valait pour une baisse de 20 à 10 %. Pour un effet plus modeste, elle était bien plus faible. Et de toute façon, non significatif ne veut pas dire inefficace."],
+ ["L'IC est compatible avec une baisse du risque de près de 50 %, comme avec une hausse de près de 20 %.",0,"0,51 – 1,19 : l'essai ne tranche ni dans un sens ni dans l'autre."],
+ ["Le risque β étant de 20 %, il y a 20 % de chances que le traitement soit efficace.",1,"β est fixé avant l'essai : c'est le risque de rater la baisse de 10 points si elle existe. Ce n'est pas la probabilité que le traitement marche."],
+ ["L'hypothèse d'une baisse de moitié du risque était probablement trop optimiste. »",0,"Exact : c'est le défaut le plus fréquent des calculs d'effectif."]];
+const PH2=[
+ ["« Le traitement n'a pas montré de bénéfice significatif sur le critère de jugement principal (RR 0,90 ; p = 0,23).",0,"C'est exact, et c'est ce résultat qui doit porter la conclusion."],
+ ["En revanche, il réduit significativement la douleur à 1 mois (p = 0,03) : il est donc efficace.",1,"La douleur est un critère secondaire. Avec de nombreux critères secondaires, le risque α gonfle : on ne conclut pas à l'efficacité sur l'un d'eux, surtout quand le critère principal n'est pas significatif."],
+ ["Chez les femmes de moins de 50 ans, la réduction est significative (p = 0,04) : nous recommandons le traitement dans ce sous-groupe.",1,"Une analyse en sous-groupe est exploratoire et ne s'interprète pas quand le critère principal n'est pas significatif. Ce p = 0,04 peut très bien être l'un des sous-groupes « chanceux » de tout à l'heure."],
+ ["Les effets indésirables graves ne diffèrent pas significativement (p = 0,30) : le traitement est bien toléré.",1,"Les effets indésirables graves sont rares : l'essai n'a pas la puissance pour les comparer. L'absence de différence significative ne permet absolument pas de conclure à une bonne tolérance. Regarde plutôt les pourcentages : RR 1,40."],
+ ["Un essai plus grand serait nécessaire pour conclure sur le critère principal. »",0,"Exact."]];
+
+const STEPS=[
+ {title:"Rappel",aria:"Trois intervalles de confiance de risques relatifs : un essai significatif, un essai de même RR non significatif, un essai géant significatif mais à l'effet minuscule.",scene:()=>sceneForest(RECALL,.25,2,[.25,.5,1,2]),
+  html:()=>`<h2>D'abord, trois questions sur la leçon 2</h2>
+   <p>Aller rechercher une notion dans sa mémoire est la meilleure façon de la fixer. Réponds sans regarder, et mise sur ta réponse.</p>
+   ${pred("r1","Un essai trouve RR = 0,80. Cela veut dire…",["Le risque est réduit de 20 % par rapport au groupe de référence","20 % des patients traités évitent l'événement","Le risque baisse de 0,8 point"])}
+   ${pred("r2","Un essai compare deux traitements et trouve p = 0,30. Les deux traitements…",["Sont équivalents","Ne diffèrent pas significativement : on ne peut pas conclure","Diffèrent, mais peu"])}
+   ${pred("r3","Deux essais de 2 × 500 patients trouvent le même RR. L'un compte 170 événements, l'autre 17. Lequel a l'IC le plus étroit ?",["Celui à 170 événements","Celui à 17 événements","Le même : ils ont autant de patients"])}
+   <div class="later" id="lr"><p>Le tableau résume la leçon 2. Regarde la deuxième ligne : un essai de 2 × 100 trouvait exactement le même RR que l'essai de 2 × 500, et pourtant il ne pouvait rien conclure.</p>
+   <p>Aujourd'hui, on prend le problème à l'envers. <b>Avant</b> de lancer un essai, combien de patients faut-il pour avoir une bonne chance de voir un effet qui existe ?</p></div>`,
+  enter(){const left=()=>["r1","r2","r3"].filter(k=>!(k in S.pick)).length;
+   const gate=()=>{const l=left();if(l)need(`Encore ${l} question${l>1?"s":""}`);else{ok();later("lr")}};gate();
+   wirePred("r1",0,["1 − 0,80 = 0,20 : une baisse relative de 20 %.","Non : c'est une baisse relative du risque, pas une part des patients.","0,80 est un rapport : le risque est multiplié par 0,80, donc réduit de 20 %."],gate);
+   wirePred("r2",1,["Le piège de la leçon 2 : non significatif ne veut pas dire équivalent.","C'est ça : on ne peut rien conclure.","On ne peut même pas dire qu'ils diffèrent : le hasard seul explique bien l'écart observé."],gate);
+   wirePred("r3",0,["Ce sont surtout les événements qui font la précision d'un RR.","C'est l'inverse : 17 événements, c'est très peu d'information.","Même nombre de patients, mais pas autant d'événements : ce sont eux qui font la précision."],gate)}},
+
+ {title:"Un vrai effet",aria:"Une grille de 100 carrés, un par essai de 2 × 100 patients ; les essais significatifs sont en bleu.",scene:()=>sceneTrials(T100,TG,100),
+  html:()=>`<h2>Un traitement qui marche vraiment</h2>
+   <p>Cette fois, on connaît la vérité, parce qu'on la fixe nous-mêmes : le traitement fait vraiment baisser les hospitalisations de <b>20 % à 14 %</b> (RR = 0,70). C'est le traitement de la leçon 2.</p>
+   <p>Un chercheur pressé lance un essai de 2 × 100 patients. Imaginons que 100 chercheurs fassent chacun le même essai, honnêtement, chacun avec ses patients.</p>
+   ${pred("p1","Sur ces 100 essais, combien trouveront une différence significative ?",["Presque tous : le traitement marche vraiment","Environ la moitié","Environ 1 sur 5"])}
+   <div class="later" id="l1a"><div class="act"><button class="btn" id="go1">Lancer les 100 essais</button></div></div>
+   <div class="later" id="l1b"><p class="big">${T100.filter(Boolean).length} essais sur 100</p>
+   <p>Le traitement marche, chaque chercheur a fait son essai correctement, et pourtant environ <b>4 sur 5</b> concluent « pas de différence significative ». Leur essai n'était pas faux : il était trop petit pour voir l'effet.</p>
+   <div class="key">Un vrai effet ne donne pas toujours un résultat significatif. La chance de le voir dépend de la taille de l'essai.</div></div>`,
+  enter(tok){need("Parie d'abord");
+   const done=()=>{TG.shown=100;later("l1a");$("#go1",txt).disabled=true;later("l1b");ok()};
+   wirePred("p1",2,["Le traitement marche, mais avec 100 patients par groupe, le hasard brouille tout. Lance les essais.","Moins encore. Lance les essais.","Lance les essais pour vérifier."],()=>{
+     if(S.ran1)return done();TG.shown=0;later("l1a");need("Lance les essais");
+     $("#go1",txt).onclick=async e=>{e.target.disabled=true;await tween(TG,{shown:100},FAST?0:2600);S.ran1=true;if(tok===TOK)done()}})}},
+
+ {title:"α et β",aria:"Deux cloches : sous H0 (aucun effet) et sous H1 (vrai écart de 6 points), pour 2 × 100 patients. Le seuil de significativité découpe le risque α, le risque β et la puissance.",scene:()=>sceneBells(BS),
+  html:()=>`<h2>Deux façons de se tromper</h2>
+   <p>Un test statistique oppose deux hypothèses. <b>H0</b> : il n'y a pas de différence entre les groupes. <b>H1</b> : il y en a une. Sur le tableau, chaque cloche montre où tombent les écarts observés dans un essai de 2 × 100, selon que H0 ou H1 est vraie.</p>
+   <p>La cloche grise, c'est le monde où le traitement ne fait rien. On conclut « significatif » quand l'écart dépasse le seuil jaune : les queues <b>roses</b> sont donc des erreurs, 5 % en tout. C'est le <b>risque α</b>.</p>
+   <p>La cloche bleue, c'est le monde où le traitement marche, notre situation. Seule la partie <b>bleue</b> passe le seuil : c'est la <b>puissance</b>, ici 20 %. La partie <b>jaune</b>, c'est le <b>risque β</b> : passer à côté d'un effet qui existe.</p>
+   <table><thead><tr><th></th><th>Définition</th><th>Valeur</th></tr></thead><tbody>
+   <tr><td><b>Risque α</b><br>(1<sup>re</sup> espèce)</td><td>conclure à une différence qui n'existe pas</td><td>fixé avant l'étude, en général 5 %</td></tr>
+   <tr><td><b>Risque β</b><br>(2<sup>e</sup> espèce)</td><td>ne pas mettre en évidence une différence qui existe</td><td>1 − puissance</td></tr>
+   <tr><td><b>Puissance</b></td><td>mettre en évidence une différence qui existe</td><td>en général au moins 80 %</td></tr></tbody></table>
+   ${pred("p2","Un des essais de 2 × 100 n'est pas significatif. Que peut conclure son auteur ?",["Le traitement ne marche pas","Rien : avec une puissance de 20 %, son essai avait 4 chances sur 5 de rater l'effet","Le traitement marche quand même"])}
+   <div class="later" id="l2a">${pred("p3","Lequel des deux risques considère-t-on comme le plus grave ?",["Le risque α : conclure à un effet qui n'existe pas","Le risque β : rater un effet qui existe"])}</div>
+   <div class="later" id="l2b"><div class="key">Risque α : voir un effet qui n'existe pas. Risque β : rater un effet qui existe. Puissance = 1 − β.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p2",1,["C'est l'erreur de 2<sup>e</sup> espèce en direct : le traitement marche, l'essai ne l'a pas vu.","C'est exactement ça. Non significatif ne veut pas dire « pas d'effet ».","Nous le savons parce que nous avons fixé la vérité. L'auteur, lui, ne le sait pas : il ne peut rien conclure."],()=>{later("l2a");need("Parie encore");
+     wirePred("p3",0,["C'est pour cela qu'on le fixe bas, à 5 %, et qu'on tolère souvent un β de 20 %. Un faux effet peut faire adopter un traitement inutile chez des milliers de patients.","Rater un effet est regrettable, mais conclure à tort qu'un traitement marche peut le faire adopter, inutile voire dangereux, chez des milliers de patients. On fixe donc α bas (5 %) et on tolère un β plus élevé (souvent 20 %)."],()=>{later("l2b");ok()})})}},
+
+ {title:"Combien de patients ?",aria:"Les deux cloches s'affinent quand le nombre de patients augmente ; la puissance est affichée en haut du tableau.",scene:()=>S.chk?sceneTrials(T612(),TH,612):sceneBells(BI),
+  html:()=>`<h2>Combien de patients faut-il ?</h2>
+   <p>Les responsables de l'essai veulent une puissance d'au moins <b>80 %</b>, comme on le recommande. Même traitement, même effet : 20 % → 14 %.</p>
+   ${pred("p4","Combien de patients par groupe ?",["Environ 150","Environ 600","Environ 5 000"])}
+   <div class="later" id="sl"><div class="rng"><label for="rn">Patients par groupe <span id="vn">100</span></label><input type="range" id="rn" min="0" max="1000" value="169"></div>
+   <p class="big" id="pw">Puissance : 20 %</p></div>
+   <div class="later" id="l3"><p>Il faut environ <b>610 patients par groupe</b>, 6 fois plus que notre chercheur pressé. Regarde le tableau : quand n augmente, les deux cloches s'affinent, elles se chevauchent moins, et la cloche bleue passe presque entière le seuil.</p>
+   <div class="act"><button class="btn" id="chk">Vérifier : 100 essais de 2 × 612</button></div></div>
+   <div class="later" id="l3b"><p>Environ 80 essais sur 100 voient maintenant l'effet : c'est le sens de « puissance de 80 % ». Les 20 autres restent des erreurs de 2<sup>e</sup> espèce, et on l'accepte.</p>
+   <div class="key">Plus de sujets : des cloches plus étroites, donc plus de puissance.</div></div>`,
+  enter(tok){need("Parie d'abord");BI.n=S.n||100;
+   const afterReach=()=>{if(isOn("l3"))return;later("l3");const chk=$("#chk",txt);
+     if(S.chk){chk.disabled=true;TH.shown=100;later("l3b");return ok()}
+     need("Vérifie avec 100 essais");
+     chk.onclick=async()=>{chk.disabled=true;T612();S.chk=true;TH.shown=0;await tween(TH,{shown:100},FAST?0:2400);if(tok!==TOK)return;later("l3b");ok()}};
+   const slider=()=>{later("sl");const r=$("#rn",txt);
+     const upd=()=>{const n=Math.round(50*Math.pow(60,r.value/1000));BI.n=n;S.n=n;$("#vn",txt).textContent=nf(n);const p=power(n,.06);
+       $("#pw",txt).textContent=`Puissance : ${fr(p*100,0)} %`;if(p>=.8)S.reach=true;if(S.reach)afterReach()};
+     r.oninput=upd;if(S.n)r.value=Math.round(Math.log(S.n/50)/Math.log(60)*1000);if(S.chk)r.disabled=true;upd();if(!S.reach)need("Atteins 80 % de puissance")};
+   wirePred("p4",1,["Bien plus. Fais glisser le curseur pour le voir.","Vérifie avec le curseur.","Moins que ça. Vérifie avec le curseur."],()=>slider())}},
+
+ {title:"Les leviers",aria:"Les deux cloches pour l'effectif nécessaire selon la différence à détecter, le risque α et la puissance choisis.",scene:()=>sceneBells(BLv),
+  html:()=>{const seg=(k,opts)=>`<div class="seg" data-k="${k}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(LV[k])===String(v)?"on":""}">${l}</button>`).join("")}</div>`;
+   return `<h2>Ce qui fait varier le nombre de sujets</h2>
+   <p>Notre essai demande 612 patients par groupe. Que se passe-t-il si l'on change ce qu'on veut pouvoir détecter ?</p>
+   ${pred("p5","Pour pouvoir détecter une baisse de 3 points (20 → 17 %) au lieu de 6, il faut…",["2 fois plus de patients","4 fois plus de patients","Autant de patients"])}
+   <div class="later" id="lv">
+   <p class="ctl">Différence à détecter</p>${seg("d",[[.03,"3 points (20 → 17 %)"],[.06,"6 points (20 → 14 %)"],[.1,"10 points (20 → 10 %)"]])}
+   <p class="ctl">Risque α</p>${seg("a",[["5b","5 % bilatéral"],["1b","1 % bilatéral"],["5u","5 % unilatéral"]])}
+   <p class="ctl">Puissance</p>${seg("pw",[[80,"80 %"],[90,"90 %"]])}
+   <p class="big" id="nv"></p></div>
+   <div class="later" id="l4"><p>Ces réglages, avec la fréquence de l'événement attendue dans le groupe contrôle, sont exactement ce qu'un article doit donner pour justifier son effectif. Le calcul se fait <b>a priori</b>, quand on écrit le protocole.</p>
+   <table><thead><tr><th>Élément</th><th>En pratique</th></tr></thead><tbody>
+   <tr><td><b>Puissance</b> souhaitée</td><td>au moins 80 %</td></tr>
+   <tr><td><b>Risque α</b></td><td>5 % en général</td></tr>
+   <tr><td>Test <b>bilatéral</b> ou unilatéral</td><td>bilatéral recommandé</td></tr>
+   <tr><td><b>Valeur attendue dans le groupe contrôle</b></td><td>une proportion (critère binaire) ou un écart-type (critère quantitatif), tirés si possible d'études antérieures</td></tr>
+   <tr><td><b>Différence minimale</b> cliniquement pertinente</td><td>plus elle est petite, plus il faut de sujets</td></tr></tbody></table>
+   <p class="aside">Le test unilatéral demande moins de patients : c'est tentant. On recommande pourtant un test bilatéral, et un test unilatéral devrait se faire avec α = 2,5 %, ce qui redonne le même effectif.</p>
+   <div class="key">Une différence 2 fois plus petite demande 4 fois plus de sujets. Plus de puissance ou un α plus petit en demandent aussi davantage.</div></div>`},
+  enter(){need("Parie d'abord");
+   const upd=anim=>{const n=nsn(LV.d,LV.a,LV.pw);BLv.d=LV.d;BLv.a=LV.a;anim?tween(BLv,{n},600):BLv.n=n;$("#nv",txt).textContent=`${nf(n)} patients par groupe, ${nf(2*n)} en tout`};
+   const gate=()=>{const l=4-(S.lvc||0);if(l>0)need(`Essaie encore ${l} réglage${l>1?"s":""}`);else{later("l4");ok()}};
+   txt.querySelectorAll("#lv .seg").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=g.dataset.k,v=k==="a"?b.dataset.v:+b.dataset.v;LV[k]=v;
+     g.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));S.lvc=(S.lvc||0)+1;upd(true);gate()}));
+   wirePred("p5",1,["Plus que ça : un écart 2 fois plus petit demande 4 fois plus de patients. Essaie.","Bien vu : c'est la racine carrée de la leçon 1, à l'envers. Essaie.","Un écart plus petit se cache plus facilement dans le hasard. Essaie."],()=>{later("lv");upd(false);gate()})}},
+
+ {title:"Sous le capot",aria:"La formule du nombre de sujets nécessaires, ligne par ligne, sur le tableau.",scene:sceneMath,
+  html:()=>`<h2>Sous le capot : d'où vient 610 ?</h2>
+   <p class="aside">Section mathématique. Le calcul ne tombe pas à l'EDN, mais il explique pourquoi l'effectif explose quand l'effet est petit ou l'événement rare.</p>
+   <div id="mx"></div>
+   <div class="act"><button class="btn" id="nl">Ligne suivante</button></div>
+   <div class="later" id="m6">${pred("pm","Même RR de 0,70, mais pour un événement rare : 2 % sous placebo, 1,4 % sous traitement. Combien de patients par groupe ?",["À peu près autant : le RR est le même","Environ 12 fois plus","Moins : l'événement est rare"])}</div>
+   <div class="later" id="m7"><p>Environ <b>7 300 patients par groupe</b>, contre 610. Comme à la leçon 2 : ce qui fait la puissance d'un essai, c'est surtout son nombre d'<b>événements</b>.</p>
+   <div class="key">Petit effet ou événement rare : il faut beaucoup de sujets.</div></div>`,
+  enter(){MA.forEach(m=>m.a=0);need(`Déroule les ${MX.length} lignes`);let i=0;const mx=$("#mx",txt),nl=$("#nl",txt);
+   const step=()=>{tween(MA[i],{a:1},500);mx.insertAdjacentHTML("beforeend",`<p class="mxl">${MX[i]}</p>`);i++;
+     if(i===MX.length){S.mathDone=true;nl.remove();later("m6");need("Parie d'abord");
+       wirePred("pm",1,["Le RR est le même, mais l'écart absolu Δ est 10 fois plus petit (0,6 point au lieu de 6) : Δ² est 100 fois plus petit, à peine compensé par un bruit 8 fois plus faible.","Δ = 0,6 point : Δ² est 100 fois plus petit, le bruit seulement 8 fois plus faible. Environ 7 300 patients par groupe.","C'est l'inverse : moins d'événements, moins d'information, il faut beaucoup plus de patients."],()=>{tween(MA[5],{a:1},600);later("m7");ok()})}
+     else reveal(nl)};
+   nl.onclick=step;if(S.mathDone)while(i<MX.length)step()}},
+
+ {title:"Dans un article",aria:"Les deux cloches de l'essai décrit : 437 patients par groupe, baisse attendue de 20 à 12 %, puissance de 90 %.",scene:()=>sceneBells(BA),
+  html:()=>`<h2>Lire un calcul d'effectif</h2>
+   <p>Voici le paragraphe « Calcul d'effectif » de la partie Méthodes d'un essai :</p>
+   <p class="cite">Le taux d'hospitalisation à 1 an sous placebo a été estimé à 20 % d'après les études antérieures. Avec un risque α bilatéral de 5 % et une puissance de 90 %, 437 patients par groupe sont nécessaires.</p>
+   ${pred("p6","Il manque un élément indispensable. Lequel ?",["La puissance","La différence que l'essai doit pouvoir détecter","Le risque α"])}
+   <div class="later" id="l6"><p>Avec ces hypothèses, 437 patients par groupe correspondent à une baisse de 20 % à <b>12 %</b> : c'est ce que montre le tableau. Le paragraphe complet dirait « …pour mettre en évidence une baisse du taux d'hospitalisation de 20 % à 12 % ».</p>
+   ${pred("p7","Les auteurs s'attendent à 10 % de perdus de vue. Combien de patients doivent-ils inclure par groupe ?",["437 : les perdus de vue ne changent rien","Environ 485","Environ 875"])}</div>
+   <div class="later" id="l6b"><div class="key">Un calcul d'effectif se lit avec ses cinq ingrédients. S'il manque la différence attendue, on ne sait pas ce que l'essai était capable de voir.</div></div>`,
+  enter(){need("Parie d'abord");
+   wirePred("p6",1,["Elle y est : 90 %.","Sans elle, le chiffre de 437 ne veut rien dire : on ne sait pas quel effet l'essai est capable de voir.","Il y est : 5 % bilatéral."],()=>{later("l6");need("Parie encore");
+     wirePred("p7",1,["Un patient perdu de vue n'apporte plus d'information, et la puissance baisse. On gonfle donc l'effectif.","437 / 0,9 ≈ 486 : après 10 % de pertes, il reste bien 437 patients exploitables.","C'est beaucoup trop : on ne double pas l'effectif, on le gonfle juste assez pour qu'il reste 437 patients après les pertes."],()=>{later("l6b");ok()})})}},
+
+ {title:"Trouve l'erreur",aria:"Deux risques relatifs : l'effet espéré au protocole, 0,50, et le résultat, 0,78 avec un IC de 0,51 à 1,19 qui contient 1.",scene:()=>sceneForest(PNEU,.25,2,[.25,.5,1,2]),
+  html:()=>`<h2>L'essai trop optimiste</h2>
+   <p>Un essai teste un nouveau traitement de fond de la BPCO. Les auteurs espéraient faire passer le taux d'exacerbations sévères à 1 an de <b>20 % à 10 %</b> : leur calcul donnait 197 patients par groupe pour une puissance de 80 %. Ils en incluent 200 par groupe.</p>
+   <p>Résultat : <b>20,5 %</b> sous placebo (41/200), <b>16,0 %</b> sous traitement (32/200). RR = 0,78 (IC 95 % : 0,51 – 1,19), p = 0,25.</p>
+   ${fte("e1","La conclusion des auteurs contient deux erreurs. Touche-les.",PH1)}
+   <div class="later" id="l7"><p>Si le vrai effet était une baisse de 20 à 16 %, cet essai de 2 × 200 n'avait que <b>18 %</b> de puissance : il était perdu d'avance. Les auteurs ont choisi une différence attendue trop grande, souvent pour que l'essai reste faisable. On parle d'essai <b>sous-dimensionné</b>.</p>
+   <div class="key">La puissance se calcule pour une différence donnée. Si l'effet réel est plus petit que prévu, la puissance réelle est plus faible.</div></div>`,
+  enter(){wireFte("e1",PH1,()=>{ok();later("l7")})}},
+
+ {title:"Les sous-groupes",aria:"Vingt intervalles de confiance de risques relatifs, un par sous-groupe d'un traitement inefficace ; ceux qui excluent 1 sont en rose.",scene:sceneSub,
+  html:()=>`<h2>Cherche assez, tu trouveras</h2>
+   <p>Le revers de la médaille. Un traitement ne fait strictement rien. Mais les auteurs, déçus, analysent son effet dans <b>20 sous-groupes</b> : hommes, femmes, moins de 65 ans, diabétiques…</p>
+   ${pred("p8","Quelle probabilité qu'au moins un de ces 20 sous-groupes donne une différence significative ?",["5 % : c'est le risque α","Environ 1 sur 3","Environ 2 sur 3"])}
+   <div class="later" id="sw"><div class="act"><button class="btn" id="sub">Analyser 20 sous-groupes</button></div><div class="chips" id="sc"></div></div>
+   <div class="later" id="l8"><p>Chaque test a 5 % de chances de conclure à tort. Avec 20 tests, la probabilité qu'au moins un se trompe vaut 1 − 0,95<sup>20</sup> = <b>64 %</b>. C'est l'<b>inflation du risque α</b> : plus on fait de tests, plus on trouve des différences dues au seul hasard.</p>
+   <p>D'où les règles des analyses en sous-groupe :</p>
+   <ul><li>prédéfinies dans le protocole, et en nombre limité ;</li><li>considérées comme exploratoires : la conclusion de l'essai porte sur toute la population ;</li><li>pas interprétées si le critère de jugement principal n'est pas significatif dans l'ensemble de la population ;</li><li>une différence d'effet entre sous-groupes se teste par un <b>test d'interaction</b>, pas en comparant les p de chaque sous-groupe.</li></ul>
+   <p class="aside">Même chose pour les nombreux critères de jugement secondaires : on ne conclut pas à l'efficacité sur l'un d'eux, surtout si le critère principal n'est pas significatif.</p>
+   <div class="key">Plus on fait de tests, plus le risque α augmente.</div></div>`,
+  enter(tok){const runs=S.subs||(S.subs=[]);
+   const chips=()=>{$("#sc",txt).innerHTML=runs.map(k=>`<span>${k} significatif${k>1?"s":""}</span>`).join("")};
+   const gate=()=>{const l=3-runs.length;if(l>0)need(`Encore ${l} analyse${l>1?"s":""}`);else{later("l8");ok()}};
+   need("Parie d'abord");if(!runs.length)SUBR=null;else SB.a=1;
+   wirePred("p8",2,["5 %, c'est pour un seul test. Avec 20 tests, chacun a sa chance de tomber dans les 5 %. Essaie.","Plus que ça. Essaie.","Bien vu. Essaie."],()=>{later("sw");chips();gate();
+     let busy=false;$("#sub",txt).onclick=async()=>{if(busy)return;busy=true;SUBR=subDraw(!runs.length);SB.a=0;runs.push(SUBR.filter(subSig).length);chips();await tween(SB,{a:1},FAST?0:1200);busy=false;if(tok===TOK)gate()}})}},
+
+ {title:"Regarder trop souvent",aria:"Vingt courbes, une par essai d'un traitement inefficace, qui suivent l'écart entre les groupes au fil des inclusions ; celles qui franchissent le seuil lors d'un coup d'œil sont en rose.",scene:sceneSeq,
+  html:()=>`<h2>Regarder trop souvent</h2>
+   <p>Un autre essai d'un traitement qui ne fait rien. L'investigateur est impatient : chaque fois que 10 % des patients prévus sont inclus, il fait le test, et il arrête l'essai dès que p &lt; 0,05.</p>
+   ${pred("p9","Avec ces 10 coups d'œil, son risque de conclure à tort à une différence est de…",["5 % : c'est toujours α","Environ 20 %","Environ 60 %"])}
+   <div class="later" id="qw"><div class="act"><button class="btn" id="seq">Lancer 20 essais inefficaces</button></div></div>
+   <div class="later" id="l9"><p class="big" id="sq"></p>
+   <p>Chaque courbe suit l'écart entre les groupes au fil des inclusions, en écarts-types. Les traits jaunes sont les seuils de p = 0,05. En rose, les essais qui ont franchi un seuil lors d'un coup d'œil : l'investigateur s'arrête et conclut à un effet qui n'existe pas. <span id="sq2"></span></p>
+   <p>Les analyses intermédiaires sont pourtant légitimes quand un essai est long et qu'il y a un risque pour les patients. Mais elles obéissent à des règles :</p>
+   <ul><li>prévues dans le protocole, avec leurs règles d'arrêt ;</li><li>avec un ajustement du risque α : on exige un p bien plus petit à chaque analyse ;</li><li>idéalement confiées à un comité indépendant (Data Safety Monitoring Board) ;</li><li>on n'arrête l'essai que si une règle d'arrêt prédéfinie est atteinte.</li></ul>
+   <div class="key">Tester de façon répétée sans ajustement fait gonfler le risque α.</div></div>`,
+  enter(tok){need("Parie d'abord");if(!S.seq){SQP=null;SQ.t=0}else SQ.t=1;
+   const show=()=>{const ns=SQP.filter(p=>p.stop>0).length,nfin=SQP.filter(p=>Math.abs(p.z[100])>1.96).length;
+     $("#sq",txt).textContent=`${ns} essais sur 20 arrêtés à tort`;$("#sq2",txt).textContent=`S'il n'avait testé qu'une fois, à la fin, ${nfin?`seul${nfin>1?"s":""} ${nfin} ${nfin>1?"auraient":"aurait"}`:"aucun n'aurait"} conclu à tort.`;later("l9");ok()};
+   wirePred("p9",1,["Chaque coup d'œil est un nouveau test, et il suffit d'une fois pour s'arrêter. Essaie.","Bien vu : environ 19 %, presque 4 fois α. Essaie.","Moins que ça : les 10 tests portent sur des données qui se recoupent, ils se ressemblent. Environ 19 %. Essaie."],()=>{later("qw");const b=$("#seq",txt);
+     if(S.seq){b.disabled=true;return show()}need("Lance les essais");
+     b.onclick=async()=>{b.disabled=true;SQP=seqBatch();SQ.t=0;await tween(SQ,{t:1},FAST?0:3200);S.seq=true;if(tok===TOK)show()}})}},
+
+ {title:"Le critère composite",aria:"Deux barres : effectif nécessaire pour le décès seul, environ 2 840 par groupe, et pour un critère composite, environ 860 par groupe.",scene:sceneComp,
+  html:()=>`<h2>Le critère composite</h2>
+   <p>Un essai de cardiologie teste un antiagrégant plaquettaire. Option 1 : critère principal = <b>décès</b>, 5 % par an sous placebo. Option 2 : critère <b>composite</b> = décès, infarctus ou AVC, 15 % par an. Dans les deux cas, on espère une baisse relative de 30 %.</p>
+   ${pred("p10","Le critère composite demande…",["Autant de patients : la baisse relative est la même","Environ 3 fois moins de patients","Plus de patients : il y a 3 événements à analyser"])}
+   <div class="later" id="l10"><p>Un patient « a » le critère composite s'il fait au moins un des événements. Plus d'événements, donc un écart absolu plus grand pour la même baisse relative : le composite fait gagner de la <b>puissance</b> à effectif égal, ou de l'effectif à puissance égale. Et c'est un critère <b>unique</b> : pas besoin de corriger le risque α.</p>
+   <p>Le revers : le composite peut être tiré par sa composante la plus fréquente, qui n'est pas forcément la plus importante. Dans un essai de néphrologie dont le composite associait par exemple le décès, la dialyse et le doublement de la créatinine, une différence portant sur le seul doublement de la créatinine, plus fréquent, suffit à rendre tout le composite significatif. Or ce critère intermédiaire n'est pas ce qui compte pour le patient. Regarde toujours le résultat de chaque composante.</p>
+   <div class="key">Critère composite : plus d'événements, plus de puissance. Mais regarde qui tire la charrette.</div></div>`,
+  enter(tok){CB.h=0;need("Parie d'abord");
+   wirePred("p10",1,["Même baisse relative, mais 3 fois plus d'événements : l'écart absolu est 3 fois plus grand.","Bien vu : environ 860 patients par groupe au lieu de 2 840.","Un composite est un critère unique : le patient l'a dès qu'il fait au moins un des événements. Plus d'événements, plus de puissance."],(r,replay)=>{replay?CB.h=1:tween(CB,{h:1},1100);later("l10");ok()})}},
+
+ {title:"Trouve l'erreur",aria:"Quatre résultats d'un même essai : critère principal non significatif, un critère secondaire et un sous-groupe significatifs, effets indésirables graves non significatifs mais plus fréquents.",scene:()=>sceneForest(ARTH,.25,4,[.25,.5,1,2,4]),
+  html:()=>`<h2>Une conclusion trop belle</h2>
+   <p>Un essai de 2 × 1 000 patients teste un traitement de la gonarthrose. Critère de jugement principal : recours à une prothèse de genou à 2 ans. Le tableau montre ses quatre résultats.</p>
+   ${fte("e2","Voici la conclusion des auteurs. Trois phrases sont fausses : touche-les.",PH2)}
+   <div class="later" id="l11"><div class="key">Critère principal non significatif : pas de conclusion d'efficacité, ni sur un critère secondaire, ni dans un sous-groupe. Tolérance non significative : pas de conclusion de bonne tolérance.</div></div>`,
+  enter(){wireFte("e2",PH2,()=>{ok();later("l11")})}},
+
+ {title:"Vérifie",aria:"Les deux cloches d'un essai de 2 × 612 patients, puissance de 80 %.",scene:()=>sceneBells(BF),
+  html:()=>`<h2>À toi : quatre QRM</h2><p>Coche toutes les propositions exactes. Barème EDN : 0 discordance = 1 point, 1 = 0,5, 2 = 0,2, au-delà 0.</p>${QRM.map(qrmHTML).join("")}`,
+  enter(){S.ans={};need(`Encore ${QRM.length} question(s)`);qrmWire()}},
+
+ {title:"À retenir",aria:"Les deux cloches d'un essai de 2 × 612 patients, puissance de 80 %.",scene:()=>sceneBells(BF),
+  html:()=>{const pts=Object.values(S.ans).reduce((a,b)=>a+b,0),ids=Object.keys(S.good).filter(id=>id in S.pick),good=ids.filter(id=>S.pick[id]===S.good[id]).length;
+   const sure=Object.keys(S.conf).filter(id=>S.conf[id]===2),sureKo=sure.filter(id=>S.pick[id]!==S.good[id]).length,miss=Object.values(S.fte).reduce((a,f)=>a+f.miss,0);
+   return `<h2>À retenir</h2>
+   <p class="big">Intuitions : ${good} / ${ids.length}, QRM : ${fr(pts,1)} / ${QRM.length}</p>
+   <p>Tu as misé « main au feu » ${sure.length} fois, avec ${sureKo} erreur${sureKo>1?"s":""} à la clé.${sureKo?" Ces erreurs-là sont tes meilleures alliées : ce sont elles que tu retiendras.":""} Dans « Trouve l'erreur », tu as accusé ${miss} phrase${miss>1?"s":""} juste${miss>1?"s":""}.</p>
+   <ol class="keys"><li><b>Risque α</b> : conclure à une différence qui n'existe pas (5 %). <b>Risque β</b> : ne pas mettre en évidence une différence qui existe. <b>Puissance</b> = 1 − β, au moins 80 %.</li>
+   <li>Le <b>nombre de sujets nécessaire</b> se calcule a priori avec : puissance, α, test uni- ou bilatéral, valeur attendue dans le groupe contrôle, différence minimale cliniquement pertinente. Différence 2 fois plus petite : 4 fois plus de sujets. On prévoit les perdus de vue.</li>
+   <li>Essai non significatif : pense au <b>manque de puissance</b>. La puissance prévue ne vaut que pour la différence attendue.</li>
+   <li><b>Inflation du risque α</b> : sous-groupes, critères secondaires multiples, analyses intermédiaires répétées. Analyses prédéfinies, exploratoires, avec ajustement.</li>
+   <li><b>Critère composite</b> : gain de puissance, critère unique sans correction de α ; regarde chaque composante.</li></ol>
+   <div class="next"><b><a href="cours-4-non-inferiorite.html">Leçon 4 : la non-infériorité</a></b><br>Montrer qu'un traitement n'est pas moins bon qu'un autre : une marge, une borne de l'IC, et des pièges qui lui sont propres.</div>`},
+  enter(){ok()}},
+];
+
+const prog=$("#prog");prog.innerHTML=STEPS.map((s,i)=>`<button title="${s.title}" aria-label="Étape ${i+1} : ${s.title}"></button>`).join("");
+prog.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(i<=S.seen)go(i)});
+async function go(i){
+  cur=i;S.seen=Math.max(S.seen,i);const tok=++TOK,st=STEPS[i];
+  prog.querySelectorAll("button").forEach((b,j)=>{b.className=j===i?"cur":j<=S.seen?"seen":"";b.disabled=j>S.seen});
+  prev.disabled=i===0;next.textContent=i===STEPS.length-1?"Recommencer":"Continuer →";ok();
+  if(!FAST)await tween(V,{alpha:0},160);if(tok!==TOK)return;
+  scene=st.scene;cv.setAttribute("aria-label",st.aria);
+  txt.innerHTML=`<p class="kick">Étape ${i+1} sur ${STEPS.length} : ${st.title}</p>`+st.html();txt.scrollTop=0;
+  tween(V,{alpha:1},260);
+  st.enter(tok);
+}
+next.onclick=()=>{if(cur===STEPS.length-1){for(const k of Object.keys(S))delete S[k];Object.assign(S,{seen:0,pick:{},good:{},conf:{},fte:{},ans:{}});Object.assign(LV,{d:.06,a:"5b",pw:80});TG.shown=0;TH.shown=0;SUBR=null;SQP=null;go(0)}else go(cur+1)};
+prev.onclick=()=>{if(cur>0)go(cur-1)};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,button,details"))return;if(e.key==="ArrowRight"&&!next.disabled)next.click();else if(e.key==="ArrowLeft"&&!prev.disabled)prev.click()});
+go(0);
+window.__c={S,go,get cur(){return cur},T100,power,nsn};
+}
+</script>
+</body>
+</html>
